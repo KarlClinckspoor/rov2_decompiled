@@ -4,8 +4,8 @@ INCLUDE "src/macros.inc"
 
 SECTION "bank03", ROMX[$4000], BANK[3]
 
-L_03_4000::
-    jp L_03_5ee0
+Bank3EntryTable::  ; 7 jumps; entry 0 is LoadArea
+    jp LoadArea
 L_03_4003::
     jp L_03_617b
 L_03_4006::
@@ -41,7 +41,7 @@ L_03_5c7c::
 .L_03_5c89:
     ld hl, D_03_6a15
     ld de, $d400
-    ld a, [$c20b]
+    ld a, [wCurArea]
     ld b, a
 .L_03_5c93:
     ld a, [hl+]
@@ -67,7 +67,7 @@ L_03_5c7c::
     or a, a
     jr nz, .L_03_5ca4
     ret
-L_03_5cab::
+ReadBitsB::  ; read B bits MSB first into A from the stream at HL (byte in E; bits left in D)
     xor a, a
 .L_03_5cac:
     rl e
@@ -92,7 +92,7 @@ L_03_5cba::
     call L_00_0350
     ld hl, $de00
     ld bc, rP1
-    jp L_00_0316
+    jp FillBytes
 L_03_5cd2::
     ld b, [hl]
     ld a, [de]
@@ -118,20 +118,20 @@ L_03_5ce3::
     ld [$cf04], a
     ret
 .L_03_5cee:
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_03_5cf8
     ld a, b
     cp a, $09
     ret c
 .L_03_5cf8:
-    ld a, [$c20c]
+    ld a, [wPrevArea]
     cp a, b
     jr nz, .L_03_5d69
     ld a, $01
     ld [$c209], a
-    ld hl, $d000
-    ld de, $d900
+    ld hl, wMap
+    ld de, wPrevMap
     ld c, $04
 .L_03_5d0b:
     ld b, [hl]
@@ -183,10 +183,10 @@ L_03_5ce3::
     call L_03_5cd2
     jr .L_03_5dc2
 .L_03_5d69:
-    ld hl, $d000
-    ld de, $d900
+    ld hl, wMap
+    ld de, wPrevMap
     ld bc, $0400
-    call L_00_030d
+    call CopyBytes
     ld de, $c1e3
     ld hl, $c1c3
     ld c, $0f
@@ -222,17 +222,17 @@ L_03_5ce3::
     ld c, $10
     call L_03_5cdc
 .L_03_5dc2:
-    ld a, [$c20b]
+    ld a, [wCurArea]
     cp a, $09
     jr nc, .L_03_5dcb
     ld a, $fe
 .L_03_5dcb:
-    ld [$c20c], a
+    ld [wPrevArea], a
     ret
-L_03_5dcf::
+SetAreaSize::  ; area flags A: hAreaFlags, width, height and the last map page ($c207); C to $c206
     ld b, $d0
     ld de, $2020
-    ldh [$ff97], a
+    ldh [hAreaFlags], a
     ldh [$ffb4], a
     rrca
     jr nc, .L_03_5dde
@@ -385,7 +385,7 @@ L_03_5e93::
     and a, $40
     ret z
     ld hl, D_03_6965
-    ld a, [$c20b]
+    ld a, [wCurArea]
     or a, a
     jr z, .L_03_5eb4
     ld hl, D_03_699a
@@ -429,7 +429,7 @@ L_03_5ebf::
 .L_03_5edc:
     ld [$cf43], a
     ret
-L_03_5ee0::
+LoadArea::  ; enter area A: find the record, decode the map into wMap and the lists after it (FORMATS 2-3)
     push af
     call L_03_63d1
     call L_03_5ebf
@@ -444,7 +444,7 @@ L_03_5ee0::
     ld [hl+], a
     ld [hl+], a
 .L_03_5ef5:
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     call nz, L_03_5dfb
     xor a, a
@@ -452,12 +452,12 @@ L_03_5ee0::
     inc a
     ldh [$ffb2], a
     call L_03_5ce3
-    ld a, [$c20b]
+    ld a, [wCurArea]
     ld c, a
     pop af
-    ld [$c20b], a
+    ld [wCurArea], a
     ld d, a
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     ld [$c21e], a
     ld b, a
     ld a, c
@@ -526,23 +526,23 @@ L_03_5ee0::
     jr nz, .L_03_5f57
     ld hl, $c228
     ld bc, $0028
-    call L_00_0316
+    call FillBytes
 .L_03_5f7c:
     ld hl, $c540
     ld bc, rNR41
-    call L_00_0316
+    call FillBytes
     ld hl, $c400
     ld bc, $ff7a
-    call L_00_0316
+    call FillBytes
     ld hl, $c700
     ld bc, rNR10
-    call L_00_0316
+    call FillBytes
     ld hl, $c720
     ld bc, rNR10
-    call L_00_0316
+    call FillBytes
     ld hl, $c750
     ld bc, $0010
-    call L_00_0316
+    call FillBytes
     call L_03_65ed
     xor a, a
     ld [$c9b4], a
@@ -556,14 +556,14 @@ L_03_5ee0::
     jr nz, .L_03_5fd5
     ld hl, $c740
     ld bc, $0009
-    call L_00_0316
+    call FillBytes
     ld hl, $c4b0
     ld bc, rNR10
-    call L_00_0316
+    call FillBytes
 .L_03_5fd5:
-    call L_00_0acc
+    call FindAreaRecord
     jr nz, .L_03_5fdf
-    call L_03_5dcf
+    call SetAreaSize
     jr .L_03_605b
 .L_03_5fdf:
     ld a, [$cf0e]
@@ -573,8 +573,8 @@ L_03_5ee0::
     ld a, [hl+]
     ld c, [hl]
     inc hl
-    call L_03_5dcf
-    ld de, $c300
+    call SetAreaSize
+    ld de, wEntries
     ld a, [hl+]
     ld c, a
 .L_03_5ff2:
@@ -586,7 +586,7 @@ L_03_5ee0::
     ld d, $08
     ld a, [hl+]
     ld e, a
-    ld bc, $d000
+    ld bc, wMap
 .L_03_5fff:
     push bc
     ld bc, $0200
@@ -620,11 +620,11 @@ L_03_5ee0::
     cp a, $07
     jr nz, .L_03_603a
     ld bc, $040a
-    call L_03_5cab
+    call ReadBitsB
     cp a, $0f
     jr nz, .L_03_603a
     ld bc, $0619
-    call L_03_5cab
+    call ReadBitsB
 .L_03_603a:
     add a, c
     pop bc
@@ -650,7 +650,7 @@ L_03_5ee0::
     ld a, h
     ld [$c749], a
 .L_03_605b:
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     bit 3, a
     jr z, .L_03_6067
     ld c, a
@@ -666,8 +666,8 @@ L_03_5ee0::
     push af
     and a, $7f
     ld c, a
-    ld [$c20d], a
-    ld de, $c300
+    ld [wEntryCount], a
+    ld de, wEntries
 .L_03_6079:
     ld a, [hl+]
     ld [de], a
@@ -685,12 +685,12 @@ L_03_5ee0::
     and a, $1f
     jr z, .L_03_609e
     ld de, $c540
-    call L_00_030a
+    call CopyBytesA
     push hl
     ld hl, $c540
     ld de, $cf38
     ld a, $08
-    call L_00_030a
+    call CopyBytesA
     pop hl
 .L_03_609e:
     ld a, [hl+]
@@ -702,7 +702,7 @@ L_03_5ee0::
     rlca
     add a, b
     ld de, $c400
-    call L_00_030a
+    call CopyBytesA
 .L_03_60af:
     pop af
     and a, $0f
@@ -712,7 +712,7 @@ L_03_5ee0::
     rlca
     add a, b
     ld de, $c42e
-    call L_00_030a
+    call CopyBytesA
 .L_03_60be:
     pop af
     swap a
@@ -721,7 +721,7 @@ L_03_5ee0::
     jr z, .L_03_60cd
     rlca
     ld de, $c750
-    call L_00_030a
+    call CopyBytesA
 .L_03_60cd:
     pop af
     rlca
@@ -730,10 +730,10 @@ L_03_5ee0::
     and a, $07
     inc a
     ld de, $cf38
-    call L_00_030a
+    call CopyBytesA
 .L_03_60db:
     call L_03_5e93
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     ld b, a
     ld a, [$c21e]
     ld c, a
@@ -746,7 +746,7 @@ L_03_5ee0::
     ret nz
     ld hl, $d7c0
     ld bc, $0040
-    call L_00_0316
+    call FillBytes
     inc b
     call L_00_02d7
     farcall L_01_410c
@@ -782,7 +782,7 @@ L_03_5ee0::
     ldh a, [$ff93]
     or a, a
     jr z, .L_03_6165
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr nz, .L_03_6158
     ldh a, [rLCDC]
@@ -883,7 +883,7 @@ L_03_617b::
     ld bc, $0010
 .L_03_61ff:
     push bc
-    call L_00_0177
+    call ReadJoypad
     pop bc
     or a, a
     jr z, .L_03_621a
@@ -900,7 +900,7 @@ L_03_617b::
     jr .L_03_61ff
 .L_03_621a:
     push bc
-    call L_00_0177
+    call ReadJoypad
     pop bc
     or a, a
     jr nz, .L_03_6235
@@ -1053,10 +1053,10 @@ L_03_629a::
 .L_03_631c:
     push de
     push bc
-    call L_00_0177
+    call ReadJoypad
     pop bc
     pop de
-    ldh a, [$ff8d]
+    ldh a, [hPressed]
     or a, a
     jr nz, .L_03_633b
 .L_03_6328:
@@ -1286,12 +1286,12 @@ L_03_6432::
     ld hl, $d460
     ld de, $c950
     ld a, $60
-    call L_00_030a
+    call CopyBytesA
 .L_03_6489:
     ld hl, $d400
     ld de, $d680
     ld a, $7e
-    call L_00_030a
+    call CopyBytesA
     ld a, [$d63d]
     ld b, a
     ld a, [$d6bd]
@@ -1412,14 +1412,14 @@ L_03_6432::
     xor a, a
     ld [$cf35], a
     ld a, [$d612]
-    call L_03_5ee0
+    call LoadArea
     ld a, $01
     ld [$cf35], a
     ld a, $c4
     ldh [rOBP0], a
     call L_00_0362
     farcall L_00_0386, 1
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $20
     jr nz, .L_03_657e
     call L_00_03f7
@@ -1447,7 +1447,7 @@ L_03_6598::
     ret
 L_03_65a5::
     call L_03_65ed
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $20
     ret nz
     ld l, $e0
@@ -1565,7 +1565,7 @@ L_03_660d::
     ld bc, $0010
 .L_03_6674:
     push bc
-    call L_00_0177
+    call ReadJoypad
     pop bc
     or a, a
     jr z, .L_03_668f
@@ -1582,7 +1582,7 @@ L_03_660d::
     jr .L_03_6674
 .L_03_668f:
     push bc
-    call L_00_0177
+    call ReadJoypad
     pop bc
     or a, a
     jr nz, .L_03_66aa
@@ -1665,7 +1665,7 @@ L_03_66df::
     ld c, $cd
     jr .L_03_66f2
 L_03_670c::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $18
     ret nz
     ld a, [$ce0e]

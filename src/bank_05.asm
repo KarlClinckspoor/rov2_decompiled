@@ -75,7 +75,7 @@ L_05_4034::
     ld de, $9c75
     call L_05_4416
     call L_00_0336
-    ld a, [$c20b]
+    ld a, [wCurArea]
     ld b, a
 .L_05_4067:
     ld a, [hl+]
@@ -715,7 +715,7 @@ L_05_440b::
     pop hl
     ret
 L_05_4416::
-    ld a, [$c20b]
+    ld a, [wCurArea]
     cp a, $af
     jr nz, .L_05_4465
     ld bc, $c9ba

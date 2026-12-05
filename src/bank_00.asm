@@ -10,7 +10,7 @@ RstReset::  ; rst $00: clear hFF93 and restart at $0150 (soft reset)
     jp EntryTable
     INCBIN "assets/bank_00/0006.bin"
 RstBankSwitch::  ; rst $08: map bank A (kept in hCurBank)
-    ldh [$ff8e], a
+    ldh [hCurBank], a
     ld [rROMB], a
     ret
     INCBIN "assets/bank_00/000e.bin"
@@ -53,7 +53,7 @@ PlaySound::  ; rst $18 body: L = the inline byte; call bank 4's entry 1 (4:$4003
     ei
     ld l, a
 L_00_006e::
-    ldh a, [$ff8e]
+    ldh a, [hCurBank]
     push af
     ld a, $04
     rst $08
@@ -135,7 +135,7 @@ L_00_0171::
     jp L_00_1f1e
 L_00_0174::
     jp L_00_1019
-L_00_0177::
+ReadJoypad::  ; buttons held to hHeld ($ff8c) and new presses to hPressed ($ff8d) (as RoV1's); skipped when $c260 is set
     ld a, [$c260]
     or a, a
     ld a, $00
@@ -161,22 +161,22 @@ L_00_0177::
     or a, b
 .L_00_01a1:
     ld c, a
-    ldh a, [$ff8c]
+    ldh a, [hHeld]
     xor a, c
     and a, c
-    ldh [$ff8d], a
+    ldh [hPressed], a
     ld a, $30
     ldh [rP1], a
     ld a, [$c258]
     cpl
     and a, c
-    ldh [$ff8c], a
+    ldh [hHeld], a
     ld a, [$c258]
     and a, c
     jr nz, .L_00_01bc
     ld [$c258], a
 .L_00_01bc:
-    ldh a, [$ff8c]
+    ldh a, [hHeld]
     ld c, a
     and a, $07
     cp a, $07
@@ -348,11 +348,11 @@ L_00_028d::
     ld [$ce02], a
     ret
 L_00_02c5::
-    call L_00_0177
+    call ReadJoypad
     or a, a
     jr nz, L_00_02c5
 .L_00_02cb:
-    call L_00_0177
+    call ReadJoypad
     or a, a
     jr z, .L_00_02cb
     ret
@@ -378,7 +378,7 @@ FarCall::  ; rst $10 body: (target, bank) from the 3 bytes after the rst; patche
     ld a, l
     ldh [$ff95], a
     pop hl
-    ldh a, [$ff8e]
+    ldh a, [hCurBank]
     ld b, a
     ld a, [hl+]
     ld [$c221], a
@@ -400,32 +400,32 @@ FarCallReturn::  ; map the caller's bank again (pushed by FarCall) and return
     ld a, b
     rst $08
     ret
-L_00_030a::
+CopyBytesA::  ; copy A bytes from HL to DE
     ld b, $00
     ld c, a
-L_00_030d::
+CopyBytes::  ; copy BC bytes from HL to DE
     ld a, [hl+]
     ld [de], a
     inc de
     dec bc
     ld a, b
     or a, c
-    jr nz, L_00_030d
+    jr nz, CopyBytes
     ret
-L_00_0316::
+FillBytes::  ; fill C bytes at HL with B
     ld a, b
 .L_00_0317:
     ld [hl+], a
     dec c
     jr nz, .L_00_0317
     ret
-L_00_031c::
+FarCopyBytes::  ; copy BC bytes from HL to DE with bank A mapped
     push af
-    ldh a, [$ff8e]
+    ldh a, [hCurBank]
     ldh [$ff8f], a
     pop af
     rst $08
-    call L_00_030d
+    call CopyBytes
     ldh a, [$ff8f]
     rst $08
     ret
@@ -458,10 +458,10 @@ L_00_0336::
 L_00_0350::
     ld hl, $c128
     ld bc, $ff28
-    call L_00_0316
+    call FillBytes
     ld hl, $c228
     ld bc, $0028
-    jp L_00_0316
+    jp FillBytes
 L_00_0362::
     xor a, a
     ld hl, $c6e0
@@ -483,7 +483,7 @@ L_00_0362::
     jr nz, .L_00_036d
     ld hl, $c000
     ld bc, $00a0
-    call L_00_0316
+    call FillBytes
     jp L_00_08df
 L_00_0386::
     ld hl, $c6e0
@@ -618,7 +618,7 @@ L_00_0424::
     ld a, [$c252]
     and a, $a1
     ret nz
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $20
     jr nz, .L_00_0466
     ld a, l
@@ -907,7 +907,7 @@ L_00_05b6::
     rlca
     ret c
 L_00_05bd::
-    ldh a, [$ff8e]
+    ldh a, [hCurBank]
     push af
     ld a, $04
     rst $08
@@ -930,7 +930,7 @@ L_00_05bd::
     rst $08
     ret
 L_00_05db::
-    ldh a, [$ff8e]
+    ldh a, [hCurBank]
     push af
     ld a, b
     rst $08
@@ -1301,7 +1301,7 @@ L_00_079b::
     ld a, h
     adc a, $49
     ld h, a
-    ldh a, [$ff8e]
+    ldh a, [hCurBank]
     ld c, a
     ld a, $03
     rst $08
@@ -1311,7 +1311,7 @@ L_00_079b::
     rst $08
     ret
 L_00_07ad::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     ret z
     push hl
@@ -1340,7 +1340,7 @@ L_00_07ad::
     inc d
     jr .L_00_07d3
 .L_00_07dc:
-    ld a, [$c20b]
+    ld a, [wCurArea]
     ld b, a
     ld a, d
     rlca
@@ -1349,7 +1349,7 @@ L_00_07ad::
     cp a, b
     pop hl
     ret z
-    call L_00_2564
+    call EnterArea
     ld hl, $c1e0
     ldh a, [$ff90]
     add a, [hl]
@@ -1718,7 +1718,7 @@ L_00_08e4::
     ld [hl+], a
     ret
 L_00_09a4::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     rla
     ret nc
     xor a, a
@@ -1843,12 +1843,12 @@ L_00_0a37::
     ret
 L_00_0a4a::
     ld d, a
-    ldh a, [$ff8e]
+    ldh a, [hCurBank]
     push af
     ld a, $01
     rst $08
     ld a, d
-    call L_00_2564
+    call EnterArea
     pop af
     rst $08
     ret
@@ -1886,11 +1886,11 @@ L_00_0a6c::
     call z, L_00_03b6
     pop hl
     ret
-L_00_0a8c::
+NextChainBank::  ; HL passed $7fff: back to $4000 and map the next bank of the area chain (14 -> 10; else bank - 1)
     res 7, h
     set 6, h
     push af
-    ldh a, [$ff8e]
+    ldh a, [hCurBank]
     cp a, $0e
     jr nz, .L_00_0a9b
     ld a, $0a
@@ -1901,7 +1901,7 @@ L_00_0a8c::
     rst $08
     pop af
     ret
-L_00_0a9f::
+CopyChainBytes::  ; copy BC bytes from HL (across chain banks) to DE
     ld a, c
     rr b
     rra
@@ -1914,26 +1914,26 @@ L_00_0a9f::
     ld [de], a
     inc de
     bit 7, h
-    call nz, L_00_0a8c
+    call nz, NextChainBank
     ld a, [hl+]
     ld [de], a
     inc de
     bit 7, h
-    call nz, L_00_0a8c
+    call nz, NextChainBank
     ld a, [hl+]
     ld [de], a
     inc de
     bit 7, h
-    call nz, L_00_0a8c
+    call nz, NextChainBank
     ld a, [hl+]
     ld [de], a
     inc de
     bit 7, h
-    call nz, L_00_0a8c
+    call nz, NextChainBank
     dec b
     jr nz, .L_00_0aa8
     ret
-L_00_0acc::
+FindAreaRecord::  ; find area D's record (FORMATS 1); copy it to RAM ending at $d5c0, start in $cf0e/$cf0f
     ld a, d
     cp a, $59
     jr c, .L_00_0ad9
@@ -1947,7 +1947,7 @@ L_00_0acc::
     rst $08
 .L_00_0adc:
     ld b, d
-    ld hl, D_08_4000
+    ld hl, AreaRecordsB
 .L_00_0ae0:
     ld a, b
     or a, a
@@ -1955,28 +1955,28 @@ L_00_0acc::
     ld a, [hl+]
     ld c, a
     bit 7, h
-    call nz, L_00_0a8c
+    call nz, NextChainBank
     ld a, [hl+]
     bit 7, h
-    call nz, L_00_0a8c
+    call nz, NextChainBank
     add a, l
     ld l, a
     ld a, c
     adc a, h
     ld h, a
     bit 7, h
-    call nz, L_00_0a8c
+    call nz, NextChainBank
     dec b
     jr .L_00_0ae0
 .L_00_0afe:
     ld b, [hl]
     inc hl
     bit 7, h
-    call nz, L_00_0a8c
+    call nz, NextChainBank
     ld c, [hl]
     inc hl
     bit 7, h
-    call nz, L_00_0a8c
+    call nz, NextChainBank
     ld a, $c0
     sub a, c
     ld e, a
@@ -1990,11 +1990,11 @@ L_00_0acc::
     jr z, .L_00_0b61
     ld a, [hl+]
     bit 7, h
-    call nz, L_00_0a8c
+    call nz, NextChainBank
     ld e, [hl]
     dec hl
     bit 7, h
-    call nz, L_00_0a8c
+    call nz, NextChainBank
     ld d, a
     push de
     ld a, [$c74a]
@@ -2024,8 +2024,8 @@ L_00_0acc::
     ld b, a
     pop de
     bit 7, h
-    call nz, L_00_0a8c
-    call L_00_0a9f
+    call nz, NextChainBank
+    call CopyChainBytes
     pop hl
     pop bc
     ld a, $03
@@ -2034,7 +2034,7 @@ L_00_0acc::
     ld a, b
     ret
 .L_00_0b61:
-    call L_00_0a9f
+    call CopyChainBytes
     ld a, $03
     rst $08
     or a, $ff
@@ -2140,7 +2140,6 @@ L_00_0be2::
     ld a, $02
     rst $08
     ret
-L_00_0bfd::
     push af
     ldh a, [rSB]
     ld [$c216], a
@@ -2546,7 +2545,7 @@ L_00_0e9a::
     ldh [$ffa7], a
     push hl
     push de
-    ldh a, [$ff8e]
+    ldh a, [hCurBank]
     push af
     ld a, $04
     rst $08
@@ -2617,10 +2616,10 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     rst $08
     ld hl, $c180
     ld bc, rWAVE
-    call L_00_0316
+    call FillBytes
     ld hl, $de00
     ld bc, rP1
-    call L_00_0316
+    call FillBytes
     ldh a, [$ff93]
     or a, a
     jr nz, .L_00_0f5e
@@ -2628,7 +2627,7 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     ld a, $80
     ldh [rLCDC], a
     ld a, [$d612]
-    call L_00_2564
+    call EnterArea
     call L_00_3cfc
     ld a, $1b
     ld [$cf35], a
@@ -2647,7 +2646,7 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     call L_00_1475
     call L_00_3472
 .L_00_0f5e:
-    call L_00_1036
+    call IdleLoop
     jp .L_00_0f96
 .L_00_0f64:
     ld a, [$c260]
@@ -2730,7 +2729,7 @@ L_00_0fa4::
     ld a, c
     ld [$c217], a
     ld [$c271], a
-    call L_00_0177
+    call ReadJoypad
     ld a, [$c21f]
     cp a, $c0
     jr nz, .L_00_1011
@@ -2751,12 +2750,12 @@ L_00_0fa4::
     cp a, $3f
     ret nz
 L_00_1019::
-    call L_00_1036
+    call IdleLoop
     jp L_00_0fa4
 L_00_101f::
     ld a, [$c260]
     or a, a
-    jr nz, L_00_1036
+    jr nz, IdleLoop
 L_00_1025::
     farcall L_03_400f
     call L_00_04fd
@@ -2764,7 +2763,7 @@ L_00_1025::
     ld a, [$c252]
     and a, $a1
     call z, L_01_4109
-L_00_1036::
+IdleLoop::  ; halt until VBlankHandler sets hFFA7 (the main loop waits here once a frame)
     ldh a, [$ffa7]
     or a, a
     jr z, .L_00_103e
@@ -2772,7 +2771,7 @@ L_00_1036::
     jr nz, .L_00_1041
 .L_00_103e:
     halt
-    jr L_00_1036
+    jr IdleLoop
 .L_00_1041:
     xor a, a
     ldh [$ffa7], a
@@ -2780,10 +2779,10 @@ L_00_1036::
     ld b, a
     ldh a, [$ffb1]
     cp a, b
-    jr nz, L_00_1036
+    jr nz, IdleLoop
     ldh a, [$ff9a]
     and a, $04
-    jr nz, L_00_1036
+    jr nz, IdleLoop
     ret
 L_00_1053::
     ld a, [$c260]
@@ -3020,7 +3019,7 @@ L_00_11c1::
     ret z
     jr .L_00_11de
 .L_00_11db:
-    call L_00_0177
+    call ReadJoypad
 .L_00_11de:
     ld b, a
     ld [$c259], a
@@ -3132,7 +3131,7 @@ L_00_1288::
     ld d, h
     ld a, $01
     ld [$c208], a
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     rla
     jr nc, .L_00_12a4
     ld a, $7f
@@ -3484,7 +3483,7 @@ L_00_1462::
 L_00_1475::
     ld hl, $c150
     ld bc, $0028
-    call L_00_0316
+    call FillBytes
     xor a, a
     ld [$c208], a
     call L_00_03f7
@@ -3622,7 +3621,7 @@ L_00_14b6::
 .L_00_154a:
     pop de
     pop hl
-    ldh a, [$ff8e]
+    ldh a, [hCurBank]
     ld [rROMB], a
     ret
 L_00_1552::
@@ -3677,7 +3676,7 @@ L_00_1552::
 .L_00_159a:
     pop de
     pop hl
-    ldh a, [$ff8e]
+    ldh a, [hCurBank]
     ld [rROMB], a
     ret
 L_00_15a2::
@@ -3981,7 +3980,7 @@ L_00_1714::
     cp a, c
     jr c, .L_00_1735
     push af
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_1732
     ld a, c
@@ -4111,7 +4110,7 @@ L_00_17c4::
     call L_00_03dc
     ld h, $de
     ld c, $0a
-    ld a, [$c20b]
+    ld a, [wCurArea]
     cp a, $5a
     jr nz, .L_00_17d7
     inc c
@@ -4188,7 +4187,7 @@ L_00_181b::
     ld b, $90
     jp L_00_17c4
 L_00_183b::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     ret z
     ld a, e
@@ -4214,7 +4213,7 @@ L_00_183b::
     ret
 L_00_1861::
     push de
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jp z, .L_00_18fe
     ld a, $ff
@@ -4278,7 +4277,7 @@ L_00_1861::
     adc a, $40
     ld h, a
     di
-    ldh a, [$ff8e]
+    ldh a, [hCurBank]
     ld c, a
     ld a, $03
     rst $08
@@ -4390,7 +4389,7 @@ L_00_1861::
     ret nz
     jr .L_00_194e
 .L_00_1965:
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $08
     ld a, b
     jr z, .L_00_199d
@@ -4525,7 +4524,7 @@ L_00_1a0e::
 L_00_1a23::
     ld b, a
     ld hl, $c301
-    ld a, [$c20d]
+    ld a, [wEntryCount]
     ld c, a
 .L_00_1a2b:
     ld a, [hl+]
@@ -4580,7 +4579,7 @@ L_00_1a41::
     ldh a, [$ffab]
     ld l, a
     ld h, $c1
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_1ad2
     ld e, [hl]
@@ -4940,7 +4939,7 @@ L_00_1c5b::
     ld a, e
     ldh [$ff90], a
     ld h, $c1
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_1cc1
     push bc
@@ -5114,7 +5113,7 @@ L_00_1c5b::
     ld a, b
     jp L_00_0841
 .L_00_1dbc:
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $40
     ret z
     ldh a, [$ffab]
@@ -5123,10 +5122,10 @@ L_00_1c5b::
     ld l, a
     call L_00_23da
     ret nz
-    ld a, [$c20b]
+    ld a, [wCurArea]
     push af
     ld hl, $c301
-    ld a, [$c20d]
+    ld a, [wEntryCount]
     ld c, a
 .L_00_1dd6:
     ld a, [hl+]
@@ -5175,7 +5174,7 @@ L_00_1e14::
 L_00_1e1e::
     ld a, [hl]
 L_00_1e1f::
-    call L_00_2564
+    call EnterArea
     call L_00_0ba2
     pop af
     call L_00_1a23
@@ -5183,7 +5182,7 @@ L_00_1e1f::
     ld l, a
     call L_00_22e5
     call L_00_230c
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_1e40
     xor a, a
@@ -5205,7 +5204,7 @@ L_00_1e49::
     xor a, a
     ret
 L_00_1e55::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     ret z
     push hl
@@ -5433,7 +5432,7 @@ L_00_1f1e::
     or a, $ff
     ret
 L_00_1f90::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $20
     ret nz
     ldh a, [$ffab]
@@ -5465,7 +5464,7 @@ L_00_1fad::
     ld [de], a
     ret
 L_00_1fbd::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $18
     ret nz
     ld a, [hl]
@@ -5597,7 +5596,7 @@ L_00_1fbd::
     xor a, a
     ret
 L_00_2092::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     bit 4, a
     ret nz
     ld a, [$c201]
@@ -5617,7 +5616,7 @@ L_00_2092::
     pop hl
     ret
 L_00_20b0::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     bit 4, a
     ret nz
     ld a, [$c257]
@@ -5985,7 +5984,7 @@ L_00_222c::
     jp L_00_2171
 L_00_22e5::
     ld h, $c1
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_22ff
     push de
@@ -6063,7 +6062,7 @@ L_00_2338::
     ld d, a
     cp a, $8b
     jr nc, .L_00_2377
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr nz, .L_00_2363
     ldh a, [$ffae]
@@ -6107,7 +6106,7 @@ L_00_2382::
     push de
     farcall L_04_400c
     pop de
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr nz, .L_00_23d8
     sla e
@@ -6169,7 +6168,7 @@ L_00_23e7::
     ret nz
     push hl
     dec h
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_2401
     ld a, [hl]
@@ -6211,13 +6210,13 @@ L_00_23e7::
     pop hl
     ret
 .L_00_2425:
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_243b
     ld a, l
     sub a, $01
     srl a
-    ld hl, $c300
+    ld hl, wEntries
     ld c, a
     rlca
     add a, c
@@ -6226,8 +6225,8 @@ L_00_23e7::
     ld l, a
     jr .L_00_245c
 .L_00_243b:
-    ld hl, $c300
-    ld a, [$c20d]
+    ld hl, wEntries
+    ld a, [wEntryCount]
     ld c, a
 .L_00_2442:
     ld a, [hl+]
@@ -6286,7 +6285,7 @@ L_00_248d::
     ld a, [$cf4e]
     ld l, a
     ld h, $c3
-    jr L_00_24ce
+    jr TakeWarp
 L_00_24a1::
     pop hl
     jp L_00_2562
@@ -6313,7 +6312,7 @@ L_00_24a5::
     pop hl
 L_00_24cb::
     call L_00_2382
-L_00_24ce::
+TakeWarp::  ; warp through the entry at HL-1: load its area (byte 2), put the player on its arrival entry
     dec l
     ld a, [hl+]
     and a, $e0
@@ -6325,12 +6324,12 @@ L_00_24ce::
     rrca
     or a, b
     push af
-    ld a, [$c20b]
+    ld a, [wCurArea]
     ld [$c25e], a
     ld a, $80
     ldh [rLCDC], a
     ld a, [hl]
-    call L_00_2564
+    call EnterArea
     pop af
     pop hl
     push hl
@@ -6344,7 +6343,7 @@ L_00_24ce::
     rlca
     add a, b
     ld e, a
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_252f
     push hl
@@ -6380,7 +6379,7 @@ L_00_24ce::
 .L_00_2532:
     call L_00_230c
     call L_00_0ba2
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_2546
     xor a, a
@@ -6401,9 +6400,9 @@ L_00_24ce::
 L_00_2562::
     pop hl
     ret
-L_00_2564::
+EnterArea::  ; load area A (far call to LoadArea) and map bank 1 again
     ld l, a
-    farcall L_03_4000
+    farcall Bank3EntryTable
     ld a, $01
     rst $08
     ret
@@ -6540,7 +6539,7 @@ L_00_2617::
     inc e
     dec c
     jr nz, .L_00_262f
-    ldh a, [$ff8e]
+    ldh a, [hCurBank]
     ld [rROMB], a
     jr L_00_264b
 L_00_263c::
@@ -6744,11 +6743,11 @@ L_00_276b::
     set 5, [hl]
     ret
 .L_00_278e:
-    ld a, [$c20b]
+    ld a, [wCurArea]
     cp a, $5e
     jr z, .L_00_27c3
     ld a, $5e
-    call L_00_2564
+    call EnterArea
     call L_00_0ba2
     ld hl, $c1e0
     ld de, $c1e1
@@ -6909,7 +6908,7 @@ L_00_285e::
     ld e, [hl]
     inc h
     ld d, [hl]
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr nz, .L_00_287a
     bit 0, d
@@ -6934,7 +6933,7 @@ L_00_2889::
     call L_00_285e
     res 0, e
     res 0, d
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_28a2
     set 0, e
@@ -6969,7 +6968,7 @@ L_00_2889::
 .L_00_28cf:
     inc l
     jr nz, .L_00_28b5
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_28dc
     set 0, e
@@ -7115,7 +7114,7 @@ L_00_298b::
     ld e, [hl]
     inc h
     ld d, [hl]
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_29c3
     ld a, c
@@ -7386,7 +7385,7 @@ L_00_2b3a::
     ld a, [$cf09]
     rlca
     jr nc, .L_00_2b86
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr nz, .L_00_2b86
     push de
@@ -7897,7 +7896,7 @@ L_00_2e31::
     inc e
     ret
 L_00_2e70::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     bit 4, a
     jp nz, L_01_411b
     and a, $08
@@ -7947,7 +7946,7 @@ L_00_2eae::
     ld b, a
     ld a, [$c205]
     ld c, a
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr nz, .L_00_2ec8
     ld a, d
@@ -8076,7 +8075,7 @@ L_00_2eae::
     ld a, c
     cp a, $52
     jr nz, .L_00_2f2d
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $20
     jr nz, .L_00_2f2d
     call L_00_1f9a
@@ -9279,7 +9278,7 @@ L_00_3560::
     ret
 L_00_35dd::
     ld b, a
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $18
     ret nz
     push hl
@@ -9539,7 +9538,7 @@ L_00_3727::
     ld a, [hl]
     cp a, $1a
     jr nz, .L_00_37b1
-    ld a, [$c20b]
+    ld a, [wCurArea]
     cp a, $1d
     jr nz, .L_00_37b1
     ld a, [$d639]
@@ -10264,7 +10263,7 @@ L_00_3b6b::
     or a, $ff
     ret
 L_00_3b94::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $20
     ret nz
     call L_00_0400
@@ -10414,7 +10413,7 @@ L_00_3c75::
     call L_00_06f8
     ld b, d
     ld c, e
-    ld hl, $d000
+    ld hl, wMap
     xor a, a
     ldh [$ffa8], a
     pop de
@@ -10616,7 +10615,7 @@ L_00_3d4f::
     dec c
     jr nz, .L_00_3d9b
     ld a, [$cf50]
-    call L_00_2564
+    call EnterArea
     call L_00_0ba2
     ld hl, $c2e0
     call L_01_4130
@@ -10641,7 +10640,7 @@ L_00_3d4f::
     ret nz
     xor a, a
     ld [$c92f], a
-    ld a, [$c20b]
+    ld a, [wCurArea]
     ld [$cf50], a
     ld hl, $cbe1
     ld a, [hl-]
@@ -10674,16 +10673,16 @@ L_00_3d4f::
     dec c
     jr nz, .L_00_3e04
     ld a, b
-    call L_00_2564
+    call EnterArea
     call L_00_0ba2
     ld l, $e0
-    ld de, $c300
+    ld de, wEntries
     call L_00_22e5
     ldh a, [$ff93]
     or a, a
     jr z, .L_00_3e2e
     ld l, $e1
-    ld de, $c300
+    ld de, wEntries
     call L_00_22e5
 .L_00_3e2e:
     call L_00_0a33
@@ -10692,51 +10691,51 @@ L_00_3e34::
     ld a, [$d638]
     ld c, a
     or a, a
-    jr z, L_00_3e4e
-    ld a, [$c20b]
+    jr z, .L_00_3e4e
+    ld a, [wCurArea]
     cp a, $0b
-    jr nz, L_00_3e4e
+    jr nz, .L_00_3e4e
     bit 7, c
-    jr z, L_00_3e4e
-L_00_3e46::
+    jr z, .L_00_3e4e
+.L_00_3e46:
     ld hl, RstReset
     farcall L_02_4014
     ret
-L_00_3e4e::
+.L_00_3e4e:
     cp a, $13
     jr nz, .L_00_3e56
     bit 5, c
-    jr nz, L_00_3e46
+    jr nz, .L_00_3e46
 .L_00_3e56:
     cp a, $0d
     jr nz, .L_00_3e5e
     bit 6, c
-    jr nz, L_00_3e46
+    jr nz, .L_00_3e46
 .L_00_3e5e:
     cp a, $16
     jr nz, .L_00_3e66
     bit 4, c
-    jr nz, L_00_3e46
+    jr nz, .L_00_3e46
 .L_00_3e66:
     cp a, $17
     jr nz, .L_00_3e6e
     bit 3, c
-    jr nz, L_00_3e46
+    jr nz, .L_00_3e46
 .L_00_3e6e:
     cp a, $12
     jr nz, .L_00_3e76
     bit 2, c
-    jr nz, L_00_3e46
+    jr nz, .L_00_3e46
 .L_00_3e76:
     cp a, $15
     jr nz, .L_00_3e7e
     bit 1, c
-    jr nz, L_00_3e46
+    jr nz, .L_00_3e46
 .L_00_3e7e:
     cp a, $14
     jr nz, .L_00_3e86
     bit 0, c
-    jr nz, L_00_3e46
+    jr nz, .L_00_3e46
 .L_00_3e86:
     ld a, [$c9ba]
     or a, a
@@ -10811,7 +10810,7 @@ L_00_3eed::
     inc l
     set 1, [hl]
 .L_00_3f17:
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $18
     jr z, .L_00_3f70
     ld hl, $c5e0
@@ -10851,7 +10850,7 @@ L_00_3eed::
     ld a, $80
     ldh [rLCDC], a
     ld a, b
-    call L_00_2564
+    call EnterArea
     call L_00_0ba2
     call L_00_3cfc
     call L_00_2322
@@ -10880,7 +10879,7 @@ L_00_3eed::
     ld a, [hl+]
     ld [de], a
 .L_00_3f87:
-    ld a, [$c20b]
+    ld a, [wCurArea]
     ld [$cf04], a
     jr .L_00_3f4d
     INCBIN "assets/bank_00/3f8f.bin"

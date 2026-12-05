@@ -4,5 +4,5 @@ INCLUDE "src/macros.inc"
 
 SECTION "bank0e", ROMX[$4000], BANK[14]
 
-D_0e_4000::
-    INCBIN "assets/bank_0e/4000.bin"
+AreaRecordsA::  ; records of areas $00-$58 (FORMATS 1); continue in bank 10
+    INCBIN "assets/bank_0e/4000_AreaRecordsA.bin"

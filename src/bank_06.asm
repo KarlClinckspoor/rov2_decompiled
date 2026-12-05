@@ -303,7 +303,7 @@ L_06_60a1::
     jr nz, .L_06_61b0
     call L_00_02c5
 .L_06_61a8:
-    call L_00_0177
+    call ReadJoypad
     or a, a
     jr nz, .L_06_61a8
     jr .L_06_61b9
@@ -638,7 +638,7 @@ L_06_6307::
     call L_00_0350
     ld hl, $c180
     ld bc, rWAVE
-    call L_00_0316
+    call FillBytes
     ld a, [$cf46]
     and a, $0c
     cp a, $0c
@@ -647,7 +647,7 @@ L_06_6307::
 .L_06_6437:
     ld hl, $de00
     ld bc, rP1
-    jp L_00_0316
+    jp FillBytes
 L_06_6440::
     rrca
     rrca
@@ -875,7 +875,7 @@ L_06_65d0::
     ldh [$ff92], a
     ret
 L_06_65f0::
-    ld a, [$c20b]
+    ld a, [wCurArea]
     cp a, $fc
     jr z, .L_06_65ff
     cp a, $fd
@@ -892,10 +892,10 @@ L_06_65f0::
 L_06_6608::
     ldh a, [$ff93]
     or a, a
-    jp z, L_00_0177
+    jp z, ReadJoypad
     ld a, [$cf45]
     or a, a
-    jp z, L_00_0177
+    jp z, ReadJoypad
     call L_00_0231
     ld b, a
     push bc
@@ -982,7 +982,7 @@ L_06_662d::
     call L_00_05b6
     push hl
     ld c, $a0
-    ld a, [$c20b]
+    ld a, [wCurArea]
     cp a, $fd
     jr nz, .L_06_66af
     ld c, $32
@@ -1023,10 +1023,10 @@ L_06_66d8::
     call L_00_0336
     ld hl, $c180
     ld bc, rWAVE
-    call L_00_0316
+    call FillBytes
     ld hl, $de00
     ld bc, rP1
-    jp L_00_0316
+    jp FillBytes
 L_06_66fa::
     push af
     call L_06_66d8
@@ -1084,10 +1084,10 @@ L_06_6759::
     ld a, $26
     ld [$cf37], a
     ld a, $fc
-    ld [$c20b], a
-    ldh a, [$ff97]
+    ld [wCurArea], a
+    ldh a, [hAreaFlags]
     and a, $7f
-    ldh [$ff97], a
+    ldh [hAreaFlags], a
     pop hl
 .L_06_6779:
     ld a, [hl+]
@@ -1330,7 +1330,7 @@ L_06_6759::
     push hl
     call L_06_6440
     ld a, $fd
-    ld [$c20b], a
+    ld [wCurArea], a
     pop hl
     jr .L_06_68ec
 .L_06_6900:
@@ -1346,8 +1346,8 @@ L_06_6759::
     cp a, $0c
     jr nz, .L_06_691c
     ld a, $fd
-    ld [$c20b], a
-    ld [$c20c], a
+    ld [wCurArea], a
+    ld [wPrevArea], a
     jr .L_06_68ec
 .L_06_691c:
     cp a, $0d

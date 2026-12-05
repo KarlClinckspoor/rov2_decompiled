@@ -90,7 +90,7 @@ L_02_4049::
     jr nz, .L_02_407c
     ld hl, $c210
     ld a, $c3
-    ld [$c220], a
+    ld [wFarCallStub], a
     ld [hl+], a
     ld a, $fd
     ld [hl+], a
@@ -120,10 +120,10 @@ L_02_4049::
     ldh [rWX], a
     ld hl, $8f80
     ld bc, $0080
-    call L_00_0316
+    call FillBytes
     ld hl, $c2b0
     ld bc, rNR10
-    call L_00_0316
+    call FillBytes
     ld hl, $ff9f
     ld [hl], $93
     inc l
@@ -133,7 +133,7 @@ L_02_4049::
     inc l
     ld [hl], $d4
     ld a, $fe
-    ld [$c20c], a
+    ld [wPrevArea], a
     ld l, $95
     farcall L_04_4009
     call L_02_4e73
@@ -373,9 +373,9 @@ L_02_42fe::
     ld hl, $5c2b
     ld de, $c950
     ld a, $03
-    call L_00_031c
+    call FarCopyBytes
     ld a, $5e
-    ld [$c20b], a
+    ld [wCurArea], a
     ld a, $04
     ld [$d639], a
     ld a, $7f
@@ -474,7 +474,7 @@ L_02_42fe::
     call L_02_6cf9
     call L_02_60d7
 L_02_43e1::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $08
     ret nz
     call L_02_6102
@@ -489,7 +489,7 @@ L_02_43e1::
     inc e
     ld a, [hl]
     ld [de], a
-    ld a, [$c20b]
+    ld a, [wCurArea]
     ld [$d612], a
     ld hl, $d600
     ld de, $d400
@@ -591,7 +591,7 @@ L_02_448e::
     jr L_02_449d
 L_02_4496::
     ld c, $00
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $20
     ret nz
 L_02_449d::
@@ -670,15 +670,15 @@ L_02_449d::
     jr z, .L_02_44f4
     jr .L_02_44d9
 L_02_4507::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $20
     jr z, .L_02_4516
     ld hl, $d700
     ld bc, $0080
-    jp L_00_0316
+    jp FillBytes
 .L_02_4516:
     ld de, $d700
-    ld hl, $d000
+    ld hl, wMap
 .L_02_451c:
     ld bc, $0008
 .L_02_451f:
@@ -874,7 +874,7 @@ L_02_4626::
     ld hl, $d400
     ld d, h
     ld bc, $0028
-    call L_00_0316
+    call FillBytes
     call L_00_03d9
     ld b, $0a
     ld h, $de
@@ -1096,7 +1096,7 @@ L_02_46f1::
 .L_02_4766:
     rla
     jp nc, .L_02_47fb
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     ret nz
     ld a, [$c261]
@@ -1390,7 +1390,7 @@ L_02_46f1::
 L_02_4902::
     ld hl, $c150
     ld bc, $7f28
-    call L_00_0316
+    call FillBytes
     ld c, $21
     ld de, $c12f
 .L_02_4910:
@@ -2341,7 +2341,7 @@ L_02_4e9e::
     ld hl, $537d
     ld de, $d400
     ld bc, $0100
-    call L_00_031c
+    call FarCopyBytes
     ld hl, $65c0
     ld de, $8700
     ld bc, $0b01
@@ -2528,10 +2528,10 @@ L_02_4e9e::
     ld hl, $c5e2
     bit 1, [hl]
     call nz, L_00_0566
-    ld a, [$c20b]
+    ld a, [wCurArea]
     push af
     ld a, $fe
-    ld [$c20b], a
+    ld [wCurArea], a
     ld hl, $d63b
     bit 2, [hl]
     ld l, $57
@@ -2577,7 +2577,7 @@ L_02_4e9e::
 .L_02_50e0:
     pop af
     pop af
-    ld [$c20b], a
+    ld [wCurArea], a
     jp L_02_57b2
 L_02_50e8::
     ld hl, $d63b
@@ -2696,7 +2696,7 @@ L_02_5156::
 .L_02_517c:
     ret
 L_02_517d::
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $03
     cp a, $03
     jp z, .L_02_5217
@@ -2860,10 +2860,10 @@ L_02_517d::
     ld [hl], a
     ret
 L_02_5251::
-    ld a, [$c20b]
+    ld a, [wCurArea]
     cp a, $5f
     ret z
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     ld b, a
     ld hl, $c5e0
     ld de, $c000
@@ -3011,7 +3011,7 @@ L_02_5333::
     call L_00_0153
     ld a, $08
     call L_00_0153
-    ld a, [$c20b]
+    ld a, [wCurArea]
     cp a, $5f
     jp z, L_02_529c
     ld a, $09
@@ -3023,12 +3023,12 @@ L_02_534f::
     ld hl, $4000
     ld de, $c000
     ld bc, $00a0
-    call L_00_031c
+    call FarCopyBytes
     ld de, RstReset
     ld b, $91
 .L_02_5366:
     ld c, $10
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $02
     jr nz, .L_02_5370
     ld c, $08
@@ -3252,7 +3252,7 @@ L_02_534f::
     dec c
     jr nz, .L_02_54b2
     ld hl, $8000
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     ld e, a
     ld bc, $7000
     bit 0, e
@@ -3409,7 +3409,7 @@ L_02_5594::
     push bc
     ld c, $00
     ld a, $03
-    call L_00_031c
+    call FarCopyBytes
     pop bc
     push bc
     ld hl, $d400
@@ -3447,7 +3447,7 @@ L_02_5594::
     ld hl, $59d7
     ld de, $d400
     ld bc, $00b4
-    call L_00_031c
+    call FarCopyBytes
     ld hl, $d400
     ld de, $9800
     call L_02_5124
@@ -3476,7 +3476,7 @@ L_02_5594::
     ld hl, D_02_71e7
     ld de, $8a00
     ld a, $20
-    call L_00_030a
+    call CopyBytesA
     ld hl, $99ca
     ld a, $a0
     ld [hl+], a
@@ -3494,7 +3494,7 @@ L_02_5594::
     ld hl, D_02_7207
     ld de, $c000
     ld a, $20
-    call L_00_030a
+    call CopyBytesA
     xor a, a
     ld [$ce06], a
     ld hl, $c020
@@ -3570,7 +3570,7 @@ L_02_56b7::
     ld a, [$cf44]
     or a, a
     jp z, L_02_5251
-    ld a, [$c20b]
+    ld a, [wCurArea]
     cp a, $5f
     jp z, L_02_5251
     call L_00_0336
@@ -3673,16 +3673,16 @@ L_02_5748::
     call L_00_0336
     ld hl, $c180
     ld bc, rWAVE
-    call L_00_0316
+    call FillBytes
     call L_02_4ada
     jp L_00_09a4
 L_02_578b::
-    ld a, [$c20b]
+    ld a, [wCurArea]
     push af
     ld a, $ff
-    ld [$c20b], a
+    ld [wCurArea], a
     ld a, $fb
-    ld [$c20c], a
+    ld [wPrevArea], a
     ld a, $58
     ld [de], a
     bit 0, c
@@ -3694,7 +3694,7 @@ L_02_578b::
     ld l, c
     call L_02_58b3
     pop af
-    ld [$c20b], a
+    ld [wCurArea], a
     ld a, [$ce01]
     or a, a
     ret nz
@@ -3709,7 +3709,7 @@ L_02_57b2::
     call L_00_09a4
     ld hl, $c180
     ld bc, rWAVE
-    jp L_00_0316
+    jp FillBytes
 L_02_57ca::
     ld hl, $c020
     ldh a, [$ffa9]
@@ -4951,7 +4951,7 @@ L_02_5c88::
     ld de, $d500
     ld hl, $9600
     call L_02_5c6d
-    ld hl, $d000
+    ld hl, wMap
     xor a, a
 .L_02_5f84:
     ld [hl], a
@@ -4972,7 +4972,7 @@ L_02_5c88::
     ld [hl+], a
     dec c
     jr nz, .L_02_5f95
-    ld de, $d000
+    ld de, wMap
     ld hl, $8200
     call L_02_5c6d
     call L_02_5a1f
@@ -4990,7 +4990,7 @@ L_02_5c88::
     ld bc, $0010
 .L_02_5fbf:
     push bc
-    call L_00_0177
+    call ReadJoypad
     pop bc
     and a, $fc
     jr nz, .L_02_6003
@@ -5072,7 +5072,7 @@ L_02_5c88::
     ldh a, [$ff8f]
     cp a, $03
     jr nz, .L_02_6044
-    ldh a, [$ff8c]
+    ldh a, [hHeld]
     cp a, $0b
     jr z, .L_02_6052
 .L_02_6044:
@@ -5213,11 +5213,11 @@ L_02_6102::
     ldh a, [$ff93]
     or a, a
     jr z, .L_02_610c
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $18
     ret nz
 .L_02_610c:
-    ld a, [$c20b]
+    ld a, [wCurArea]
     ld b, a
     rrca
     rrca
@@ -5425,7 +5425,7 @@ L_02_6214::
     ld hl, $547d
     ld de, $d400
     ld bc, $005a
-    call L_00_031c
+    call FarCopyBytes
     call L_00_0336
     ld b, $09
     ld hl, $9800
@@ -5534,7 +5534,7 @@ L_02_6214::
 .L_02_630b:
     push bc
 .L_02_630c:
-    call L_00_0177
+    call ReadJoypad
     pop bc
     or a, a
     jr nz, .L_02_6316
@@ -5617,7 +5617,7 @@ L_02_6214::
     farcall L_06_6000
     call L_02_42fe
     ld a, $fd
-    ld [$c20b], a
+    ld [wCurArea], a
     ret
 .L_02_63a7:
     farcall L_06_6003
@@ -5660,7 +5660,7 @@ L_02_63ca::
     ld hl, $d6c0
     ld de, $d4c0
     ld a, $40
-    call L_00_030a
+    call CopyBytesA
     ld hl, $d61a
     ld de, $d4c0
     call L_02_64e9
@@ -6027,7 +6027,7 @@ L_02_65b4::
     ld a, $09
     ld de, $d400
     ld bc, $0040
-    call L_00_031c
+    call FarCopyBytes
     ld de, $d440
     ld a, $60
     call L_02_67cd
@@ -6111,7 +6111,7 @@ L_02_65b4::
     ld hl, D_02_70e3
     ld de, $d400
     ld a, $0e
-    call L_00_030a
+    call CopyBytesA
     ld a, $e4
     ldh [rBGP], a
     xor a, a
@@ -6471,7 +6471,7 @@ L_02_67cd::
     pop de
     ld hl, $d500
     ld a, $40
-    jp L_00_030a
+    jp CopyBytesA
 L_02_68bd::
     ld c, $04
 .L_02_68bf:
@@ -6835,7 +6835,7 @@ L_02_6a2d::
     ld a, $0c
     ld de, $d400
     ld bc, $0040
-    call L_00_031c
+    call FarCopyBytes
     pop bc
     pop de
     push de
@@ -7092,13 +7092,13 @@ L_02_6c44::
 L_02_6c4e::
     ld hl, $d400
     ld bc, rNR10
-    call L_00_0316
+    call FillBytes
     ld de, rP1
     call L_02_6c44
     ld de, $00ff
     call L_02_6c44
     ld bc, $0010
-    call L_00_0316
+    call FillBytes
     ld hl, $d400
     ld de, $9000
     ld bc, $0301
@@ -7227,7 +7227,7 @@ L_02_6d05::
     and a, $3c
     cp a, $18
     jr nz, .L_02_6d48
-    ldh a, [$ff97]
+    ldh a, [hAreaFlags]
     and a, $10
     jr nz, .L_02_6d48
     call L_02_6c17
@@ -7736,17 +7736,17 @@ L_02_73b2::
     ret
 L_02_74d7::
     ld a, $00
-    ldh [$ff8c], a
-    ldh [$ff8d], a
+    ldh [hHeld], a
+    ldh [hPressed], a
 .L_02_74dd:
     xor a, a
     call L_02_74f9
-    ldh a, [$ff8d]
+    ldh a, [hPressed]
     cp a, $00
     jr z, .L_02_74dd
 .L_02_74e7:
     call L_02_74f9
-    ldh a, [$ff8d]
+    ldh a, [hPressed]
     cp a, $00
     jr nz, .L_02_74e7
     ret
@@ -7777,12 +7777,12 @@ L_02_74f9::
     and a, $0f
     or a, b
     ld c, a
-    ldh a, [$ff8c]
+    ldh a, [hHeld]
     xor a, c
     and a, c
-    ldh [$ff8d], a
+    ldh [hPressed], a
     ld a, c
-    ldh [$ff8c], a
+    ldh [hHeld], a
     ld a, $30
     ldh [rP1], a
     ret
@@ -7829,10 +7829,10 @@ L_02_7845::
     call L_02_7388
 .L_02_788c:
     call L_02_74f9
-    ldh a, [$ff8d]
+    ldh a, [hPressed]
     and a, $04
     ret nz
-    ldh a, [$ff8d]
+    ldh a, [hPressed]
     and a, $08
     jr z, .L_02_78aa
     ld a, $0a
@@ -7843,7 +7843,7 @@ L_02_7845::
     xor a, a
     ld [$0000], a
 .L_02_78aa:
-    ldh a, [$ff8d]
+    ldh a, [hPressed]
     and a, $10
     jr z, .L_02_78c5
     ld a, [$df10]
@@ -7859,7 +7859,7 @@ L_02_7845::
     ld [$df10], a
     jp .L_02_7849
 .L_02_78c5:
-    ldh a, [$ff8d]
+    ldh a, [hPressed]
     and a, $20
     jr z, .L_02_78e0
     ld a, [$df10]
@@ -7875,7 +7875,7 @@ L_02_7845::
     ld [$df10], a
     jp .L_02_7849
 .L_02_78e0:
-    ldh a, [$ff8d]
+    ldh a, [hPressed]
     and a, $40
     jr z, .L_02_794b
     ld a, [$df10]
@@ -7928,7 +7928,7 @@ L_02_7845::
     ld b, a
     jp .L_02_7932
 .L_02_794b:
-    ldh a, [$ff8d]
+    ldh a, [hPressed]
     and a, $80
     jr nz, .L_02_7954
     jp .L_02_788c

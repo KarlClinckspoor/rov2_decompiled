@@ -19,3 +19,20 @@ bank,addr,name,comment
 0,0e07,StatHandler,
 0,0e58,VBlankHandler,
 0,0f02,Start,di; SP=$dfff; bank 2 init (2:$4000)
+0,0177,ReadJoypad,buttons held to hHeld ($ff8c) and new presses to hPressed ($ff8d) (as RoV1's); skipped when $c260 is set
+0,030a,CopyBytesA,copy A bytes from HL to DE
+0,030d,CopyBytes,copy BC bytes from HL to DE
+0,0316,FillBytes,fill C bytes at HL with B
+0,031c,FarCopyBytes,copy BC bytes from HL to DE with bank A mapped
+0,0a8c,NextChainBank,HL passed $7fff: back to $4000 and map the next bank of the area chain (14 -> 10; else bank - 1)
+0,0a9f,CopyChainBytes,copy BC bytes from HL (across chain banks) to DE
+0,0acc,FindAreaRecord,"find area D's record (FORMATS 1); copy it to RAM ending at $d5c0, start in $cf0e/$cf0f"
+0,1036,IdleLoop,halt until VBlankHandler sets hFFA7 (the main loop waits here once a frame)
+0,24ce,TakeWarp,"warp through the entry at HL-1: load its area (byte 2), put the player on its arrival entry"
+0,2564,EnterArea,load area A (far call to LoadArea) and map bank 1 again
+3,4000,Bank3EntryTable,7 jumps; entry 0 is LoadArea
+3,5cab,ReadBitsB,read B bits MSB first into A from the stream at HL (byte in E; bits left in D)
+3,5dcf,SetAreaSize,"area flags A: hAreaFlags, width, height and the last map page ($c207); C to $c206"
+3,5ee0,LoadArea,"enter area A: find the record, decode the map into wMap and the lists after it (FORMATS 2-3)"
+8,4000,AreaRecordsB,"records of areas $59-$b7, 2-byte big-endian length each (FORMATS 1); continue in bank 7"
+14,4000,AreaRecordsA,"records of areas $00-$58 (FORMATS 1); continue in bank 10"

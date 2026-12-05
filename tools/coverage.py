@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Runtime coverage: play Runes of Virtue headless in tools/emu.py and record which ROM bytes run as code.
+"""Runtime coverage: play Runes of Virtue II headless in tools/emu.py and record which ROM bytes run as code.
 
-    python3 tools/coverage.py [--areas all|18,19,...] [--walk FRAMES] [--seed N]
+    python3 tools/coverage.py [--areas all|5e,5d,...] [--walk FRAMES] [--seed N] [--jobs N]
 
-Route: title, champion select (Shamino), initials, intro text, the overworld. From there, for every area id in both
-area sets (flag $D13E = 0: $00-$55, flag 1: $00-$65), the overworld's first warp (the castle door north of the start
-cell) is pointed at that area (RAM $C561, the warp list at $C560 holds 16 (cell, area) pairs; the method comes from
-the RoV DX notes) and the player walks into it, then wanders with random buttons for --walk frames.
+Route: title, New Game, the first champion, initials, Easy, then the intro cutscene (A pressed throughout) until
+Lord British's castle (area $5e) is playable, about 11,800 frames. From there each area id $00-$b7 is entered by
+calling the game's own warp routine L_00_24ce (0:$24ce) from the idle loop (0:$103f) with HL pointing at a fake
+3-byte warp entry (arrival warp 0, the area), and the player wanders with random buttons for --walk frames.
+wCurArea ($c20b) is checked after each warp.
 
 Writes coverage.csv (bank,addr of every executed instruction start in ROM, committed: addresses only, no game data)
 and build/reads.tsv (ROM bytes read as data, bank addr, compressed into ranges). gb_dis.py uses coverage.csv as seeds.
@@ -16,14 +17,37 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from emu import GB, BTN
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-INTRO = [(700, None), (60, "start"), (120, None), (60, "start"), (120, None), (60, "a"), (120, None),
-         (60, "start"), (300, None), (60, "start"), (300, None), (60, "a"), (300, None)]
+INTRO = ([(700, None), (6, "start"), (120, None), (6, "a"), (120, None),             # title screen
+          (6, "start"), (120, None), (6, "a"), (200, None), (6, "start"), (200, None),  # champion, initials
+          (6, "a"), (300, None), (6, "start"), (300, None)]                           # difficulty
+         + [(6, "a"), (200, None)] * 8 + [(6, "a"), (60, None)] * 120 + [(120, None)])  # the intro cutscene
+NAREAS = 0xB8
+IDLE, WARP, FAKE = 0x103F, 0x24CE, 0xC0F0
+
+
+def teleport(gb, area, arrive=0):
+    """Wait for the idle loop, then run the game's warp routine on a fake entry (arrival warp, -, area)."""
+    for _ in range(600):
+        if gb.pc == IDLE:
+            break
+        gb.joy = 0
+        gb.run_frame()
+    else:
+        return False
+    for i, v in enumerate([(arrive & 7) << 5, (arrive & 8) << 2, area]):
+        gb.wr(FAKE + i, v)
+    gb.halted = False
+    gb.push(0x1036)                 # L_00_2562 pops HL and returns here, into the idle loop
+    gb.push(FAKE + 1)               # the HL that L_00_248d pushes before it joins L_00_24ce
+    gb.h, gb.l = (FAKE + 1) >> 8, (FAKE + 1) & 0xFF
+    gb.pc = WARP
+    return True
 
 
 def play(gb, steps):
     for n, b in steps:
         for i in range(n):
-            gb.joy = BTN[b] if b and i < 6 else 0
+            gb.joy = BTN[b] if b else 0
             gb.run_frame()
 
 
@@ -49,25 +73,21 @@ def wander(gb, frames, rng):
 def visit(start, todo, walk, seed):
     rng = random.Random(seed)
     cov, reads = set(), set()
-    for flag, area in todo:
+    for area in todo:
         g = copy.deepcopy(start)
         g.coverage, g.reads = set(), set()
-        g.wr(0xC561, area)
-        g.wr(0xD13E, flag)
-        for _ in range(40):
-            g.joy = BTN["up"]
-            g.run_frame()
-        g.joy = 0
+        ok = teleport(g, area)
         play(g, [(200, None)])
-        got = (g.rd(0xD13E), g.rd(0xD12F))
+        got = g.rd(0xC20B)
         try:
             wander(g, walk, rng)
         except RuntimeError as e:                         # an illegal opcode: the game crashed in this area
-            print(f"  {flag}/{area:02x}: {e}", flush=True)
+            print(f"  {area:02x}: {e}", flush=True)
         new = len(g.coverage - cov)
         cov |= g.coverage
         reads |= g.reads
-        print(f"area {flag}/{area:02x}: arrived in {got[0]}/{got[1]:02x}, +{new} instructions", flush=True)
+        print(f"area {area:02x}: {'arrived in ' + format(got, '02x') if ok else 'no idle loop'}, +{new} instructions",
+              flush=True)
     return cov, reads
 
 
@@ -93,20 +113,21 @@ def main():
     gb = GB(open(a.rom, "rb").read())
     gb.coverage, gb.reads = set(), set()
     play(gb, INTRO)
-    if gb.rd(0xD12F) != 0x02 or gb.rd(0xC560) != 0x86:
-        sys.exit(f"intro did not reach the overworld start (area {gb.rd(0xD12F):02x}, warp {gb.rd(0xC560):02x})")
+    if gb.rd(0xC20B) != 0x5E:
+        sys.exit(f"intro did not reach Lord British's castle (area {gb.rd(0xC20B):02x})")
+    print(f"intro done at frame {gb.frame}", flush=True)
     start = copy.deepcopy(gb)
     if a.areas == "all":
-        todo = [(0, i) for i in range(0x56)] + [(1, i) for i in range(0x66)]
+        todo = list(range(NAREAS))
     else:
-        todo = [(int(x[0]), int(x[1:], 16)) if len(x) == 3 else (0, int(x, 16)) for x in a.areas.split(",")]
+        todo = [int(x, 16) for x in a.areas.split(",")]
     cov, reads = set(gb.coverage), set(gb.reads)
     chunks = [todo[i::a.jobs] for i in range(a.jobs)]
     with multiprocessing.Pool(a.jobs) as pool:
         for c, r in pool.starmap(visit, [(start, ch, a.walk, a.seed + i) for i, ch in enumerate(chunks)]):
             cov |= c
             reads |= r
-    rom_cov = sorted((b, pc) for b, pc in cov if pc < 0x8000)
+    rom_cov = sorted((b, pc) for b, pc in cov if pc < 0x8000)     # code in WRAM ($c210, $c220) is left out
     with open(os.path.join(ROOT, "coverage.csv"), "w", newline="\n") as f:
         f.write("# bank,addr -- instruction starts executed in tools/emu.py by tools/coverage.py (addresses only)\nbank,addr\n")
         for b, pc in rom_cov:
