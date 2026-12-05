@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Decode every area of Runes of Virtue II from your ROM (docs/FORMATS.md §1-§3).
+"""Decode every area of Runes of Virtue II from your ROM (docs/FORMATS.md §1-§4).
 
     python3 -I tools/rov2_maps.py                 # one line per area
     python3 -I tools/rov2_maps.py --json FILE     # every area: header, palette, grid, the lists after the map
     python3 -I tools/rov2_maps.py --grid 5e       # one area's grid as hex
     python3 -I tools/rov2_maps.py --verify [IDS]  # load each area in tools/emu.py and compare wMap ($d000)
+    python3 -I tools/rov2_maps.py --png DIR       # every area as DIR/area_NN.png, and DIR/metatiles.png
 
 The decoder follows the game's code: L_00_0acc (0:$0acc) finds the record, L_03_5ee0 (3:$5ee0, bank 3 entry 0)
 decodes the map and the lists. It reads only the ROM.
@@ -115,6 +116,43 @@ def warp(e):
     return dict(x=e[0] & 0x1F, y=e[1] & 0x1F, arrive=(e[0] >> 5) | (e[1] & 0x20) >> 2, b1hi=e[1] >> 6, area=e[2])
 
 
+METATILES = (15, 0x4000)   # cell value v -> 4 tiles at 15:$4000 + 64 v: top-left, bottom-left, top-right, bottom-right
+SHADES = (255, 170, 85, 0)
+
+
+def metatile(rom, v):
+    """16 x 16 shade indices (0 = white) of metatile v (FORMATS.md §4)."""
+    o = METATILES[0] * BANK + METATILES[1] - BANK + 64 * v
+    px = [[0] * 16 for _ in range(16)]
+    for t, (tx, ty) in enumerate(((0, 0), (0, 8), (8, 0), (8, 8))):
+        for y in range(8):
+            lo, hi = rom[o + 16 * t + 2 * y], rom[o + 16 * t + 2 * y + 1]
+            for x in range(8):
+                px[ty + y][tx + x] = (hi >> (7 - x) & 1) << 1 | (lo >> (7 - x) & 1)
+    return px
+
+
+def write_png(path, w, h, rows):
+    """Greyscale PNG from rows of shade indices."""
+    import struct, zlib
+    raw = b"".join(b"\0" + bytes(SHADES[v] for v in r) for r in rows)
+    chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+def render(rom, d, tiles=None):
+    tiles = tiles or [metatile(rom, v) for v in range(256)]
+    w, h = d["width"], d["height"]
+    rows = [[0] * (16 * w) for _ in range(16 * h)]
+    for i, v in enumerate(d["grid"]):
+        cx, cy = 16 * (i % w), 16 * (i // w)
+        for y in range(16):
+            rows[cy + y][cx:cx + 16] = tiles[v][y]
+    return rows
+
+
 def load_rom(path):
     rom = open(path, "rb").read()
     if hashlib.sha1(rom).hexdigest() != SHA1:
@@ -161,12 +199,25 @@ def main():
     ap.add_argument("--json")
     ap.add_argument("--grid")
     ap.add_argument("--verify", nargs="?", const="all")
+    ap.add_argument("--png")
     a = ap.parse_args()
     rom = load_rom(a.rom)
     if a.verify:
         ids = range(NAREAS) if a.verify == "all" else [int(x, 16) for x in a.verify.split(",")]
         sys.exit(0 if verify(rom, list(ids)) else 1)
     areas = all_areas(rom)
+    if a.png:
+        os.makedirs(a.png, exist_ok=True)
+        tiles = [metatile(rom, v) for v in range(256)]
+        sheet = [[0] * 256 for _ in range(256)]
+        for v in range(256):
+            for y in range(16):
+                sheet[16 * (v // 16) + y][16 * (v % 16):16 * (v % 16) + 16] = tiles[v][y]
+        write_png(os.path.join(a.png, "metatiles.png"), 256, 256, sheet)
+        for d in areas:
+            write_png(os.path.join(a.png, f"area_{d['id']:02x}.png"), 16 * d["width"], 16 * d["height"], render(rom, d, tiles))
+        print(f"wrote {len(areas)} areas and metatiles.png to {a.png}")
+        return
     if a.grid:
         d = areas[int(a.grid, 16)]
         for y in range(d["height"]):

@@ -24,8 +24,12 @@ marked **open**.
   bank **below** it. A record may cross a bank boundary.
 - The record is copied to RAM so that it ends at `$d5c0` (start = `$d5c0` − length, kept in `$cf0e`/`$cf0f`) and
   decoded from there.
-- Areas `$00`–`$08` are nine 32×32 maps with flags `$b3`; very likely the overworld, in sections (**open**: their
-  arrangement).
+- **Britannia** (the overworld) is areas `$00`–`$08`: nine 32×32 sections (flags `$b3`), three to a row in id order,
+  each starting **23 cells** after the previous one, so neighbouring sections share 9 columns or rows. The shared
+  cells are identical (all 3,456 of them), and together the sections make one **78×78** map. The game loads one
+  section at a time into `wMap` and switches as the player walks (seen in the emulator: walking east from section
+  `$00`, `wCurArea` becomes `$01` and `wMap` holds section `$01` exactly). Positions on the overworld (`$c1e0`/`$c2e0`)
+  are global, not per section.
 
 ## 2. The record
 
@@ -80,7 +84,20 @@ for every byte of the record.
 | 6 | 2 each | `$c750` | **open** |
 | 7 | 1 + ((byte & 7) + 1) | `$cf38` | only when *N* bit 7 is set: a byte, then (byte & 7) + 1 bytes |
 
-**Entries** (`$c300`, 3 bytes): 3,163 in all.
+**Entries** (`$c300`, 3 bytes): 3,163 in all. Byte 1 bits 6–7 give the **kind**:
+
+| Kind | Count | What |
+|---|---|---|
+| 3 | 333 | **warp**: the game compares (x, y) with the player's cell (0:`$2442`) and calls `TakeWarp` with byte 2 = destination area. Every warp is inside its area and leads to an area `$00`–`$b7` |
+| 0 | 774 | objects set up at (x, y) by `L_01_6ba4` (byte 2 bit 7 clear: type byte 2 + `$20`) (**open**) |
+| 1 | 1,489 | set up by `L_01_7442` with the 4-bit field and byte 2 (**open**) |
+| 2 | 567 | **open** |
+
+The overworld sections have no entries of their own: their 24 entrances come from 3:`$69c9` (a count byte `$18`, then
+24 entries of kind 3 whose x is just the index 0–23 and byte 2 the destination: Lord British's castle is `$5d`).
+Where each entrance sits on the map is **open** (3:`$6a15` is a likely table).
+
+Fields:
 
 | Byte | Bits | What |
 |---|---|---|
@@ -91,15 +108,25 @@ for every byte of the record.
 | 1 | 6–7 | **open** |
 | 2 | | destination area |
 
-For a warp, `L_00_24ce` loads area byte 2 and puts the player on entry *arrival* of the destination's list (arrival
-`$f` is special: `L_00_19e8`). 2,815 entries have byte 2 below `$b8` (a real area); the other 348 are something else
-(**open**).
+For a warp, `TakeWarp` loads area byte 2 and places the player using the 4-bit *arrival* field (`$f` is special:
+`L_00_19e8`). How *arrival* picks the cell is **open**: it is not simply an index into the destination's entries or
+its warps (that reading leads back to the source for only some warps).
 
-## 4. RAM
+## 4. Metatiles
+
+A cell value *v* is drawn as the 16×16 metatile at **15:`$4000` + 64·*v***: four 2bpp tiles in the order top-left,
+bottom-left, top-right, bottom-right. The 256 metatiles fill bank 15 exactly. Checked in the emulator: every 16×16
+block of the BG map in two areas matched a metatile at a 64-byte boundary of bank 15, and 71 of 72 visible blocks
+equal the `wMap` cell under them (the other is an object drawn over the map). When an area loads, only the metatiles
+not already in VRAM are copied (seen in the ROM reads).
+
+`python3 -I tools/rov2_maps.py --png DIR` renders every area and the metatile sheet.
+
+## 5. RAM
 
 | Address | What |
 |---|---|
-| `$c1e0`, `$c2e0` | player x, y in cells; objects are arrays with a `$100` stride (`$c1e0 + i`, `$c2e0 + i`, `$c3e0 + i`, …), the player at index 0 |
+| `$c1e0`, `$c2e0` | player x, y in half-cells (8 pixels); objects are arrays with a `$100` stride (`$c1e0 + i`, `$c2e0 + i`, `$c3e0 + i`, …), the player at index 0 |
 | `$c20b` | `wCurArea` |
 | `$c20c` | the previous area |
 | `$c220` | far-call stub (`jp nnnn`; operand at `$c221`/`$c222`, patched by `FarCall`) |

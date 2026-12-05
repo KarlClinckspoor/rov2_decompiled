@@ -7,45 +7,59 @@ then this. Update it at the end of every phase.
 
 - **Phases 0–1 done.** `make compare` is byte-identical with RGBDS 1.0; `make check` round-trips with the in-repo
   encoder. `src/` is generated (`make disasm`) from the ROM and the CSV inputs; don't edit it by hand yet.
-- **Phase 2 started.** The tracer follows `rst $08` bank switches, `rst $10` far calls (`farcall Label`), `rst $18`
-  / `rst $20` (`sfx` / `sfx_near`, one inline byte), the entry tables (seeds.csv) and runtime coverage
-  (coverage.csv from `tools/coverage.py`, a run over all 184 areas).
-- **Phase 3 started: the maps are decoded.** `tools/rov2_maps.py` decodes all 184 area records (map + the lists
-  after it); `docs/FORMATS.md` §1–4 is the contract. Two areas were checked cell for cell against the emulator's
-  map buffer by hand ($5e, $5d); `tools/rov2_maps.py --verify` does it for every area.
+- **Phase 2 well along.** The tracer follows `rst $08` bank switches, `rst $10` far calls (`farcall Label`), `rst $18`
+  / `rst $20` (`sfx` / `sfx_near`, one inline byte), the entry tables (seeds.csv) and runtime coverage: coverage.csv
+  is a full run of `tools/coverage.py` over all 184 areas (20,802 instruction starts), and every executed start is
+  code in the output. Banks 7–15 still have no traced code.
+- **Phase 3: maps done.** `tools/rov2_maps.py` decodes all 184 area records (map, the lists after it) and renders
+  them with the bank-15 metatiles; `docs/FORMATS.md` §1–5 is the contract. Objects, people and text are next.
+- **Phase 5 started.** UltimaCartographer has `tools/extract-rov2.mjs`, `js/games/rov2/index.js` (Britannia as one
+  78×78 map, every area, warps with links) and `tests/rov2-data.test.mjs`, on its branch `ccr-cce86520-ur44u1`
+  (not merged). The site was checked headless: both map kinds render, no console errors, all its tests pass.
 
 ## Proven facts (all from the ROM and the emulator)
 
-- The brief's §2 holds: rst helpers, vectors, entry tables. Also a bank-6 entry table at 6:`$6000` (3 jumps),
-  and bank 2's table runs to `$4035` (18 jumps). Far calls: 94 traced, 75 of them into entry-table slots; some
-  target bank-0 routines with a data bank (`farcall L_00_0386, 1`), and the tracer maps that bank while tracing
-  them.
-- Route into play (`tools/coverage.py` `INTRO`): title, Start (New Game), Start (first champion), Start
-  (initials), A (Easy), then the intro cutscene with A pressed about once a second; Lord British's castle (area
-  `$5e`) is playable at frame 11,790. The intro's scripted scenes run through areas too.
+- The brief's §2 holds: rst helpers, vectors, entry tables. Also a bank-6 entry table at 6:`$6000` (3 jumps), a
+  bank-1 jump table at 1:`$410c`…, and bank 2's table runs to `$4035` (18 jumps). Far calls: 94 traced, 75 of them
+  into entry-table slots; some target bank-0 routines with a data bank (`farcall L_00_0386, 1`), and the tracer maps
+  that bank while tracing them.
+- Route into play (`tools/coverage.py` `INTRO`): title, Start (New Game), Start (first champion), Start (initials),
+  A (Easy), then the intro cutscene with A pressed about once a second; Lord British's castle (area `$5e`) is
+  playable at frame 11,790.
 - The main loop idles at `IdleLoop` (0:`$1036`, `halt` at `$103e`).
-- Teleport: from the idle loop, push `$1036`, push HL, set HL to a fake entry + 1 and PC to `TakeWarp`
-  (0:`$24ce`); entry = (arrival << 5, (arrival & 8) << 2, area). No code is written to RAM (a stub at `$dc00` was
-  overwritten during the load and crashed the game into a reset).
-- Map format, area chains, entry layout and RAM: `docs/FORMATS.md`.
-- The intro cutscene text is plain ASCII in bank 6 (6:`$6a3d` "I'm bored." …); Lord British's lines etc. may be the
-  same. NPC talk is still to be found.
+- Teleport: from the idle loop, push `$1036`, push HL, set HL to a fake entry + 1 and PC to `TakeWarp` (0:`$24ce`);
+  entry = (arrival << 5, (arrival & 8) << 2, area); `coverage.teleport()` does it. No code is written to RAM
+  (a stub at `$dc00` was overwritten during the load). Warping to overworld sections `$01`–`$08` lands in section
+  `$00` (the arrival is section-independent); the others arrive where asked.
+- Maps: all 184 decode inside their palettes; `$5e`, `$5d`, `$00` and `$01` match `wMap` cell for cell in the
+  emulator; `tools/rov2_maps.py --verify` compares every area (see its last run below).
+- Britannia: sections `$00`–`$08`, 3 a row, 23 cells apart, overlaps identical; the game streams sections (walking
+  east from `$00` switches `wCurArea` to `$01` with `wMap` = section `$01`). Player positions are global half-cells.
+- Metatiles: cell value v → 15:`$4000` + 64v, tiles TL BL TR BR (matched against the BG map in VRAM).
+- Warps are entries of kind 3 (byte 1 bits 6–7), matched against the player's cell at 0:`$2442`. Checked visually:
+  in Lord British's castle they sit on the ladders.
+- The intro cutscene text is plain ASCII in bank 6 (6:`$6a3d` "I'm bored." …).
 
 ## Next steps
 
-1. Fold the full coverage run into the tracer (commit coverage.csv); check `gb_dis.py` prints no missed starts.
-2. `tools/rov2_maps.py --verify` over all areas; fix whatever differs. The overworld sections `$01`–`$08` report
-   `wCurArea` = `$00` after the warp: find out whether the overworld is one area made of nine sections.
-3. Metatile graphics: find how a cell value becomes 4 tiles (look at the routine that draws `wMap` into the BG map),
-   then render every area to PNG.
-4. The open fields in FORMATS §2–3: lists `$c540`, `$c400`, `$c42e`, `$c750`, `$cf38`; entries whose byte 2 is
-   `$b8` or more; flags bits 2, 3, 5–7; record byte 1.
-5. Text (brief §5 step 7): the cutscene interpreter is in bank 6, in the code just before the script at
-   6:`$6a3d` (a chain of `cp $09` … `cp $13` tests for the control bytes); then NPC talk.
+1. **Warp arrivals** (for the Cartographer's links): how `TakeWarp`'s 4-bit arrival field picks the cell in the
+   destination (`L_00_22e5`, `L_00_230c` after `EnterArea`). It isn't an index into the destination's entries or
+   warps.
+2. **Overworld entrances**: where the 24 entrances of 3:`$69c9` sit on Britannia (3:`$6a15` is a likely table; the
+   code at 3:`$5c89` searches it).
+3. **Objects and people**: entry kinds 0, 1, 2 (`L_01_6ba4`, `L_01_7442`); the lists at `$c540`, `$c400`, `$c42e`,
+   `$c750`, `$cf38`; sprite graphics.
+4. **Place names** for the Cartographer's map list (the cavern names table at 2:`$6f2x` from the brief, and whatever
+   maps an area to a place).
+5. **Text**: the cutscene interpreter is in bank 6, just before the script at 6:`$6a3d` (a chain of `cp $09` … `cp
+   $13` tests for the control bytes); then NPC talk.
+6. The open fields in FORMATS §2–3: flags bits 2, 3, 5–7; record byte 1; the 6 bytes after the overworld maps.
 
 ## Loose ends
 
 - `refs.csv`, `data.csv`, `ptables.csv` are still empty: data inside code banks is found only by the tracer's
-  heuristics. Banks 7–15 have no traced code yet except what far calls reach.
+  heuristics.
 - The `ld hl, AreaRecordsB` in `FindAreaRecord` serves both chains (bank 8 or 14 is mapped first); the label names
   bank 8's.
+- `--verify` cannot check sections `$01`–`$08` by warping (see the teleport note); they were checked by walking
+  (`$01`) and by their overlaps with each other.

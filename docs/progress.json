@@ -1,48 +1,48 @@
 {
  "bank_00": {
   "matched": 31,
-  "attempt": 191,
-  "open": 109,
+  "attempt": 240,
+  "open": 60,
   "aside": 0,
   "total": 331,
   "percent": 9.4
  },
  "bank_01": {
   "matched": 0,
-  "attempt": 92,
-  "open": 85,
+  "attempt": 138,
+  "open": 14,
   "aside": 0,
-  "total": 177,
+  "total": 152,
   "percent": 0.0
  },
  "bank_02": {
   "matched": 0,
-  "attempt": 59,
-  "open": 118,
+  "attempt": 98,
+  "open": 79,
   "aside": 0,
   "total": 177,
   "percent": 0.0
  },
  "bank_03": {
   "matched": 4,
-  "attempt": 20,
-  "open": 12,
+  "attempt": 23,
+  "open": 9,
   "aside": 0,
   "total": 36,
   "percent": 11.1
  },
  "bank_04": {
   "matched": 0,
-  "attempt": 41,
-  "open": 9,
+  "attempt": 43,
+  "open": 7,
   "aside": 0,
   "total": 50,
   "percent": 0.0
  },
  "bank_05": {
   "matched": 0,
-  "attempt": 0,
-  "open": 36,
+  "attempt": 22,
+  "open": 14,
   "aside": 0,
   "total": 36,
   "percent": 0.0
@@ -57,16 +57,16 @@
  },
  "all": {
   "matched": 35,
-  "attempt": 425,
-  "open": 384,
+  "attempt": 586,
+  "open": 198,
   "aside": 0,
-  "total": 844,
-  "percent": 4.1
+  "total": 819,
+  "percent": 4.3
  },
  "bytes": {
   "total": 262144,
-  "data": 210673,
-  "code": 51471,
+  "data": 210191,
+  "code": 51953,
   "data_blocks": 103,
   "data_blocks_named": 2
  }
