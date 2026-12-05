@@ -58,8 +58,11 @@ then this. Update it at the end of every phase.
 
 1. **The cutscene script** (bank 6, from 6:`$6a3d`, plain ASCII with `&` control codes): command `$08` loads an area
    (`6:$66fa`); reading it should place the 18 areas no warp reaches (5 are known scenes: FORMATS 4).
-2. **Open entries**: kind-1 entries with byte 2 bit 7 set (181), kind 0 ≥ `$80` (chests), the kind-2 spots that
-   are not signs (likely triggers), the 174 off-map entries, the 18 actor types inside walls.
+2. **Open entries**: kind-1 entries with byte 2 bit 7 set (181); the kind-2 spots that are not signs, price tags,
+   flags or conditions (491: probably checked during play, e.g. when the player pushes or uses something there:
+   find the code that reads `$c301` with the player's position); gravestones `$80`/`$81`; the 174 off-map entries;
+   the 18 actor types inside walls. Chests, conditions and the main stats are done (FORMATS 8, 9).
+   Emulator recipes that work: attack = hold the direction and A together; open a chest by walking into it.
 3. **Talk commands** `$ed`–`$f1`, `$f8` (FORMATS 10) and what the flags mean (quest state).
 4. The open fields in FORMATS §2–3: flags bits 2, 5–7; record byte 1; the 6 bytes after the overworld maps.
 

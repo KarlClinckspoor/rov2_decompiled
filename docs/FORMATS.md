@@ -233,7 +233,21 @@ Set up when the area loads (`L_01_6d06` → `L_01_7442`), one entry at a time:
 Checked in the emulator: for each type, one area with it was entered with the player put next to the entry, and the
 actor was found in its slot at the entry's position. 93 types were on screen as a sprite (monsters, townspeople);
 18 (types 6, 15, 17, 18, 21, 34, 39, 41, 42, 43, 57, 58, 68, 75, 77, 78, 123, 124) had no sprite and stood inside
-walls: probably invisible (traps, triggers or spawners; **open**); 2 (10, 92) were not found.
+walls: probably invisible (traps, triggers or spawners; **open**); 2 (10, 92) were not found. Type 92 is Lord
+Tholden, made only once flag 1 is set (a condition, §9).
+
+**Stats** (record bytes; checked in the emulator by standing beside a monster and by hitting it):
+
+- byte 0: the **behaviour**, an index into the jump table that `L_01_483d` calls for every actor each frame.
+- byte 7: **hit points** (`$ccxx`): the starting value matched byte 7 for all 13 types measured, and each hit of the
+  starting sword took 8. `$7f` is tested specially by some behaviours (probably cannot be killed).
+- byte 4 ≥ `$80`: **contact damage** 4 · (low nibble + 1), taken from the player's hit points (`$cce0`, 39 at the
+  start): 5 of 5 measured (bat 4; snake, rat, slime 8; tiger 12; spider 20). Below `$80` it equals byte 5 and
+  probably names an attack (skeleton, troll, gazer 8, mage 16 measured; **open**).
+- byte 11 (`$cexx`): bits 5–7 mark **large** monsters, drawn from several sprites, every second one (the odd ones are
+  the next frame), row by row: type 20 is 3×2 sprites (`$e4`, `$e6`, `$e8` / `$ea`, `$ec`, `$ee`), 23 is 1×2, 24 is
+  2×2, the frog (30) 2×1 (seen in the emulator from the sprite tiles in VRAM). The shape is not in the record.
+- bytes 2, 3, 6 (`$c5xx`, `$c8xx`, `$cbxx`), 8–10: **open**.
 
 Actor names (from the sprites, by eye) are in `actors.csv`; three type numbers there were corrected from the list
 they came from and are marked so.
@@ -250,19 +264,40 @@ The item is drawn as metatile byte 2 + `$20` of **bank 12** (12:`$4000` + 64·(*
 soup, potion, heart, star, coin, gem, keys, armour, weapons… Checked in the emulator: every item entry's cell becomes
 an item cell, and the screen square matched the bank-12 metatile on all 256 pixels for every value with a clear view.
 (Earlier screenshot sheets showed some values as "nothing on a wall": their boxes were misplaced, and the guess that
-`$02` marks secret passages was wrong: `$02` is a heart.) Bank 12 holds the cutscene faces after the items. Byte 2
-≥ `$80` is set up elsewhere: `$82`, `$83`, `$88` sit on chests, `$80`, `$81` on gravestones (**open**).
+`$02` marks secret passages was wrong: `$02` is a heart.) Bank 12 holds the cutscene faces after the items.
+
+**Kind 0, byte 2 `$80`–`$bf`: a hidden item**, item byte 2 & `$7f`, in a chest (cell `$47`) or under the square;
+the cell is left as it is. Opening the chest (walking into it from the right side) turns the square into an item
+cell holding that item: checked for `$82` (heart), `$83` (star), `$88` (key), `$9e` (item `$1e`). `$80`, `$81` lie on
+gravestones in Empath Abbey and did not open by walking into them (**open**). 138 entries.
+
+**Kind 0, byte 2 ≥ `$c0`: an item on a random square** (probably): 201 entries, nearly all at (16, 16), which for
+actors (§8) means anywhere. In area `$2d`, whose list holds `$c4`, a coin (item `$04` = byte 2 & `$1f`) appeared on
+a free square during play. Killing monsters did not make these appear.
 
 **Kind 2** (`L_01_6d59`): byte 2 `$40`–`$48` is a sign or book that speaks (§10).  byte 2 < `$0f` is a **price tag**, kept in the list at `$c1b0` with its `wMap` address;
 the sign drawn shows 5, 10, 15, 25, 35, 50, 60, 7, 1 for byte 2 = 0, 1, 2, 4, 5, 6, 7, 10, 11. Byte 2 `$0f` is
-skipped; `$10`–`$1f` (when byte 0 bit 5 is clear) and `$30`–`$39` call `L_01_6f91`. Most other values show nothing
-on screen (in water, trees or walls): likely triggers (**open**); the visible ones sit on things to interact with:
-a sign (`$40`), a piano (`$58`), stone heads (`$82`, `$a2`), webs (`$23`, `$42`), a boulder (`$50`), a mushroom
-(`$d0`). Entries with byte 0 bits
-5–7 = `$80` and byte 2 `$3a`–`$3e` are tested by `L_01_6b2e` for every kind: probably conditions (**open**).
+skipped; `$10`–`$1f` (when byte 0 bit 5 is clear) and `$30`–`$39` call `L_01_6f91`.
 
-What each byte-2 value shows (named by eye from the screenshots) is in `objects.csv`: the thing seen, or, when nothing
-shows, what the square is (wall, floor, water…).
+**Flags** (`L_01_6f91`): with byte 1 bit 5 clear, byte 2 `$30`–`$34` sets, `$35`–`$39` clears and `$3a`–`$3e` tests
+bit (byte 0 >> 5) of the byte `$d638` + ((byte 2 & 15) mod 5), the mask being `$80` >> bit. That is flag
+*F* = 8·((byte 2 & 15) mod 5) + (byte 0 >> 5) + 1 as the talk numbers them (§10: flag *F* is bit `$80` >> ((*F* − 1)
+& 7) of `$d638` + (*F* − 1) >> 3), so the map and the talk share them.
+
+**Conditions** (`L_01_6b2e`, called for every entry of every kind while the area is set up): a kind-2 entry with
+byte 1 bit 5 clear and byte 2 `$3a`–`$3e` tests its flag; if the test fails, the **next entry is skipped**. The next
+entry is made only while the flag is clear, or while it is set if the area's flags have bit 2. 29 conditions; they
+gate 19 actors and 10 kind-2 entries. Example: area `$0b` (Britain) has Lord Tholden (type 92) at (16, 6) only once
+flag 1 is set, the flag his rescue sets (Lord British: "[if flag 01] We are glad to see thee again, Lord Tholden");
+each town's lord is gated the same way, by flags 1–8.
+
+Most other values show nothing on screen (in water, trees or walls): likely triggers checked during play
+(**open**: 309 entries `$49` and up, 100 `$10`–`$1f`, 82 `$20`–`$2f`; following them with the emulator found no actor
+walking between them, so they are not paths). The visible ones sit on things to interact with: a piano (`$58`), stone
+heads (`$82`, `$a2`), webs (`$23`), a boulder (`$50`), a mushroom (`$d0`).
+
+What each byte-2 value shows (named by eye from the screenshots) is in `objects.csv`: the thing seen, or, for kind
+2, what the square is when nothing shows (wall, floor, water…).
 
 ## 10. Text
 
