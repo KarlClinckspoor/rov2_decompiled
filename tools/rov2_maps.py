@@ -170,8 +170,12 @@ def all_areas(rom):
     return out
 
 
+MAP_DONE = (3, 0x6053)     # in LoadArea, the first instruction after the map loop
+
+
 def verify(rom, ids):
-    """Enter each area in the emulator (tools/coverage.py's route and warp) and compare wMap with the decoded grid."""
+    """Enter each area in the emulator (tools/coverage.py's route and warp) and compare wMap with the decoded grid at
+    the moment LoadArea has decoded it, before the objects are put on the map and the game starts changing cells."""
     import copy
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from emu import GB
@@ -182,13 +186,28 @@ def verify(rom, ids):
     for a in ids:
         g = copy.deepcopy(start)
         coverage.teleport(g, a)
-        coverage.play(g, [(120, None)])
+        snap, step = None, g.step
+
+        def watch():
+            nonlocal snap
+            if snap is None and g.pc == MAP_DONE[1] and g.bank == MAP_DONE[0]:
+                snap = (g.rd(0xC20B), [g.rd(0xD000 + k) for k in range(1024)])
+            return step()
+        g.step = watch
+        for _ in range(300):
+            if snap:
+                break
+            g.joy = 0
+            g.run_frame()
         d = decode(record(rom, a)[2])
-        ram = [g.rd(0xD000 + k) for k in range(len(d["grid"]))]
+        if snap is None:
+            bad += 1
+            print(f"area {a:02x}: the map loop never finished", flush=True)
+            continue
+        cur, ram = snap
         diff = sum(1 for x, y in zip(ram, d["grid"]) if x != y)
-        cur = g.rd(0xC20B)
         bad += diff > 0 or cur != a
-        print(f"area {a:02x}: in {cur:02x}, {diff} of {len(ram)} cells differ", flush=True)
+        print(f"area {a:02x}: loaded {cur:02x}, {diff} of {len(d['grid'])} cells differ", flush=True)
     print(f"{len(ids) - bad} of {len(ids)} areas match the emulator's map buffer")
     return bad == 0
 

@@ -2,7 +2,8 @@
 
 Numbered sections, so other repos (UltimaCartographer's extractor) can cite them. Addresses are `bank:addr`. Every
 count here is checked by `python3 -I tools/rov2_maps.py` (the decoder) and, for the maps, against the game itself
-(`--verify`: each area is loaded in `tools/emu.py` and the map buffer compared). What is not yet understood is
+(`--verify`: each area is loaded in `tools/emu.py` and `wMap` compared as soon as `LoadArea` has decoded it: all 184
+areas match cell for cell). What is not yet understood is
 marked **open**.
 
 ## 1. Areas and where their records are

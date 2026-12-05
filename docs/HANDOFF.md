@@ -31,8 +31,9 @@ then this. Update it at the end of every phase.
   entry = (arrival << 5, (arrival & 8) << 2, area); `coverage.teleport()` does it. No code is written to RAM
   (a stub at `$dc00` was overwritten during the load). Warping to overworld sections `$01`–`$08` lands in section
   `$00` (the arrival is section-independent); the others arrive where asked.
-- Maps: all 184 decode inside their palettes; `$5e`, `$5d`, `$00` and `$01` match `wMap` cell for cell in the
-  emulator; `tools/rov2_maps.py --verify` compares every area (see its last run below).
+- Maps: `tools/rov2_maps.py --verify` loads every area in the emulator and compares `wMap` the moment `LoadArea`
+  finishes the map loop (3:`$6053`): **184 of 184 match cell for cell**, overworld sections included. A few seconds
+  later about half the areas differ in 1–7 cells: objects written over kind-0 entries, and animated or moving cells.
 - Britannia: sections `$00`–`$08`, 3 a row, 23 cells apart, overlaps identical; the game streams sections (walking
   east from `$00` switches `wCurArea` to `$01` with `wMap` = section `$01`). Player positions are global half-cells.
 - Metatiles: cell value v → 15:`$4000` + 64v, tiles TL BL TR BR (matched against the BG map in VRAM).
@@ -61,5 +62,3 @@ then this. Update it at the end of every phase.
   heuristics.
 - The `ld hl, AreaRecordsB` in `FindAreaRecord` serves both chains (bank 8 or 14 is mapped first); the label names
   bank 8's.
-- `--verify` cannot check sections `$01`–`$08` by warping (see the teleport note); they were checked by walking
-  (`$01`) and by their overlaps with each other.
