@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="315" viewBox="0 0 840 315" font-family="Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Decompilation progress: 41 of 819 routines named">
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="315" viewBox="0 0 840 315" font-family="Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Decompilation progress: 43 of 819 routines named">
 <rect width="840" height="315" rx="14" fill="#0f172a"/>
 <text x="20" y="38" font-size="21" fill="#ffffff">Decompilation progress</text>
 <text x="820" y="38" font-size="15" fill="#ffffff" text-anchor="end">rov2_decompiled</text>
-<text x="20" y="62" font-size="15" fill="#e5e7eb">41 / 819 routines named (5.0%)</text>
+<text x="20" y="62" font-size="15" fill="#e5e7eb">43 / 819 routines named (5.3%)</text>
 <rect x="20" y="74" width="800" height="18" rx="5" fill="#334155"/>
-<rect x="20" y="74" width="40.05" height="18" rx="5" fill="#2a8c3c"/>
+<rect x="20" y="74" width="42.00" height="18" rx="5" fill="#2a8c3c"/>
 <rect x="20" y="104" width="10" height="10" fill="#2a8c3c"/>
-<text x="34" y="113" font-size="12" fill="#e5e7eb">Named: 41</text>
+<text x="34" y="113" font-size="12" fill="#e5e7eb">Named: 43</text>
 <rect x="170" y="104" width="10" height="10" fill="#b8860b"/>
-<text x="184" y="113" font-size="12" fill="#e5e7eb">Unnamed, ran in emulator: 583</text>
+<text x="184" y="113" font-size="12" fill="#e5e7eb">Unnamed, ran in emulator: 581</text>
 <rect x="400" y="104" width="10" height="10" fill="#64748b"/>
 <text x="414" y="113" font-size="12" fill="#e5e7eb">Unnamed, not reached: 195</text>
 <rect x="628" y="104" width="10" height="10" fill="#3b5b8a"/>
@@ -178,7 +178,7 @@
 <rect x="208.89" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 1407 L_00_1407 (attempt)</title></rect>
 <rect x="220.00" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 1462 L_00_1462 (attempt)</title></rect>
 <rect x="231.11" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 1475 L_00_1475 (attempt)</title></rect>
-<rect x="242.22" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 14B6 L_00_14b6 (attempt)</title></rect>
+<rect x="242.22" y="182.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 0 14B6 LoadMetatiles (matched)</title></rect>
 <rect x="253.33" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 1552 L_00_1552 (attempt)</title></rect>
 <rect x="264.44" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 15A2 L_00_15a2 (attempt)</title></rect>
 <rect x="275.56" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 16A8 L_00_16a8 (attempt)</title></rect>
@@ -466,7 +466,7 @@
 <rect x="208.89" y="226.67" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 1 7279 L_01_7279 (attempt)</title></rect>
 <rect x="220.00" y="226.67" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 1 72B5 L_01_72b5 (attempt)</title></rect>
 <rect x="231.11" y="226.67" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 1 72B8 L_01_72b8 (attempt)</title></rect>
-<rect x="242.22" y="226.67" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 1 7339 L_01_7339 (attempt)</title></rect>
+<rect x="242.22" y="226.67" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 1 7339 InitActor (matched)</title></rect>
 <rect x="253.33" y="226.67" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 1 736F L_01_736f (attempt)</title></rect>
 <rect x="264.44" y="226.67" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 1 7391 L_01_7391 (attempt)</title></rect>
 <rect x="275.56" y="226.67" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 1 7396 L_01_7396 (attempt)</title></rect>
