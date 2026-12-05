@@ -83,11 +83,11 @@ for every byte of the record.
 | 1 | 1 | `$c20d` (bits 0–6) | *N* = bits 0–6: number of entries; bit 7: list 7 is present |
 | 2 | 3*N* | `$c300` | entries (below) |
 | 3 | 1 | | *M*: bits 0–4 = length of list 4, bits 5–7 = entries of list 6 |
-| 4 | *M* & `$1f` | `$c540` (its first 8 bytes also to `$cf38`) | **open** |
+| 4 | *M* & `$1f` | `$c540` (its first 8 bytes also to `$cf38`) | **disguises**: event cell `$d5` + *k* is drawn as cell byte *k* |
 | 5 | 1 | | *K*: bits 4–7 = entries of list 5a, bits 0–3 = entries of list 5b |
-| 5a | 3 each | `$c400` | **open** |
-| 5b | 5 each | `$c42e` | **open** |
-| 6 | 2 each | `$c750` | **open** |
+| 5a | 3 each | `$c400` | **events**: a trigger, one operation |
+| 5b | 5 each | `$c42e` | **events**: a trigger, two operations |
+| 6 | 2 each | `$c750` | used by the event operation `$ef` (**open**) |
 | 7 | 1 + ((byte & 7) + 1) | `$cf38` | only when *N* bit 7 is set: a byte, then (byte & 7) + 1 bytes |
 
 **Entries** (`$c300`, 3 bytes): 3,163 in all. Byte 1 bits 6–7 give the **kind**:
@@ -114,6 +114,46 @@ Fields:
 
 *arrival* = (byte 0 >> 5) << 1 | (byte 1 >> 5) & 1 (`TakeWarp`: `and $e0, swap` and `and $20, swap, rrca`). What
 it means is in §6.
+
+### Event cells and events
+
+**Disguises** (list 4): cells `$d5`–`$ee` mark squares that set off events. They are drawn as the cell in list 4 at
+index (cell − `$d5`) (`L_00_032a` translates them wherever the game needs the look). Checked in the emulator: for 31
+of 40 areas, the first event cell on screen matched its disguise on all 256 pixels. The other 9 matched neither,
+because a sprite, darkness or animation was on the square; not checked further.
+
+**Events** (lists 5a and 5b, 1,485 records): byte 0 is the **trigger**, then one or two operations of two bytes
+(*b*, *c*), run by `L_01_726c`:
+
+| *b* | Operation |
+|---|---|
+| `$fe` | **make entry *c*** of the area's list (`L_01_7279` decodes it and calls the maker for its kind: §8, §9) |
+| `$ef` | an operation on list 6 (**open**) |
+| = *c* | remember the first cell *b* of the map (`$c25a`): where a following item with byte 2 bit 6 appears |
+| other | every cell *b* of the map becomes *c* (`L_00_0424`) |
+
+`L_00_1f1e` runs every record whose trigger is the value in B. The value comes from `L_00_1f11`, which first
+records it per object in `$c700`/`$c710` (`L_00_1ec6`), so each trigger fires once. Kind-2 action `$29` clears that
+record (§9). The triggers are:
+
+- **a cell value**: the cell that the player (or another object) walks into, 0:`$20aa` and 0:`$19b7`; `$c25a`
+  then holds its address. Mostly event cells `$d5`–`$ee`, but also chests (`$47`), `$46`, `$4f`, `$65`, `$67`,
+  `$6f` and others. Checked in the emulator: walking into the trigger cell of areas `$0d`, `$26`, `$38` ran the
+  records (`L_01_7279` reached with each entry index).
+- **`$f0` + *n***: game events, from `L_00_0616` with B = *n*:
+
+| Trigger | When (caller) |
+|---|---|
+| `$f0`–`$f6` | cutscene command `$09` with that number (6:`$68e0`, through `L_00_0615`) |
+| `$f7` | something moves onto a cell `$11` or `$76`–`$78` (0:`$2109`) |
+| `$f8` | the last counted monster (slots `$e0`–`$ff` with `$c5xx` bit 1) is removed (0:`$05a4`, 0:`$2af6`) |
+| `$f9` | the last item cell is picked up (slots `$b0`–`$bf` of `$c4xx` all empty, 1:`$6758`) |
+| `$fa` | in `L_01_789c`, which counts `$c74b` down (**open**) |
+| `$fb` | after a cell is replaced, near 1:`$7f4f` (**open**) |
+| `$fc` | near 1:`$6159`, for an object whose `$c4xx` is `$23` (**open**) |
+
+Entries that events make are the ones the area set-up skips: kind 0 with byte 2 ≥ `$80`, kind 1 with byte 2 bit 7
+(172 of the 181 are made by events), and kind-2 values other than price tags, `$10`–`$1f` and flags (367 of 414).
 
 ## 4. Metatiles
 
@@ -215,8 +255,9 @@ kind 1 may include doors; **open** until kind 1 is decoded.
 
 Set up when the area loads (`L_01_6d06` → `L_01_7442`), one entry at a time:
 
-- **byte 2** bit 7 set: skipped here (181 entries; **open**). Otherwise byte 2 is the **actor type** (113 types used,
-  0–126).
+- **byte 2** bit 7 set: skipped here; an **event** makes it later (§3: 172 of the 181 are made by events, as type
+  byte 2 & `$7f`; checked in Empath Abbey and area `$62`, whose monsters appear when the player walks into an event
+  cell). Otherwise byte 2 is the **actor type** (113 types used, 0–126).
 - the 4-bit field (bits as for *arrival*, §3): bit 0 puts the actor on a **random square** (`L_00_0718`: (x − 16,
   y − 16) added to a cell taken from `$c25a`/`$c25b`, probably the random state; nothing if that falls outside the
   area; 4 entries, two of them at (16, 16), i.e. anywhere); field >> 1, plus 1, is how many to create, at (x, y) and then around it in the order of the offsets at 1:`$419b`
@@ -254,9 +295,9 @@ they came from and are marked so.
 
 ## 9. Items, fixtures and price tags (entries of kinds 0 and 2): observations
 
-Seen in the emulator, one screenshot per byte-2 value with the entry's cell on screen; the code is only partly read.
+Seen in the emulator, one screenshot per byte-2 value with the entry's cell on screen, and read in the code.
 174 entries (137 of kind 0, 17 of kind 2, and the 20 actors of §8 with byte 2 bit 7 set) lie outside their area's
-map, mostly with byte 2 ≥ `$80`: probably kept until an event places them (**open**).
+map, mostly with byte 2 ≥ `$80`: events make these, and for items with bit 6 the position is not used (§3, below).
 
 **Kind 0**, byte 2 < `$80` (`L_01_6cad`): an **item**. The map cell is saved in `$c5xx` and replaced by a dynamic
 cell `$ef` + *n* (*n* = the object's number from slot `$b0`); `$c4xx` = byte 2 + `$20`, `$c6xx` = the 4-bit field.
@@ -266,14 +307,15 @@ an item cell, and the screen square matched the bank-12 metatile on all 256 pixe
 (Earlier screenshot sheets showed some values as "nothing on a wall": their boxes were misplaced, and the guess that
 `$02` marks secret passages was wrong: `$02` is a heart.) Bank 12 holds the cutscene faces after the items.
 
-**Kind 0, byte 2 `$80`–`$bf`: a hidden item**, item byte 2 & `$7f`, in a chest (cell `$47`) or under the square;
-the cell is left as it is. Opening the chest (walking into it from the right side) turns the square into an item
-cell holding that item: checked for `$82` (heart), `$83` (star), `$88` (key), `$9e` (item `$1e`). `$80`, `$81` lie on
-gravestones in Empath Abbey and did not open by walking into them (**open**). 138 entries.
-
-**Kind 0, byte 2 ≥ `$c0`: an item on a random square** (probably): 201 entries, nearly all at (16, 16), which for
-actors (§8) means anywhere. In area `$2d`, whose list holds `$c4`, a coin (item `$04` = byte 2 & `$1f`) appeared on
-a free square during play. Killing monsters did not make these appear.
+**Kind 0, byte 2 ≥ `$80`: an item an event makes** (`L_01_75d8`, reached from an event's `$fe` operation, §3): item
+byte 2 & `$3f`. With bit 6 clear (138 entries) it appears at the entry's square. With bit 6 set (201 entries,
+mostly at (16, 16), a position that is not used) it appears on the cell held in `$c25a`, which is the cell that set
+the event off or the one a `find` operation marked. If the cell under it is `$46`, `$47` (chest), `$4f`, `$67` or `$a9`,
+that cell is opened first (`L_01_6549`, sound `$34`, or `$35` for `$67`). So **chests** open when the player walks
+into them, because the chest cell (or the event cell drawn as one) is the trigger. Checked for `$82` (heart), `$83`
+(star), `$88` (key), `$9e` (item `$1e`). The **gravestone** items `$80`/`$81` of Empath Abbey (area `$1b`) are made
+by touching other event cells there (`$d8`, `$da`, `$dc`, drawn as `$c1`), not the gravestones. (An earlier reading
+of bit 6 as "a random square" was wrong. The coin seen in area `$2d` came from such an event.)
 
 **Kind 2** (`L_01_6d59`): byte 2 `$40`–`$48` is a sign or book that speaks (§10).  byte 2 < `$0f` is a **price tag**, kept in the list at `$c1b0` with its `wMap` address;
 the sign drawn shows 5, 10, 15, 25, 35, 50, 60, 7, 1 for byte 2 = 0, 1, 2, 4, 5, 6, 7, 10, 11. Byte 2 `$0f` is
@@ -291,10 +333,27 @@ gate 19 actors and 10 kind-2 entries. Example: area `$0b` (Britain) has Lord Tho
 flag 1 is set, the flag his rescue sets (Lord British: "[if flag 01] We are glad to see thee again, Lord Tholden");
 each town's lord is gated the same way, by flags 1–8.
 
-Most other values show nothing on screen (in water, trees or walls): likely triggers checked during play
-(**open**: 309 entries `$49` and up, 100 `$10`–`$1f`, 82 `$20`–`$2f`; following them with the emulator found no actor
-walking between them, so they are not paths). The visible ones sit on things to interact with: a piano (`$58`), stone
-heads (`$82`, `$a2`), webs (`$23`), a boulder (`$50`), a mushroom (`$d0`).
+**Actions.** Area set-up runs only the kind-2 values above. Every other kind-2 entry is an **action**: it runs
+when an event makes it (§3), through `L_01_6f91`. 367 of the 414 are made by events. Earlier screenshots that
+showed "nothing" on their squares were right: they are invisible until something sets them off.
+
+| Byte 2 | Action |
+|---|---|
+| `$10`–`$1f` | set (bit 0 = 1) or clear switch (byte 2 >> 1) & 7 of the area, bits of `$c748` |
+| `$22`, `$23` | `L_01_6eec` (once per area, `$c9b4` bits 1/0: replaces cells and plays sound `$27`; **open**) |
+| `$24`, `$2e`, `$20`, `$2a` | `farcall L_02_4029`, `L_02_4008`, `L_00_0566`, store the position in `$cf07`; **open** |
+| `$25`, `$26` | find the next kind-1 entry in the list and set bit 0 of that actor's `$cexx` to byte 2 & 1 |
+| `$29` | clear `$c700`–`$c73f`, so every trigger can fire again |
+| `$2b`, `$2c`, `$2d` | chance: make the next entry one time in four; one time in two; make the next or the one after |
+| `$30`–`$3e` | flags (above) |
+| `$40`–`$4f` | speaker byte 2 − `$3e` talks (`$c9ba`; signs and the book, §10) |
+| `$50`–`$5f` | play sound ((byte 2 − `$50`) << 4) \| arrival bit 0 (`PlaySound`, 4:`$4003`); the piano is `$58` |
+| `$60`–`$cf`, `$e0`–`$ff` | a **missile trap**. The high nibble picks the missile through 1:`$40ac` (`$04 $26 $08 $0b $0e $13 $1a – $01 $07` for `$6x`…`$fx`), arrival / 2 is the direction (8 ways, clockwise from up), and the low nibble a path of up to four turns at 1:`$40c0` + 4·*n* |
+
+Checked in the emulator: in area `$26`, walking into the warp cell `$51` made its eight `$80`/`$85` entries, and
+eight arrows flew in at the square from the eight directions their arrival fields give. In areas `$1d` and `$47`,
+`$a0`/`$a1` sent a shot out of a wall head. `$d0` (1:`$40ac` byte `$ff`) does nothing. The webs, stone heads and
+mushroom are cells under such actions.
 
 What each byte-2 value shows (named by eye from the screenshots) is in `objects.csv`: the thing seen, or, for kind
 2, what the square is when nothing shows (wall, floor, water…).

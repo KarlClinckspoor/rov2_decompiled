@@ -58,11 +58,14 @@ then this. Update it at the end of every phase.
 
 1. **The cutscene script** (bank 6, from 6:`$6a3d`, plain ASCII with `&` control codes): command `$08` loads an area
    (`6:$66fa`); reading it should place the 18 areas no warp reaches (5 are known scenes: FORMATS 4).
-2. **Open entries**: kind-1 entries with byte 2 bit 7 set (181); the kind-2 spots that are not signs, price tags,
-   flags or conditions (491: probably checked during play, e.g. when the player pushes or uses something there:
-   find the code that reads `$c301` with the player's position); gravestones `$80`/`$81`; the 174 off-map entries;
-   the 18 actor types inside walls. Chests, conditions and the main stats are done (FORMATS 8, 9).
-   Emulator recipes that work: attack = hold the direction and A together; open a chest by walking into it.
+2. **Events** are decoded (FORMATS 3, "Event cells and events"; 9, "Actions"): the lists after the entries are
+   disguises, event records (trigger + make entry / replace cells / mark cell / list 6) and list 6. What is left:
+   list 6 and the `$ef` operation (`L_01_72b8`); triggers `$fa`–`$fc`; kind-2 actions `$20`, `$22`–`$24`, `$2a`,
+   `$2e`; the missiles of each nibble (only `$80` arrows named) and the path table at 1:`$40c0`; the 9 hidden actors
+   no event makes (list 6?); the 18 actor types inside walls; non-contact attacks (record byte 4 < `$80`).
+   Emulator recipes that work: attack = hold the direction and A together; open a chest or set off a trigger by
+   walking into it; the scratchpad scripts `ev.py` / `evstrip.py` are easy to remake from FORMATS 3 (walk into the
+   trigger cell, hook 1:`$7279` to see which entries are made, diff the object slots and `wMap`).
 3. **Talk commands** `$ed`–`$f1`, `$f8` (FORMATS 10) and what the flags mean (quest state).
 4. The open fields in FORMATS §2–3: flags bits 2, 5–7; record byte 1; the 6 bytes after the overworld maps.
 

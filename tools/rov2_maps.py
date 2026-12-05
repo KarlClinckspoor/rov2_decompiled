@@ -165,12 +165,37 @@ def write_png(path, w, h, rows):
                 + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
+FIRST_SPECIAL = 0xD5   # cells $d5-$ee are an area's event cells, drawn as list 4's cell (L_00_032a; FORMATS.md 3)
+
+
+def disguise(d, v):
+    """The cell that cell v is drawn as: an event cell $d5 + k looks like the area's list-4 byte k."""
+    k = v - FIRST_SPECIAL
+    look = d.get("list_c540") or []
+    return look[k] if 0 <= k < len(look) and v < 0xEF else v
+
+
+def events(d):
+    """The area's event records (lists 5a and 5b, L_00_1f1e): [(trigger, [(op, arg)])]. The trigger is a cell value
+    (fired when the player walks into such a cell, 0:$20aa) or $f0 + n for a game event; each op is
+    ('make', entry index) for byte $fe, ('list6', c) for $ef, ('find', cell) when both bytes are equal (remember
+    the first such cell, $c25a), else ('replace', (b, c)): every cell b becomes c (L_01_726c)."""
+    out = []
+    for r in d.get("list_c400", []) + d.get("list_c42e", []):
+        ops = []
+        for b, c in zip(r[1::2], r[2::2]):
+            ops.append(("make", c) if b == 0xFE else ("list6", c) if b == 0xEF else ("find", b) if b == c else ("replace", (b, c)))
+        out.append((r[0], ops))
+    return out
+
+
 def render(rom, d, tiles=None, oset=None):
     tiles = tiles or [metatile(rom, v) for v in range(300)]
     oset = outdoor_set(d) if oset is None else oset
     w, h = d["width"], d["height"]
     rows = [[0] * (16 * w) for _ in range(16 * h)]
     for i, v in enumerate(d["grid"]):
+        v = disguise(d, v)
         cx, cy = 16 * (i % w), 16 * (i // w)
         for y in range(16):
             rows[cy + y][cx:cx + 16] = tiles[tile_index(v, oset)][y]
