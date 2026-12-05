@@ -58,6 +58,8 @@ EntrancePositions::  ; a byte count, then (x, y) global half-cells of the 24 ove
     INCBIN "assets/bank_01/415f_EntrancePositions.bin"
 D_01_419b::
     INCBIN "assets/bank_01/419b.bin"
+ActorTypes::  ; 12 bytes per actor type; byte 1 = sprite, 13:$4000 + 64 s (FORMATS 8)
+    INCBIN "assets/bank_01/41f5_ActorTypes.bin"
 L_01_481b::
     ld h, $c5
     ld a, [$c264]
@@ -7314,7 +7316,7 @@ L_01_72b8::
     pop hl
     pop bc
     ret
-L_01_7339::
+InitActor::  ; copy an actor type record into object slot L: from DE = record + 1, byte 1 (+ A) = sprite to $c4xx, then $c5xx, $c8xx, $cbxx, $ccxx (FORMATS 8)
     push de
     ld h, $c1
     ld [hl], c
@@ -7376,7 +7378,7 @@ L_01_736f::
     inc c
     inc c
     pop af
-    call L_01_7339
+    call InitActor
     ld h, $cd
     xor a, a
     ld [hl], a
@@ -7638,7 +7640,7 @@ L_01_7442::
     ret
 .L_01_7500:
     xor a, a
-    call L_01_7339
+    call InitActor
     call L_01_7391
     pop hl
     pop bc
@@ -7667,7 +7669,7 @@ L_01_751c::
     call L_00_057c
     ret nz
     xor a, a
-    call L_01_7339
+    call InitActor
     call L_01_7391
     xor a, a
     ret
@@ -7681,7 +7683,7 @@ L_01_7535::
     pop bc
     ld l, $e2
     xor a, a
-    call L_01_7339
+    call InitActor
     call L_01_7391
     xor a, a
     ret

@@ -2587,7 +2587,7 @@ L_00_0ed8::
     pop af
     reti
 L_00_0ede::
-    call L_00_14b6
+    call LoadMetatiles
     jr L_00_0e9a
 L_00_0ee3::
     call L_00_15a2
@@ -3522,7 +3522,7 @@ L_00_1475::
     cp a, b
     jr nz, .L_00_14a7
     ret
-L_00_14b6::
+LoadMetatiles::  ; copy metatile graphics to VRAM; cells $11-$3c from bank 11 when hAreaFlags & $18 (outdoor, FORMATS 4)
     push hl
     push de
     ld b, $02

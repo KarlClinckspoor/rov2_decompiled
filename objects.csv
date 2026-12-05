@@ -1,35 +1,35 @@
 kind,byte2,seen,nothing_visible_on
 0,00,soup,
 0,01,potion,
-0,02,,wall
-0,03,,wall
-0,04,,wall
+0,02,heart,
+0,03,star,
+0,04,coin,
 0,05,gem,
 0,06,heart key,
 0,07,key,
-0,08,,wall
+0,08,key,
 0,09,leather armour,
 0,0a,chainmail,
 0,0c,door,
 0,0d,shield,
-0,0f,,wall
+0,0f,,
 0,10,sword,
 0,12,axe,
 0,13,crossbow,
 0,14,bow,
 0,16,pendant,
 0,17,staff,
-0,18,,wall
+0,18,,
 0,1a,ring,
 0,1b,goblet,
 0,1c,bugle,
-0,1d,,wall
+0,1d,hammer,
 0,1e,potion?,
 0,1f,cheese,
-0,21,,wall
+0,21,boots,
 0,22,fly swatter?,
-0,23,,wall
-0,24,,wall
+0,23,,
+0,24,,
 0,80,dirt,
 0,81,dirt,
 0,82,chest,

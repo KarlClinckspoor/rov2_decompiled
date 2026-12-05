@@ -222,8 +222,12 @@ Set up when the area loads (`L_01_6d06` → `L_01_7442`), one entry at a time:
   area; 4 entries, two of them at (16, 16), i.e. anywhere); field >> 1, plus 1, is how many to create, at (x, y) and then around it in the order of the offsets at 1:`$419b`
   (9 nibble pairs), skipping blocked cells.
 - type *t* has a 12-byte record at **1:`$41f5` + 12·*t*** (`L_00_076e`; the second branch, types `$40` and up,
-  continues the same table). `L_01_7339` copies it into the object arrays: byte 0 to `$c4xx` (sprite), byte 1 to
-  `$c5xx`, byte 2 to `$c8xx`, byte 5 & `$f0` to `$cbxx`, byte 6 to `$ccxx`; `$cdxx` = *t* + 1. Objects are slots
+  continues the same table). `L_01_7339` gets a pointer to byte 1 and copies: byte 1 (plus a frame offset in A) to
+  `$c4xx`, the **sprite**; byte 2 to `$c5xx`, byte 3 to `$c8xx`, byte 6 & `$f0` to `$cbxx`, byte 7 to `$ccxx`;
+  `$cdxx` = *t* + 1. Byte 0 is not the sprite (it is shared by many types).
+- **sprite** *s* is the 16×16 picture at **13:`$4000` + 64·*s***, four tiles in the order of §4, colour 0 clear
+  (OBJ size 8×16; *s* + 1 and on are its other frames). Checked: for 109 of 111 types the `$c4xx` seen in the
+  emulator is byte 1, the other 2 a later frame of it; and the screen's sprite tiles were found at that address. Objects are slots
   `$e1`–`$ff` of the arrays at `$c0xx`…`$cfxx` (the player is `$e0`; x, y in `$c1xx`, `$c2xx`, half-cells).
 
 Checked in the emulator: for each type, one area with it was entered with the player put next to the entry, and the
@@ -240,13 +244,14 @@ Seen in the emulator, one screenshot per byte-2 value with the entry's cell on s
 174 entries (137 of kind 0, 17 of kind 2, and the 20 actors of §8 with byte 2 bit 7 set) lie outside their area's
 map, mostly with byte 2 ≥ `$80`: probably kept until an event places them (**open**).
 
-**Kind 0**, byte 2 < `$80` (`L_01_6cad`): the map cell is saved in `$c5xx` and replaced by a dynamic cell
-`$ef` + *n* (*n* = the object's number from slot `$b0`); `$c4xx` = byte 2 + `$20` (the item), `$c6xx` = the 4-bit
-field. On screen these are pickups and shop goods: potions, keys, food, weapons (the sword, crossbow and bow carry
-price tags), rings and so on. Byte 2 `$02` (137 entries) shows nothing and replaces a wall cell: maybe a secret or
-breakable wall: in area `$22` the player walks into the entry's rock cell at (15, 1) but not into the rock below
-it; elsewhere the test was not conclusive (**open**). Byte 2 ≥ `$80` is set up elsewhere: `$82`, `$83`, `$88` sit on chests, `$80`, `$81`
-on gravestones (**open**).
+**Kind 0**, byte 2 < `$80` (`L_01_6cad`): an **item**. The map cell is saved in `$c5xx` and replaced by a dynamic
+cell `$ef` + *n* (*n* = the object's number from slot `$b0`); `$c4xx` = byte 2 + `$20`, `$c6xx` = the 4-bit field.
+The item is drawn as metatile byte 2 + `$20` of **bank 12** (12:`$4000` + 64·(*v* + `$20`), the same layout as §4):
+soup, potion, heart, star, coin, gem, keys, armour, weapons… Checked in the emulator: every item entry's cell becomes
+an item cell, and the screen square matched the bank-12 metatile on all 256 pixels for every value with a clear view.
+(Earlier screenshot sheets showed some values as "nothing on a wall": their boxes were misplaced, and the guess that
+`$02` marks secret passages was wrong: `$02` is a heart.) Bank 12 holds the cutscene faces after the items. Byte 2
+≥ `$80` is set up elsewhere: `$82`, `$83`, `$88` sit on chests, `$80`, `$81` on gravestones (**open**).
 
 **Kind 2** (`L_01_6d59`): byte 2 < `$0f` is a **price tag**, kept in the list at `$c1b0` with its `wMap` address;
 the sign drawn shows 5, 10, 15, 25, 35, 50, 60, 7, 1 for byte 2 = 0, 1, 2, 4, 5, 6, 7, 10, 11. Byte 2 `$0f` is

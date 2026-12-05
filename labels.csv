@@ -48,3 +48,6 @@ bank,addr,name,comment
 2,6a2d,DrawCavernTitle,"draw the name of cavern [hFFAD] from CavernNames (FORMATS 7)"
 2,6f2e,CavernNames,"(area, zero-terminated name) for the 8 caverns, ended by 0 (FORMATS 7)"
 3,69c0,CavernTitleAreas,"the 8 areas whose title scene LoadArea starts, ended by 0 (FORMATS 7)"
+1,7339,InitActor,"copy an actor type record into object slot L: from DE = record + 1, byte 1 (+ A) = sprite to $c4xx, then $c5xx, $c8xx, $cbxx, $ccxx (FORMATS 8)"
+1,41f5,ActorTypes,"12 bytes per actor type; byte 1 = sprite, 13:$4000 + 64 s (FORMATS 8)"
+0,14b6,LoadMetatiles,"copy metatile graphics to VRAM; cells $11-$3c from bank 11 when hAreaFlags & $18 (outdoor, FORMATS 4)"
