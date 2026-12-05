@@ -124,9 +124,28 @@ METATILES = (15, 0x4000)   # cell value v -> 4 tiles at 15:$4000 + 64 v: top-lef
 SHADES = (255, 170, 85, 0)
 
 
+OUTDOOR = (11, 0x4000)     # 44 more metatiles: the outdoor graphics (FORMATS.md §4)
+OUTDOOR_SCENES = (0x6C, 0x8B, 0x8C, 0xAB, 0xAE)   # the cutscene loader (6:$66fa) gives these outdoor set 1
+
+
+def outdoor_set(d):
+    """Which outdoor set an area draws with (0:$14d4): 1 with flags bit 4 (the overworld), 2 with only bit 3, else 0."""
+    return 1 if d["flags"] & 0x10 or d["id"] in OUTDOOR_SCENES else 2 if d["flags"] & 0x08 else 0
+
+
+def tile_index(v, oset):
+    """Metatile drawn for cell value v: v, or 256 + n for outdoor metatile n of bank 11."""
+    if oset:
+        base = 0x11 if 0x11 <= v < 0x1F else 0x1E if 0x2C <= v < 0x31 else 0x21 if v in (0x34, 0x35) else 0x27 if v == 0x3C else None
+        if base is not None:
+            return 256 + v - base + (0x16 if oset == 2 else 0)
+    return v
+
+
 def metatile(rom, v):
-    """16 x 16 shade indices (0 = white) of metatile v (FORMATS.md §4)."""
-    o = METATILES[0] * BANK + METATILES[1] - BANK + 64 * v
+    """16 x 16 shade indices (0 = white) of metatile v (FORMATS.md §4); 256 + n is outdoor metatile n."""
+    bank, addr = (METATILES[0], METATILES[1] + 64 * v) if v < 256 else (OUTDOOR[0], OUTDOOR[1] + 64 * (v - 256))
+    o = bank * BANK + addr - BANK
     px = [[0] * 16 for _ in range(16)]
     for t, (tx, ty) in enumerate(((0, 0), (0, 8), (8, 0), (8, 8))):
         for y in range(8):
@@ -146,14 +165,15 @@ def write_png(path, w, h, rows):
                 + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
-def render(rom, d, tiles=None):
-    tiles = tiles or [metatile(rom, v) for v in range(256)]
+def render(rom, d, tiles=None, oset=None):
+    tiles = tiles or [metatile(rom, v) for v in range(300)]
+    oset = outdoor_set(d) if oset is None else oset
     w, h = d["width"], d["height"]
     rows = [[0] * (16 * w) for _ in range(16 * h)]
     for i, v in enumerate(d["grid"]):
         cx, cy = 16 * (i % w), 16 * (i // w)
         for y in range(16):
-            rows[cy + y][cx:cx + 16] = tiles[v][y]
+            rows[cy + y][cx:cx + 16] = tiles[tile_index(v, oset)][y]
     return rows
 
 
@@ -410,7 +430,7 @@ def main():
     areas = all_areas(rom)
     if a.png:
         os.makedirs(a.png, exist_ok=True)
-        tiles = [metatile(rom, v) for v in range(256)]
+        tiles = [metatile(rom, v) for v in range(300)]
         sheet = [[0] * 256 for _ in range(256)]
         for v in range(256):
             for y in range(16):
@@ -420,7 +440,7 @@ def main():
             write_png(os.path.join(a.png, f"area_{d['id']:02x}.png"), 16 * d["width"], 16 * d["height"], render(rom, d, tiles))
         g = world(areas)
         write_png(os.path.join(a.png, "britannia.png"), 16 * WORLD, 16 * WORLD,
-                  render(rom, dict(width=WORLD, height=WORLD, grid=[v for r in g for v in r]), tiles))
+                  render(rom, dict(width=WORLD, height=WORLD, grid=[v for r in g for v in r]), tiles, 1))
         print(f"wrote {len(areas)} areas, britannia.png and metatiles.png to {a.png}")
         return
     if a.grid:

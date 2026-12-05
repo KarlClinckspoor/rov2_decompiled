@@ -123,6 +123,15 @@ block of the BG map in two areas matched a metatile at a 64-byte boundary of ban
 equal the `wMap` cell under them (the other is an object drawn over the map). When an area loads, only the metatiles
 not already in VRAM are copied (seen in the ROM reads).
 
+**Outdoor graphics** (`0:$14d4`). When the area flags (kept in `$ffb4`) have bit 3 or 4 set, cells `$11`–`$1e`,
+`$2c`–`$30`, `$34`, `$35` and `$3c` are drawn from bank 11 instead, at 11:`$4000` + 64·*n*, with *n* = *v* − `$11`,
+*v* − `$1e`, *v* − `$21` or *v* − `$27` for the four groups. With bit 4 (the overworld) *n* is used as is (metatiles
+0–`$15`); with bit 3 alone (areas `$19`, `$1a`) *n* + `$16`. So the overworld's mountains, forests and coasts are not
+the bank-15 metatiles of the same numbers. Checked in the emulator: all 81 visible blocks of an overworld screen match.
+The cutscene script's command `$08` (`6:$66fa`) loads an area with the player at a given position and sets bit 4 for
+areas `$6c`, `$8b`, `$8c`, `$ab` and `$ae`, all among the areas no warp reaches (§7): those, at least, are cutscene
+scenes.
+
 `python3 -I tools/rov2_maps.py --png DIR` renders every area and the metatile sheet.
 
 ## 5. RAM
