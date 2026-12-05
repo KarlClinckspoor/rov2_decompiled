@@ -95,9 +95,9 @@ for every byte of the record.
 | Kind | Count | What |
 |---|---|---|
 | 3 | 333 | **warp**: the game compares (x, y) with the player's cell (0:`$2442`) and calls `TakeWarp` with byte 2 = destination area. Every warp is inside its area and leads to an area `$00`–`$b7` |
-| 0 | 774 | objects set up at (x, y) by `L_01_6ba4` (byte 2 bit 7 clear: type byte 2 + `$20`) (**open**) |
+| 0 | 774 | **items and fixtures** on the map, §9 |
 | 1 | 1,489 | **actors** (monsters, people, some moving objects), §8 |
-| 2 | 567 | **open** |
+| 2 | 567 | **price tags** and invisible spots, §9 |
 
 The overworld sections have no entries of their own: theirs are the 24 **entrances** of 3:`$69c9` (§6).
 
@@ -208,8 +208,9 @@ Set up when the area loads (`L_01_6d06` → `L_01_7442`), one entry at a time:
 
 - **byte 2** bit 7 set: skipped here (181 entries; **open**). Otherwise byte 2 is the **actor type** (113 types used,
   0–126).
-- the 4-bit field (bits as for *arrival*, §3): bit 0 makes the spawn conditional (`L_00_0718`, 4 entries; **open**);
-  field >> 1, plus 1, is how many to create, at (x, y) and then around it in the order of the offsets at 1:`$419b`
+- the 4-bit field (bits as for *arrival*, §3): bit 0 puts the actor on a **random square** (`L_00_0718`: (x − 16,
+  y − 16) added to a cell taken from `$c25a`/`$c25b`, probably the random state; nothing if that falls outside the
+  area; 4 entries, two of them at (16, 16), i.e. anywhere); field >> 1, plus 1, is how many to create, at (x, y) and then around it in the order of the offsets at 1:`$419b`
   (9 nibble pairs), skipping blocked cells.
 - type *t* has a 12-byte record at **1:`$41f5` + 12·*t*** (`L_00_076e`; the second branch, types `$40` and up,
   continues the same table). `L_01_7339` copies it into the object arrays: byte 0 to `$c4xx` (sprite), byte 1 to
@@ -220,3 +221,25 @@ Checked in the emulator: for each type, one area with it was entered with the pl
 actor was found in its slot at the entry's position. 93 types were on screen as a sprite (monsters, townspeople);
 18 (types 6, 15, 17, 18, 21, 34, 39, 41, 42, 43, 57, 58, 68, 75, 77, 78, 123, 124) had no sprite and stood inside
 walls: probably invisible (traps, triggers or spawners; **open**); 2 (10, 92) were not found.
+
+Actor names (from the sprites, by eye) are in `actors.csv`; three type numbers there were corrected from the list
+they came from and are marked so.
+
+## 9. Items, fixtures and price tags (entries of kinds 0 and 2): observations
+
+Seen in the emulator, one screenshot per byte-2 value with the entry's cell on screen; the code is only partly read.
+174 entries (137 of kind 0, 17 of kind 2, and the 20 actors of §8 with byte 2 bit 7 set) lie outside their area's
+map, mostly with byte 2 ≥ `$80`: probably kept until an event places them (**open**).
+
+**Kind 0**, byte 2 < `$80` (`L_01_6cad`): the map cell is saved in `$c5xx` and replaced by a dynamic cell
+`$ef` + *n* (*n* = the object's number from slot `$b0`); `$c4xx` = byte 2 + `$20` (the item), `$c6xx` = the 4-bit
+field. On screen these are pickups and shop goods: potions, keys, food, weapons (the sword, crossbow and bow carry
+price tags), rings and so on. Byte 2 `$02` (137 entries) shows nothing and replaces a wall cell: maybe a secret or
+breakable wall (**open**). Byte 2 ≥ `$80` is set up elsewhere: `$82`, `$83`, `$88` sit on chests, `$80`, `$81`
+on gravestones (**open**).
+
+**Kind 2** (`L_01_6d59`): byte 2 < `$0f` is a **price tag**, kept in the list at `$c1b0` with its `wMap` address;
+the sign drawn shows 5, 10, 15, 25, 35, 50, 60, 7, 1 for byte 2 = 0, 1, 2, 4, 5, 6, 7, 10, 11. Byte 2 `$0f` is
+skipped; `$10`–`$1f` (when byte 0 bit 5 is clear) and `$30`–`$39` call `L_01_6f91`. Most other values show nothing
+on screen (in water, trees or walls): likely triggers (**open**); `$40` sits on a signpost. Entries with byte 0 bits
+5–7 = `$80` and byte 2 `$3a`–`$3e` are tested by `L_01_6b2e` for every kind: probably conditions (**open**).

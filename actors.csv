@@ -1,0 +1,69 @@
+type,name,note
+0,bat,
+1,seahorse,
+2,snake,
+3,rat,
+4,skeleton,
+5,ant,uncertain: sprite overlapped
+6,(in a wall),no sprite
+7,orc,
+8,gremlin,
+9,squid,
+11,slime,
+12,tiger,
+13,mage,
+14,sea snake,
+15,(in a wall),no sprite
+16,boulder,
+17,(in a wall),no sprite
+18,(in a wall),no sprite
+19,wisp,uncertain
+20,dragon head,part of a larger monster
+21,(in a wall),no sprite
+22,gazer,
+23,top of a large monster,cyclops?
+24,top of a large monster,hydra?
+25,lich,
+26,pirate,
+28,moving wall,or a mimic
+29,spider,
+30,frog,
+31,skeleton,
+32,ghost,
+33,troll,
+34,(in a wall),no sprite
+35,blob monster,
+37,pirate,
+39,(in a wall),no sprite
+41,(in a wall),no sprite; given as 31 (corrected: please confirm)
+42,(in a wall),no sprite
+43,(in a wall),no sprite
+44,pirate,
+45,blade trap,
+47,boat,uncertain
+48,boulder,
+51,chest,given as 49 (corrected: please confirm)
+52,box,
+57,locked door,uncertain
+59,reaper,
+60,skeleton,
+62,gazer,
+63,boulder,
+64,tiger,given as a second 62 (corrected: please confirm)
+67,sea serpent,
+68,(in a wall),no sprite
+70,zombie,
+71,headless,
+72,boat,
+73,seahorse,
+74,troll,
+75,(in a wall),no sprite
+77,(in a wall),no sprite
+78,(in a wall),no sprite
+79,zombie,
+80,humanoid monster,uncertain
+81,boulder,
+82,troll,
+83,peasant,
+85,peasant,baker?
+86,blob,
