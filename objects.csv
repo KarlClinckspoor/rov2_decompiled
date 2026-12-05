@@ -1,0 +1,134 @@
+kind,byte2,seen,nothing_visible_on
+0,00,soup,
+0,01,potion,
+0,02,,wall
+0,03,,wall
+0,04,,wall
+0,05,gem,
+0,06,heart key,
+0,07,key,
+0,08,,wall
+0,09,leather armour,
+0,0a,chainmail,
+0,0c,door,
+0,0d,shield,
+0,0f,,wall
+0,10,sword,
+0,12,axe,
+0,13,crossbow,
+0,14,bow,
+0,16,pendant,
+0,17,staff,
+0,18,,wall
+0,1a,ring,
+0,1b,goblet,
+0,1c,bugle,
+0,1d,,wall
+0,1e,potion?,
+0,1f,cheese,
+0,21,,wall
+0,22,fly swatter?,
+0,23,,wall
+0,24,,wall
+0,80,dirt,
+0,81,dirt,
+0,82,chest,
+0,83,chest,
+0,84,,wall
+0,85,,floor
+0,86,,floor
+0,87,,wall
+0,88,chest,
+0,95,,wall
+0,9a,,floor
+0,9c,,wall
+0,9d,,floor
+0,9e,chest,
+0,9f,,wall
+0,c0,,floor
+0,c1,,floor
+0,c2,,wall
+0,c3,,wall
+0,c4,bridge,
+0,c5,,floor
+0,c6,,floor
+0,c7,,floor
+0,c8,,floor
+0,d1,,floor
+0,dc,,floor
+0,dd,,floor
+0,de,wall corner,
+0,df,pillar,
+0,e3,secret door,
+0,e4,,floor
+2,00,price tag 5,
+2,01,price tag 10,
+2,02,price tag 15,
+2,04,price tag 25,
+2,05,price tag 35,
+2,06,price tag 50,
+2,07,price tag 60,
+2,0a,price tag 7,
+2,0b,price tag 1,
+2,10,,floor
+2,11,,floor
+2,12,,water
+2,13,,water
+2,14,,trees
+2,15,,trees
+2,16,,trees
+2,17,,trees
+2,18,,water
+2,19,,water
+2,1a,,water
+2,1b,,water
+2,1c,,trees
+2,1d,,trees
+2,1f,,wall
+2,20,,wall
+2,22,,wall
+2,23,web,
+2,24,,wall
+2,25,,floor
+2,26,,floor
+2,29,,wall
+2,2a,,wall
+2,2c,,floor
+2,2e,,floor
+2,2f,,floor
+2,31,,water
+2,33,,wall
+2,3a,,half wall
+2,3b,,floor
+2,3d,,water
+2,40,sign,
+2,41,,floor
+2,42,web?,
+2,48,,wall
+2,50,boulder,
+2,51,,floor
+2,52,,wall
+2,53,,pine trees
+2,58,piano,
+2,59,,pine trees
+2,60,,wall
+2,70,,wall
+2,80,,floor
+2,81,,diagonal wall
+2,82,stone head,
+2,85,,wall
+2,88,,wall
+2,90,,wall
+2,9f,,floor
+2,a0,,wall
+2,a1,,diagonal wall
+2,a2,stone head,
+2,a9,,wall
+2,b0,,wall
+2,b2,,floor
+2,c0,stone,
+2,c1,,wall
+2,c8,,wall
+2,d0,mushroom,
+2,e0,,floor
+2,f0,,floor

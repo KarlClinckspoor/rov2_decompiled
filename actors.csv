@@ -34,22 +34,26 @@ type,name,note
 34,(in a wall),no sprite
 35,blob monster,
 37,pirate,
+38,horned rabbit,uncertain
 39,(in a wall),no sprite
-41,(in a wall),no sprite; given as 31 (corrected: please confirm)
+41,(in a wall),"no sprite; given as 31 (corrected: please confirm)"
 42,(in a wall),no sprite
 43,(in a wall),no sprite
 44,pirate,
 45,blade trap,
+46,saw trap,
 47,boat,uncertain
 48,boulder,
-51,chest,given as 49 (corrected: please confirm)
+51,chest,"given as 49 (corrected: please confirm)"
 52,box,
 57,locked door,uncertain
+58,bat,
 59,reaper,
 60,skeleton,
+61,skeleton,
 62,gazer,
 63,boulder,
-64,tiger,given as a second 62 (corrected: please confirm)
+64,tiger,"given as a second 62 (corrected: please confirm)"
 67,sea serpent,
 68,(in a wall),no sprite
 70,zombie,
@@ -67,3 +71,42 @@ type,name,note
 83,peasant,
 85,peasant,baker?
 86,blob,
+87,Lord British,uncertain
+88,"Sherry, the talking rat",
+89,"Chuckles, the jester",
+90,mage,
+91,shopkeeper,
+93,child,uncertain
+94,shopkeeper,
+95,shopkeeper,
+96,shopkeeper or baker,
+97,shopkeeper or baker,
+98,shopkeeper,
+99,woman,
+100,shopkeeper or baker,
+101,shopkeeper,
+102,woman,
+103,knight,
+104,shopkeeper or baker,
+105,woman,
+106,shopkeeper,
+107,shopkeeper,
+108,shopkeeper,
+109,shopkeeper or baker,
+110,shopkeeper,
+111,girl,uncertain
+112,mage,
+113,shopkeeper or baker,
+114,woman,
+115,woman,
+116,shopkeeper,
+117,woman,
+118,knight,
+119,woman,
+120,shopkeeper,
+121,shopkeeper or baker,
+122,wizard,
+123,(in a wall),no sprite
+124,(in a wall),no sprite
+125,shopkeeper,
+126,,sprite hidden behind the player in the screenshot

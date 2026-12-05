@@ -235,11 +235,17 @@ map, mostly with byte 2 ≥ `$80`: probably kept until an event places them (**o
 `$ef` + *n* (*n* = the object's number from slot `$b0`); `$c4xx` = byte 2 + `$20` (the item), `$c6xx` = the 4-bit
 field. On screen these are pickups and shop goods: potions, keys, food, weapons (the sword, crossbow and bow carry
 price tags), rings and so on. Byte 2 `$02` (137 entries) shows nothing and replaces a wall cell: maybe a secret or
-breakable wall (**open**). Byte 2 ≥ `$80` is set up elsewhere: `$82`, `$83`, `$88` sit on chests, `$80`, `$81`
+breakable wall: in area `$22` the player walks into the entry's rock cell at (15, 1) but not into the rock below
+it; elsewhere the test was not conclusive (**open**). Byte 2 ≥ `$80` is set up elsewhere: `$82`, `$83`, `$88` sit on chests, `$80`, `$81`
 on gravestones (**open**).
 
 **Kind 2** (`L_01_6d59`): byte 2 < `$0f` is a **price tag**, kept in the list at `$c1b0` with its `wMap` address;
 the sign drawn shows 5, 10, 15, 25, 35, 50, 60, 7, 1 for byte 2 = 0, 1, 2, 4, 5, 6, 7, 10, 11. Byte 2 `$0f` is
 skipped; `$10`–`$1f` (when byte 0 bit 5 is clear) and `$30`–`$39` call `L_01_6f91`. Most other values show nothing
-on screen (in water, trees or walls): likely triggers (**open**); `$40` sits on a signpost. Entries with byte 0 bits
+on screen (in water, trees or walls): likely triggers (**open**); the visible ones sit on things to interact with:
+a sign (`$40`), a piano (`$58`), stone heads (`$82`, `$a2`), webs (`$23`, `$42`), a boulder (`$50`), a mushroom
+(`$d0`). Entries with byte 0 bits
 5–7 = `$80` and byte 2 `$3a`–`$3e` are tested by `L_01_6b2e` for every kind: probably conditions (**open**).
+
+What each byte-2 value shows (named by eye from the screenshots) is in `objects.csv`: the thing seen, or, when nothing
+shows, what the square is (wall, floor, water…).
