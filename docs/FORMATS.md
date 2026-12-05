@@ -96,7 +96,7 @@ for every byte of the record.
 |---|---|---|
 | 3 | 333 | **warp**: the game compares (x, y) with the player's cell (0:`$2442`) and calls `TakeWarp` with byte 2 = destination area. Every warp is inside its area and leads to an area `$00`–`$b7` |
 | 0 | 774 | objects set up at (x, y) by `L_01_6ba4` (byte 2 bit 7 clear: type byte 2 + `$20`) (**open**) |
-| 1 | 1,489 | set up by `L_01_7442` with the 4-bit field and byte 2 (**open**) |
+| 1 | 1,489 | **actors** (monsters, people, some moving objects), §8 |
 | 2 | 567 | **open** |
 
 The overworld sections have no entries of their own: theirs are the 24 **entrances** of 3:`$69c9` (§6).
@@ -201,3 +201,22 @@ Lord British's castle is entrance 1's place (`$5c`–`$5f`): the intro ends on "
 starts in `$5e`. **18 areas** are reached by no warp: `$19 $1a $5a $5b $67 $68 $6b $6c $70 $8a`–`$8e $ab`–`$ae`.
 Several appear as byte 2 of kind-1 entries in town areas (`$13` (6, 9) → `$68`, `$14` (4, 20) → `$67`), so
 kind 1 may include doors; **open** until kind 1 is decoded.
+
+## 8. Actors (entries of kind 1)
+
+Set up when the area loads (`L_01_6d06` → `L_01_7442`), one entry at a time:
+
+- **byte 2** bit 7 set: skipped here (181 entries; **open**). Otherwise byte 2 is the **actor type** (113 types used,
+  0–126).
+- the 4-bit field (bits as for *arrival*, §3): bit 0 makes the spawn conditional (`L_00_0718`, 4 entries; **open**);
+  field >> 1, plus 1, is how many to create, at (x, y) and then around it in the order of the offsets at 1:`$419b`
+  (9 nibble pairs), skipping blocked cells.
+- type *t* has a 12-byte record at **1:`$41f5` + 12·*t*** (`L_00_076e`; the second branch, types `$40` and up,
+  continues the same table). `L_01_7339` copies it into the object arrays: byte 0 to `$c4xx` (sprite), byte 1 to
+  `$c5xx`, byte 2 to `$c8xx`, byte 5 & `$f0` to `$cbxx`, byte 6 to `$ccxx`; `$cdxx` = *t* + 1. Objects are slots
+  `$e1`–`$ff` of the arrays at `$c0xx`…`$cfxx` (the player is `$e0`; x, y in `$c1xx`, `$c2xx`, half-cells).
+
+Checked in the emulator: for each type, one area with it was entered with the player put next to the entry, and the
+actor was found in its slot at the entry's position. 93 types were on screen as a sprite (monsters, townspeople);
+18 (types 6, 15, 17, 18, 21, 34, 39, 41, 42, 43, 57, 58, 68, 75, 77, 78, 123, 124) had no sprite and stood inside
+walls: probably invisible (traps, triggers or spawners; **open**); 2 (10, 92) were not found.
