@@ -56,14 +56,12 @@ then this. Update it at the end of every phase.
 
 ## Next steps
 
-1. **Objects and people**: entry kinds 0, 1, 2 (`L_01_6ba4`, `L_01_7442`); the lists at `$c540`, `$c400`, `$c42e`,
-   `$c750`, `$cf38`; sprite graphics. Kind 1 first: 18 areas are reached by no warp (FORMATS §7), and some appear as
-   byte 2 of kind-1 entries in towns, so kind 1 may hold doors; decoding it would place them.
-2. **Text**: the cutscene interpreter is in bank 6, just before the script at 6:`$6a3d` (a chain of `cp $09` … `cp
-   $13` tests for the control bytes); then NPC talk. 3:`$6a15` is a table of (character, area) → string
-   pointer, copied to `$d400` by `L_03_5c7c`: probably who says what where. Town names, if the game has any, are
-   likely in the talk: only the 8 caverns have a name table (FORMATS §7), so 15 places are still "Entrance n".
-3. The open fields in FORMATS §2–3: flags bits 2, 3, 5–7; record byte 1; the 6 bytes after the overworld maps.
+1. **The cutscene script** (bank 6, from 6:`$6a3d`, plain ASCII with `&` control codes): command `$08` loads an area
+   (`6:$66fa`); reading it should place the 18 areas no warp reaches (5 are known scenes: FORMATS 4).
+2. **Open entries**: kind-1 entries with byte 2 bit 7 set (181), kind 0 ≥ `$80` (chests), the kind-2 spots that
+   are not signs (likely triggers), the 174 off-map entries, the 18 actor types inside walls.
+3. **Talk commands** `$ed`–`$f1`, `$f8` (FORMATS 10) and what the flags mean (quest state).
+4. The open fields in FORMATS §2–3: flags bits 2, 5–7; record byte 1; the 6 bytes after the overworld maps.
 
 ## Loose ends
 

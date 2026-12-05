@@ -253,7 +253,7 @@ an item cell, and the screen square matched the bank-12 metatile on all 256 pixe
 `$02` marks secret passages was wrong: `$02` is a heart.) Bank 12 holds the cutscene faces after the items. Byte 2
 ≥ `$80` is set up elsewhere: `$82`, `$83`, `$88` sit on chests, `$80`, `$81` on gravestones (**open**).
 
-**Kind 2** (`L_01_6d59`): byte 2 < `$0f` is a **price tag**, kept in the list at `$c1b0` with its `wMap` address;
+**Kind 2** (`L_01_6d59`): byte 2 `$40`–`$48` is a sign or book that speaks (§10).  byte 2 < `$0f` is a **price tag**, kept in the list at `$c1b0` with its `wMap` address;
 the sign drawn shows 5, 10, 15, 25, 35, 50, 60, 7, 1 for byte 2 = 0, 1, 2, 4, 5, 6, 7, 10, 11. Byte 2 `$0f` is
 skipped; `$10`–`$1f` (when byte 0 bit 5 is clear) and `$30`–`$39` call `L_01_6f91`. Most other values show nothing
 on screen (in water, trees or walls): likely triggers (**open**); the visible ones sit on things to interact with:
@@ -263,3 +263,32 @@ a sign (`$40`), a piano (`$58`), stone heads (`$82`, `$a2`), webs (`$23`, `$42`)
 
 What each byte-2 value shows (named by eye from the screenshots) is in `objects.csv`: the thing seen, or, when nothing
 shows, what the square is (wall, floor, water…).
+
+## 10. Text
+
+`python3 -I tools/rov2_text.py` prints all the talk (`--dict` the phrase dictionary, `--json OUT` both).
+
+**Characters** (talk): `$01` space, `$02`–`$0b` 0–9, `$0c`–`$25` A–Z, `$26` `.`, `$27` `?`, `$28` `,` (in a speaker's
+name, a line break: `L_05_4249`), `$29` `!`, `$2a`–`$43` a–z, `$44` `-`, `$45` `'`. The cutscene script (bank 6, from
+`6:$6a3d`) and the cavern titles (§7) are plain ASCII instead, with `$` a line break and `&` + a byte a control code.
+
+**Talk** (bank 5, interpreter `L_05_407a`). 5:`$4616` starts with the **phrase dictionary**: 162 strings ending in
+`$00`; byte `$46` + *n* stands for phrase *n*, and phrases may use phrases. The first `$ff` ends it; then one
+block per **speaker**: an id byte, the speaker's name up to `$fe` (drawn as the box's title), then records, each an
+**area** byte (`$01` = any area) and text, separated by `$fe`; `$ff` ends the speaker. `L_05_402b` looks for the
+speaker [`$c9ba`] − 1, then the first record for `wCurArea` or `$01`. 46 speakers.
+
+- The **speaker id is the actor type** (`$c9ba` = `$cdxx` = type + 1): 87 Lord British, 88 Sherry the Mouse, 89
+  Chuckles the Jester, 90 Nystul the Wizard, 85 Cooper the Blacksmith…
+- **Signs and books** are map spots (kind 2, §9): byte 2 `$40` + *k* is speaker *k* + 1 ("A Sign", 1–3 used), `$48`
+  speaker 9 ("A Book").
+- In text, bytes < `$46` are characters, `$00` ends a branch, `$ed` and up are **commands** (argument bytes in
+  brackets): `$fd`/`$fc` (1) set/clear a flag, `$fb` (1) test a flag, `$fa` then / `$f9` else (skip to the branch's
+  `$00` if the test failed / passed; `L_05_4006` keeps count of nesting), `$f8` a test, `$f7` (1) has item, `$f6` (2)
+  coins ≥ (two digits, each + 1), `$f5` (2) pay, `$f4` (1) give item, `$f3` (2) add coins, `$f2` (1) take item, `$f1`
+  (2) is the speaker at (x, y), `$f0`/`$ef` a menu, `$ee` (2), `$ed` (1) other actions. **Item numbers** are the
+  item's bank-12 metatile (§9): `$3f` = byte 2 `$1f` + `$20`, the cheese.
+
+**Town names**, from the talk: area `$0b` Britain, `$0d` Trinsic, `$12` Jhelom, `$13` Yew, `$14` New Magincia, `$15`
+Skara Brae, `$16` Minoc, `$17` Moonglow, `$0f` The Lyceum, `$1b` Empath Abbey, `$1e` Serpent's Hold, `$2e` Buccaneer's
+Den, `$af` Origin (the signs' "Welcome to…", and each town's lord and people). The game keeps no table of them.
