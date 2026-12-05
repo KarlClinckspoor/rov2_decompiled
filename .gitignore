@@ -1,0 +1,6 @@
+*.gb
+*.sav
+*.o
+/build/
+/assets/
+__pycache__/

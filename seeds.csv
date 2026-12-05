@@ -1,0 +1,54 @@
+bank,addr,comment
+# entry tables: far calls go through these
+0,0153,EntryTable
+0,0156,EntryTable
+0,0159,EntryTable
+0,015c,EntryTable
+0,015f,EntryTable
+0,0162,EntryTable
+0,0165,EntryTable
+0,0168,EntryTable
+0,016b,EntryTable
+0,016e,EntryTable
+0,0171,EntryTable
+0,0174,EntryTable
+0,0177,joypad reader after the table
+2,4000,bank 2 entry (jr)
+3,4000,bank 3 entry table (7 jp)
+4,4000,bank 4 entry table (8 jp; the sound driver's)
+5,4000,bank 5 entry table (2 jp)
+2,4002,entry table
+2,4005,entry table
+2,4008,entry table
+2,400b,entry table
+2,400e,entry table
+2,4011,entry table
+2,4014,entry table
+2,4017,entry table
+2,401a,entry table
+2,401d,entry table
+2,4020,entry table
+2,4023,entry table
+2,4026,entry table
+2,4029,entry table
+2,402c,entry table
+3,4003,entry table
+3,4006,entry table
+3,4009,entry table
+3,400c,entry table
+3,400f,entry table
+3,4012,entry table
+4,4003,entry table
+4,4006,entry table
+4,4009,entry table
+4,400c,entry table
+4,400f,entry table
+4,4012,entry table
+4,4015,entry table
+5,4003,entry table
+2,402f,entry table
+2,4032,entry table
+2,4035,entry table
+6,6000,bank 6 entry table (3 jp)
+6,6003,entry table
+6,6006,entry table

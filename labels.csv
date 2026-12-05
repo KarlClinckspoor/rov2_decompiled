@@ -1,0 +1,21 @@
+bank,addr,name,comment
+0,0000,RstReset,rst $00: clear hFF93 and restart at $0150 (soft reset)
+0,0008,RstBankSwitch,rst $08: map bank A (kept in hCurBank)
+0,0010,RstFarCall,rst $10: far call; jp FarCall
+0,0018,RstSound,rst $18: jr PlaySound
+0,0020,RstSoundNear,rst $20: jp PlaySoundNear
+0,0028,Rst28,rst $28: jp L_00_00a5 (L xor 1 when wFlagC213 bit 0 is clear and L < $e2)
+0,0040,VBlankVector,jp VBlankHandler
+0,0048,StatVector,jp StatHandler
+0,0050,TimerVector,reti: the timer interrupt is not used
+0,0058,SerialVector,jp to code in WRAM ($c210)
+0,0060,JoypadVector,reti: the joypad interrupt is not used
+0,0061,PlaySound,rst $18 body: L = the inline byte; call bank 4's entry 1 (4:$4003); keeps HL DE BC and the bank
+0,0082,PlaySoundNear,rst $20 body: L = the inline byte; as PlaySound but only when DE's position is near the player
+0,0100,Entry,nop; jp $0150 (then Start)
+0,0150,EntryTable,13 jumps: entry points of bank 0
+0,02e3,FarCall,"rst $10 body: (target, bank) from the 3 bytes after the rst; patches the jp at $c220 and calls it"
+0,0306,FarCallReturn,map the caller's bank again (pushed by FarCall) and return
+0,0e07,StatHandler,
+0,0e58,VBlankHandler,
+0,0f02,Start,di; SP=$dfff; bank 2 init (2:$4000)
