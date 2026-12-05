@@ -165,3 +165,39 @@ entrance 1 (area `$5d`, Lord British's castle) is on the castle gate.
 `python3 -I tools/rov2_maps.py --links` lists every entrance and every warp with the cell it lands on;
 `--verify-links` takes every warp in the emulator (standing on it, from its own area) and compares where the player is
 when the main loop resumes: **all 333 land where this section says**, overworld positions to the half-cell.
+
+## 7. Places and their names
+
+**Cavern names**: 2:`$6f2e` is a list of (area, zero-terminated ASCII name), ended by an area of 0. `L_02_6a2d` looks
+up `$ffad` in it and draws the name under a picture: the title scene `LoadArea` starts (far call `L_02_4014`) when the
+area is in 3:`$69c0` (the same 8 areas, ended by 0), `$cf35` is set and the player comes from Britannia or area `$6a`.
+
+| Area | Name |
+|---|---|
+| `$09` | The Cavern of Hatred |
+| `$29` | Cavern of Dishonor |
+| `$35` | Cavern of Injustice |
+| `$2f` | Cave of Selfishness |
+| `$43` | The Cavern of Deceit |
+| `$57` | Cavern of Cowardice |
+| `$6d` | The Cavern of Pride |
+| `$88` | Great Stygian Abyss |
+
+No other place names are stored as a table; towns appear only in the cutscene text (bank 6: "in Yew", "in Jhelom",
+"in Skara Brae", "Lord British's Castle").
+
+**Places** (`python3 -I tools/rov2_maps.py --places`): the areas grouped by the overworld entrance they belong to. An
+area with a warp to Britannia belongs to the entrance the game puts the player on (§6, so the upper floors that
+leave by a ground floor's entrance go with it); every other area to the nearest of those by warps, all entrances at
+the same distance counting. 157 of the 175 areas outside Britannia are placed:
+
+- each of the 24 entrances has its own areas, the 8 caverns among them;
+- area `$11` is shared by entrances 1–9: a 16×16 room with warps to all nine (Lord British's castle and eight
+  others);
+- areas `$47`, `$4e`–`$55` are shared by entrances 1 and 17: a way between Lord British's castle (`$5d` → `$55`) and
+  the Cavern of Deceit (`$56`, which leaves by `$43`'s entrance).
+
+Lord British's castle is entrance 1's place (`$5c`–`$5f`): the intro ends on "Lord British's Castle..." and play
+starts in `$5e`. **18 areas** are reached by no warp: `$19 $1a $5a $5b $67 $68 $6b $6c $70 $8a`–`$8e $ab`–`$ae`.
+Several appear as byte 2 of kind-1 entries in town areas (`$13` (6, 9) → `$68`, `$14` (4, 20) → `$67`), so
+kind 1 may include doors; **open** until kind 1 is decoded.

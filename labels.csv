@@ -45,3 +45,6 @@ bank,addr,name,comment
 1,415f,EntrancePositions,"a byte count, then (x, y) global half-cells of the 24 overworld entrances (FORMATS 6)"
 3,4015,OverworldWalk,"overworld walkability: one bit per half-cell, 144 a row, set = blocked (FORMATS 1)"
 3,69c9,OverworldEntries,"the overworld's entry list: 24 entrances (FORMATS 6)"
+2,6a2d,DrawCavernTitle,"draw the name of cavern [hFFAD] from CavernNames (FORMATS 7)"
+2,6f2e,CavernNames,"(area, zero-terminated name) for the 8 caverns, ended by 0 (FORMATS 7)"
+3,69c0,CavernTitleAreas,"the 8 areas whose title scene LoadArea starts, ended by 0 (FORMATS 7)"

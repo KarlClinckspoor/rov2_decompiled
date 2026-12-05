@@ -471,7 +471,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     ld a, [$cf35]
     or a, a
     jr z, .L_03_5f3a
-    ld hl, D_03_69c0
+    ld hl, CavernTitleAreas
 .L_03_5f28:
     ld a, [hl+]
     or a, a
@@ -1903,8 +1903,8 @@ D_03_699a::
     INCBIN "assets/bank_03/699a.bin"
 D_03_69ad::
     INCBIN "assets/bank_03/69ad.bin"
-D_03_69c0::
-    INCBIN "assets/bank_03/69c0.bin"
+CavernTitleAreas::  ; the 8 areas whose title scene LoadArea starts, ended by 0 (FORMATS 7)
+    INCBIN "assets/bank_03/69c0_CavernTitleAreas.bin"
 OverworldEntries::  ; the overworld's entry list: 24 entrances (FORMATS 6)
     INCBIN "assets/bank_03/69c9_OverworldEntries.bin"
 D_03_6a15::

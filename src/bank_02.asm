@@ -6762,15 +6762,15 @@ L_02_69c5::
     inc l
     ld [hl], e
     ret
-L_02_6a2d::
+DrawCavernTitle::  ; draw the name of cavern [hFFAD] from CavernNames (FORMATS 7)
     ldh a, [$ffad]
     ld b, a
-    ld hl, D_02_6f2e
+    ld hl, CavernNames
 .L_02_6a33:
     ld a, [hl+]
     or a, a
     jr nz, .L_02_6a3c
-    ld hl, D_02_6f2e
+    ld hl, CavernNames
     jr .L_02_6a45
 .L_02_6a3c:
     cp a, b
@@ -6946,7 +6946,7 @@ L_02_6b0b::
     ld c, $05
     call L_02_6aef
     call L_00_0336
-    call L_02_6a2d
+    call DrawCavernTitle
     ld a, c
     ldh [$ffa8], a
     call L_02_5291
@@ -7423,8 +7423,8 @@ D_02_6e7a::
     INCBIN "assets/bank_02/6e7a.bin"
 D_02_6e80::
     INCBIN "assets/bank_02/6e80.bin"
-D_02_6f2e::
-    INCBIN "assets/bank_02/6f2e.bin"
+CavernNames::  ; (area, zero-terminated name) for the 8 caverns, ended by 0 (FORMATS 7)
+    INCBIN "assets/bank_02/6f2e_CavernNames.bin"
 D_02_6f80::
     INCBIN "assets/bank_02/6f80.bin"
 D_02_6fd8::

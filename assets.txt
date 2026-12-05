@@ -26,7 +26,7 @@ assets/bank_02/4149.bin 08149 77 fdccef643954dbd7aa4b2ec998925816eeb9dedd
 assets/bank_02/6e60.bin 0ae60 26 ed223de586c76040934f8fd9564691a084f179a0
 assets/bank_02/6e7a.bin 0ae7a 6 7722745105e9e02e8f1aaf17f7b3aac5c56cd805
 assets/bank_02/6e80.bin 0ae80 174 0a0a2c427073099c50439c19a7405dfc4a474692
-assets/bank_02/6f2e.bin 0af2e 82 94a6bfc56f1ee9f09906935e6b0065a3ca2a1ef4
+assets/bank_02/6f2e_CavernNames.bin 0af2e 82 94a6bfc56f1ee9f09906935e6b0065a3ca2a1ef4
 assets/bank_02/6f80.bin 0af80 88 24661725d461df15c194302dab3320edb6b08d2d
 assets/bank_02/6fd8.bin 0afd8 75 774f930230d8640914b35adc75af4d6bc852e691
 assets/bank_02/7023.bin 0b023 61 c19abb66673916483dc71f3c4e27b3ad1627d456
@@ -83,7 +83,7 @@ assets/bank_03/6965.bin 0e965 28 e82be981f0db27d25850ceb49c70858cd15b1f24
 assets/bank_03/6981.bin 0e981 25 48562837ad879456b50ee69e1b8212fc5e7c93dc
 assets/bank_03/699a.bin 0e99a 19 25bd751057b4438abb7164503c49758a89c127e8
 assets/bank_03/69ad.bin 0e9ad 19 f61d7fb1f0757388fa29c0fb0dbd620fcf5a151c
-assets/bank_03/69c0.bin 0e9c0 9 739be3876fddcd0ea77edb2b3f18ace5dc9c033a
+assets/bank_03/69c0_CavernTitleAreas.bin 0e9c0 9 739be3876fddcd0ea77edb2b3f18ace5dc9c033a
 assets/bank_03/69c9_OverworldEntries.bin 0e9c9 76 45abf74a47b8017917a42f41f504524161a0bb3e
 assets/bank_03/6a15.bin 0ea15 426 3b467f9047e59bf0b8ddc58670011f76f9bf2ca5
 assets/bank_03/6bc5.bin 0ebc5 3462 56dc93ee608e8b3ad151be4d8e73b4b5a2531295

@@ -13,8 +13,8 @@ then this. Update it at the end of every phase.
   code in the output. Banks 7–15 still have no traced code.
 - **Phase 3: maps and warps done.** `tools/rov2_maps.py` decodes all 184 area records (map, the lists after it) and
   renders them with the bank-15 metatiles; `--links` gives every warp's landing cell and the 24 overworld entrances
-  (FORMATS §6), `--verify-links` takes every warp in the emulator. `docs/FORMATS.md` §1–6 is the contract. Objects,
-  people, place names and text are next.
+  (FORMATS §6), `--verify-links` takes every warp in the emulator, `--places` groups the areas by entrance with the
+  game's cavern names (§7). `docs/FORMATS.md` §1–7 is the contract. Objects, people and text are next.
 - **Phase 5 well along.** UltimaCartographer has `tools/extract-rov2.mjs`, `js/games/rov2/index.js` (Britannia as
   one 69×69 torus with its 24 entrances, every area, every warp linked to the square it lands on) and
   `tests/rov2-data.test.mjs` (21 checks), on its branch `ccr-cce86520-ur44u1` (local commits, not pushed; `main`
@@ -57,15 +57,13 @@ then this. Update it at the end of every phase.
 ## Next steps
 
 1. **Objects and people**: entry kinds 0, 1, 2 (`L_01_6ba4`, `L_01_7442`); the lists at `$c540`, `$c400`, `$c42e`,
-   `$c750`, `$cf38`; sprite graphics.
-2. **Place names** for the Cartographer's map list (the cavern names table at 2:`$6f2x` from the brief, and whatever
-   maps an area to a place). The cutscene on entering `$6d` from `$6a` prints "The Cavern of Pride": the areas of
-   3:`$69c0` (`$09 $29 $35 $2f $43 $57 $6d $88`, ended by 0) far-call `L_02_4014` on entry, a likely way in to
-   the names.
-3. **Text**: the cutscene interpreter is in bank 6, just before the script at 6:`$6a3d` (a chain of `cp $09` … `cp
+   `$c750`, `$cf38`; sprite graphics. Kind 1 first: 18 areas are reached by no warp (FORMATS §7), and some appear as
+   byte 2 of kind-1 entries in towns, so kind 1 may hold doors; decoding it would place them.
+2. **Text**: the cutscene interpreter is in bank 6, just before the script at 6:`$6a3d` (a chain of `cp $09` … `cp
    $13` tests for the control bytes); then NPC talk. 3:`$6a15` is a table of (character, area) → string
-   pointer, copied to `$d400` by `L_03_5c7c`: probably who says what where.
-4. The open fields in FORMATS §2–3: flags bits 2, 3, 5–7; record byte 1; the 6 bytes after the overworld maps.
+   pointer, copied to `$d400` by `L_03_5c7c`: probably who says what where. Town names, if the game has any, are
+   likely in the talk: only the 8 caverns have a name table (FORMATS §7), so 15 places are still "Entrance n".
+3. The open fields in FORMATS §2–3: flags bits 2, 3, 5–7; record byte 1; the 6 bytes after the overworld maps.
 
 ## Loose ends
 

@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="315" viewBox="0 0 840 315" font-family="Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Decompilation progress: 40 of 819 routines named">
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="315" viewBox="0 0 840 315" font-family="Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Decompilation progress: 41 of 819 routines named">
 <rect width="840" height="315" rx="14" fill="#0f172a"/>
 <text x="20" y="38" font-size="21" fill="#ffffff">Decompilation progress</text>
 <text x="820" y="38" font-size="15" fill="#ffffff" text-anchor="end">rov2_decompiled</text>
-<text x="20" y="62" font-size="15" fill="#e5e7eb">40 / 819 routines named (4.9%)</text>
+<text x="20" y="62" font-size="15" fill="#e5e7eb">41 / 819 routines named (5.0%)</text>
 <rect x="20" y="74" width="800" height="18" rx="5" fill="#334155"/>
-<rect x="20" y="74" width="39.07" height="18" rx="5" fill="#2a8c3c"/>
+<rect x="20" y="74" width="40.05" height="18" rx="5" fill="#2a8c3c"/>
 <rect x="20" y="104" width="10" height="10" fill="#2a8c3c"/>
-<text x="34" y="113" font-size="12" fill="#e5e7eb">Named: 40</text>
+<text x="34" y="113" font-size="12" fill="#e5e7eb">Named: 41</text>
 <rect x="170" y="104" width="10" height="10" fill="#b8860b"/>
 <text x="184" y="113" font-size="12" fill="#e5e7eb">Unnamed, ran in emulator: 583</text>
 <rect x="400" y="104" width="10" height="10" fill="#64748b"/>
-<text x="414" y="113" font-size="12" fill="#e5e7eb">Unnamed, not reached: 196</text>
+<text x="414" y="113" font-size="12" fill="#e5e7eb">Unnamed, not reached: 195</text>
 <rect x="628" y="104" width="10" height="10" fill="#3b5b8a"/>
 <text x="642" y="113" font-size="12" fill="#e5e7eb">Aside: 0</text>
 <text x="20" y="140" font-size="11" fill="#e5e7eb">Function map: 1 routine per tile, banks 0 to 15, by address</text>
@@ -652,7 +652,7 @@
 <rect x="675.56" y="248.89" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 2 6993 L_02_6993 (open)</title></rect>
 <rect x="686.67" y="248.89" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 2 699E L_02_699e (open)</title></rect>
 <rect x="697.78" y="248.89" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 2 69C5 L_02_69c5 (open)</title></rect>
-<rect x="708.89" y="248.89" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 2 6A2D L_02_6a2d (open)</title></rect>
+<rect x="708.89" y="248.89" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 2 6A2D DrawCavernTitle (matched)</title></rect>
 <rect x="720.00" y="248.89" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 2 6AD5 L_02_6ad5 (open)</title></rect>
 <rect x="731.11" y="248.89" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 2 6AEF L_02_6aef (open)</title></rect>
 <rect x="742.22" y="248.89" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 2 6B0B L_02_6b0b (open)</title></rect>

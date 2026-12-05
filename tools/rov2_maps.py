@@ -7,6 +7,7 @@
     python3 -I tools/rov2_maps.py --verify [IDS]  # load each area in tools/emu.py and compare wMap ($d000)
     python3 -I tools/rov2_maps.py --png DIR       # every area as DIR/area_NN.png, DIR/britannia.png, DIR/metatiles.png
     python3 -I tools/rov2_maps.py --links         # every warp with the cell it lands on (FORMATS.md §6)
+    python3 -I tools/rov2_maps.py --places        # the areas grouped by the overworld entrance they belong to (§7)
     python3 -I tools/rov2_maps.py --verify-links  # take every warp in tools/emu.py and compare where the player lands
 
 The decoder follows the game's code: L_00_0acc (0:$0acc) finds the record, L_03_5ee0 (3:$5ee0, bank 3 entry 0)
@@ -290,6 +291,52 @@ def verify_links(rom, only=None):
     return bad == 0
 
 
+CAVERN_NAMES = (2, 0x6F2E)   # (area, zero-terminated name) pairs, ended by a 0 area: the title L_02_6a2d draws
+
+
+def cavern_names(rom):
+    """{area: name} for the eight caverns whose title the game shows on entering them (FORMATS.md §7)."""
+    o, out = rom_off(*CAVERN_NAMES), {}
+    while rom[o]:
+        e = rom.index(0, o + 1)
+        out[rom[o]] = rom[o + 1:e].decode("ascii")
+        o = e + 1
+    return out
+
+
+def places(rom, areas):
+    """Group the areas into places (FORMATS.md §7): {area: set of entrance numbers}. An area with an exit to Britannia
+    belongs to the entrance the game puts the player on (§6); the others to the nearest such area by warps, every
+    entrance at the same distance counting (several entrances = shared). Areas no warp reaches are left out."""
+    import collections
+    adj = collections.defaultdict(set)
+    seeds = collections.defaultdict(set)
+    for k, dest, _, _ in entrances(rom):
+        seeds[dest].add(k)
+    pos = {(x, y): k for k, _, x, y in entrances(rom)}
+    for src, x, y, to, arr, lx, ly, how in links(rom, areas):
+        if areas[to]["flags"] & 0x10:
+            seeds[src].add(pos[(lx, ly)])
+        elif not areas[src]["flags"] & 0x10:
+            adj[src].add(to)
+            adj[to].add(src)
+    owner = {a: set(k) for a, k in seeds.items()}
+    dist = {a: 0 for a in seeds}
+    frontier = sorted(seeds)
+    while frontier:
+        nxt = set()
+        for a in frontier:
+            for b in adj[a]:
+                if b not in dist:
+                    dist[b] = dist[a] + 1
+                    owner[b] = set()
+                    nxt.add(b)
+                if dist[b] == dist[a] + 1:
+                    owner[b] |= owner[a]
+        frontier = sorted(nxt)
+    return owner
+
+
 def all_areas(rom):
     out = []
     for a in range(NAREAS):
@@ -350,6 +397,7 @@ def main():
     ap.add_argument("--verify", nargs="?", const="all")
     ap.add_argument("--png")
     ap.add_argument("--links", action="store_true")
+    ap.add_argument("--places", action="store_true")
     ap.add_argument("--verify-links", nargs="?", const="all")
     a = ap.parse_args()
     rom = load_rom(a.rom)
@@ -389,6 +437,19 @@ def main():
                   + f"lands at ({lx:2d},{ly:2d})" + ("" if how == "entry" else f" ({how})"))
         import collections
         print(dict(collections.Counter(l[7] for l in ls)))
+        return
+    if a.places:
+        import collections
+        names, own, by = cavern_names(rom), places(rom, areas), collections.defaultdict(list)
+        for ar, ks in own.items():
+            by[tuple(sorted(ks))].append(ar)
+        dest = {k: d for k, d, _, _ in entrances(rom)}
+        for ks, ars in sorted(by.items()):
+            named = [names[x] for x in ars if x in names]
+            print(f"entrance {','.join(map(str, ks)):>8}: {len(ars):2d} areas "
+                  + " ".join(f"{x:02x}" for x in sorted(ars)) + (f"  ({'; '.join(named)})" if named else ""))
+        left = [x for x in range(9, NAREAS) if x not in own]
+        print(f"no warp reaches {len(left)} areas: " + " ".join(f"{x:02x}" for x in left))
         return
     if a.json:
         os.makedirs(os.path.dirname(os.path.abspath(a.json)), exist_ok=True)
