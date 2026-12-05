@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="315" viewBox="0 0 840 315" font-family="Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Decompilation progress: 35 of 819 routines named">
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="315" viewBox="0 0 840 315" font-family="Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Decompilation progress: 40 of 819 routines named">
 <rect width="840" height="315" rx="14" fill="#0f172a"/>
 <text x="20" y="38" font-size="21" fill="#ffffff">Decompilation progress</text>
 <text x="820" y="38" font-size="15" fill="#ffffff" text-anchor="end">rov2_decompiled</text>
-<text x="20" y="62" font-size="15" fill="#e5e7eb">35 / 819 routines named (4.3%)</text>
+<text x="20" y="62" font-size="15" fill="#e5e7eb">40 / 819 routines named (4.9%)</text>
 <rect x="20" y="74" width="800" height="18" rx="5" fill="#334155"/>
-<rect x="20" y="74" width="34.19" height="18" rx="5" fill="#2a8c3c"/>
+<rect x="20" y="74" width="39.07" height="18" rx="5" fill="#2a8c3c"/>
 <rect x="20" y="104" width="10" height="10" fill="#2a8c3c"/>
-<text x="34" y="113" font-size="12" fill="#e5e7eb">Named: 35</text>
+<text x="34" y="113" font-size="12" fill="#e5e7eb">Named: 40</text>
 <rect x="170" y="104" width="10" height="10" fill="#b8860b"/>
-<text x="184" y="113" font-size="12" fill="#e5e7eb">Unnamed, ran in emulator: 586</text>
+<text x="184" y="113" font-size="12" fill="#e5e7eb">Unnamed, ran in emulator: 583</text>
 <rect x="400" y="104" width="10" height="10" fill="#64748b"/>
-<text x="414" y="113" font-size="12" fill="#e5e7eb">Unnamed, not reached: 198</text>
+<text x="414" y="113" font-size="12" fill="#e5e7eb">Unnamed, not reached: 196</text>
 <rect x="628" y="104" width="10" height="10" fill="#3b5b8a"/>
 <text x="642" y="113" font-size="12" fill="#e5e7eb">Aside: 0</text>
 <text x="20" y="140" font-size="11" fill="#e5e7eb">Function map: 1 routine per tile, banks 0 to 15, by address</text>
@@ -195,10 +195,10 @@
 <rect x="397.78" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 1802 L_00_1802 (attempt)</title></rect>
 <rect x="408.89" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 181B L_00_181b (attempt)</title></rect>
 <rect x="420.00" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 183B L_00_183b (attempt)</title></rect>
-<rect x="431.11" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 1861 L_00_1861 (attempt)</title></rect>
-<rect x="442.22" y="182.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 0 19E8 L_00_19e8 (open)</title></rect>
+<rect x="431.11" y="182.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 0 1861 IsBlocked (matched)</title></rect>
+<rect x="442.22" y="182.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 0 19E8 WrapToEdge (matched)</title></rect>
 <rect x="453.33" y="182.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 0 1A0E L_00_1a0e (open)</title></rect>
-<rect x="464.44" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 1A23 L_00_1a23 (attempt)</title></rect>
+<rect x="464.44" y="182.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 0 1A23 FindEntranceTo (matched)</title></rect>
 <rect x="475.56" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 1A41 L_00_1a41 (attempt)</title></rect>
 <rect x="486.67" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 1B6F L_00_1b6f (attempt)</title></rect>
 <rect x="497.78" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 1C5B L_00_1c5b (attempt)</title></rect>
@@ -228,10 +228,10 @@
 <rect x="764.44" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 21EF L_00_21ef (attempt)</title></rect>
 <rect x="775.56" y="182.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 0 2229 L_00_2229 (open)</title></rect>
 <rect x="786.67" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 222C L_00_222c (attempt)</title></rect>
-<rect x="797.78" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 22E5 L_00_22e5 (attempt)</title></rect>
+<rect x="797.78" y="182.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 0 22E5 PlaceOnArrival (matched)</title></rect>
 <rect x="808.89" y="182.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 230C L_00_230c (attempt)</title></rect>
 <rect x="20.00" y="193.33" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 2322 L_00_2322 (attempt)</title></rect>
-<rect x="31.11" y="193.33" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 0 2338 L_00_2338 (open)</title></rect>
+<rect x="31.11" y="193.33" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 0 2338 NudgeToFree (matched)</title></rect>
 <rect x="42.22" y="193.33" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 2382 L_00_2382 (attempt)</title></rect>
 <rect x="53.33" y="193.33" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 23DA L_00_23da (attempt)</title></rect>
 <rect x="64.44" y="193.33" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 0 23E7 L_00_23e7 (attempt)</title></rect>

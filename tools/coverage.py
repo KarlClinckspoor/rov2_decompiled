@@ -22,26 +22,50 @@ INTRO = ([(700, None), (6, "start"), (120, None), (6, "a"), (120, None),        
           (6, "a"), (300, None), (6, "start"), (300, None)]                           # difficulty
          + [(6, "a"), (200, None)] * 8 + [(6, "a"), (60, None)] * 120 + [(120, None)])  # the intro cutscene
 NAREAS = 0xB8
-IDLE, WARP, FAKE = 0x103F, 0x24CE, 0xC0F0
+IDLE, IDLE_TOP, WARP, FAKE = 0x103F, 0x1036, 0x24CE, 0xC0F0
 
 
 def teleport(gb, area, arrive=0):
-    """Wait for the idle loop, then run the game's warp routine on a fake entry (arrival warp, -, area)."""
-    for _ in range(600):
-        if gb.pc == IDLE:
-            break
-        gb.joy = 0
-        gb.run_frame()
-    else:
-        return False
-    for i, v in enumerate([(arrive & 7) << 5, (arrive & 8) << 2, area]):
+    """Wait for the idle loop, then run the game's warp routine on a fake entry (arrival, -, area). The warp is set up
+    at the instruction where the game reaches the idle loop, not only between frames: in busy areas (`$45`, `$56`,
+    `$6a`) the main loop overruns its frame, finds hFFA7 >= 2 and goes round without halting, so it is only ever seen at
+    IdleLoop's first instruction (IDLE_TOP), never at the halt."""
+    done = []
+    inner = gb.__dict__.get("step")             # a wrapper someone already put on step, if any
+
+    def hook():
+        if gb.pc in (IDLE, IDLE_TOP) and not done:
+            inject(gb, area, arrive)
+            done.append(True)
+        return (inner or type(gb).step.__get__(gb))()
+    gb.step = hook
+    try:
+        for _ in range(600):
+            if gb.pc == IDLE and not done:
+                inject(gb, area, arrive)
+                done.append(True)
+            if done:
+                break
+            gb.joy = 0
+            gb.run_frame()
+    finally:
+        if inner:
+            gb.step = inner
+        else:
+            del gb.step
+    return bool(done)
+
+
+def inject(gb, area, arrive):
+    for i, v in enumerate([(arrive >> 1) << 5, (arrive & 1) << 5, area]):
         gb.wr(FAKE + i, v)
     gb.halted = False
     gb.push(0x1036)                 # L_00_2562 pops HL and returns here, into the idle loop
-    gb.push(FAKE + 1)               # the HL that L_00_248d pushes before it joins L_00_24ce
+    slot = gb.rd(0xC21D) or 0xE0    # the player object's slot (L_00_248d takes it from $c21d; 0 at the idle loop)
+    gb.wr(0xFFAB, slot)
+    gb.push(0xC100 | slot)          # the HL that L_00_248d pushes before it joins TakeWarp: L = the slot
     gb.h, gb.l = (FAKE + 1) >> 8, (FAKE + 1) & 0xFF
     gb.pc = WARP
-    return True
 
 
 def play(gb, steps):

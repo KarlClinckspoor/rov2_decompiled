@@ -18,7 +18,8 @@ L_03_400f::
     jp L_03_670c
 L_03_4012::
     jp L_03_67f4
-    INCBIN "assets/bank_03/4015.bin"
+OverworldWalk::  ; overworld walkability: one bit per half-cell, 144 a row, set = blocked (FORMATS 1)
+    INCBIN "assets/bank_03/4015_OverworldWalk.bin"
 D_03_4240::
     INCBIN "assets/bank_03/4240.bin"
 D_03_4280::
@@ -660,7 +661,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
 .L_03_6067:
     and a, $10
     jr z, .L_03_606e
-    ld hl, D_03_69c9
+    ld hl, OverworldEntries
 .L_03_606e:
     ld a, [hl+]
     push af
@@ -1904,8 +1905,8 @@ D_03_69ad::
     INCBIN "assets/bank_03/69ad.bin"
 D_03_69c0::
     INCBIN "assets/bank_03/69c0.bin"
-D_03_69c9::
-    INCBIN "assets/bank_03/69c9.bin"
+OverworldEntries::  ; the overworld's entry list: 24 entrances (FORMATS 6)
+    INCBIN "assets/bank_03/69c9_OverworldEntries.bin"
 D_03_6a15::
     INCBIN "assets/bank_03/6a15.bin"
     dw L_03_794b

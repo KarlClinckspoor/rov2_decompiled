@@ -52,10 +52,10 @@ L_01_413f::
 L_01_4142::
     jp L_01_7535
     INCBIN "assets/bank_01/4145.bin"
-D_01_414d::
-    INCBIN "assets/bank_01/414d.bin"
-D_01_415f::
-    INCBIN "assets/bank_01/415f.bin"
+NudgeOffsets::  ; (dy, dx) pairs tried by NudgeToFree
+    INCBIN "assets/bank_01/414d_NudgeOffsets.bin"
+EntrancePositions::  ; a byte count, then (x, y) global half-cells of the 24 overworld entrances (FORMATS 6)
+    INCBIN "assets/bank_01/415f_EntrancePositions.bin"
 D_01_419b::
     INCBIN "assets/bank_01/419b.bin"
 L_01_481b::
@@ -6080,7 +6080,7 @@ L_01_6ba4::
     ld a, $10
     call CopyBytesA
     call L_01_75b1
-    ld hl, D_01_415f
+    ld hl, EntrancePositions
     ld a, [hl+]
     ld de, $c500
     call CopyBytesA

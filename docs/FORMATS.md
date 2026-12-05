@@ -27,10 +27,15 @@ marked **open**.
   decoded from there.
 - **Britannia** (the overworld) is areas `$00`–`$08`: nine 32×32 sections (flags `$b3`), three to a row in id order,
   each starting **23 cells** after the previous one, so neighbouring sections share 9 columns or rows. The shared
-  cells are identical (all 3,456 of them), and together the sections make one **78×78** map. The game loads one
-  section at a time into `wMap` and switches as the player walks (seen in the emulator: walking east from section
-  `$00`, `wCurArea` becomes `$01` and `wMap` holds section `$01` exactly). Positions on the overworld (`$c1e0`/`$c2e0`)
-  are global, not per section.
+  cells are identical (all 3,456 of them), and the map **wraps**: column 69 is column 0 again, row 69 row 0 (no
+  conflicting cell among the 4,761). So Britannia is one **69×69 torus**, section *s* starting at cell (23·(*s* mod 3),
+  23·(*s* div 3)). The game loads one section at a time into `wMap` and switches as the player walks (seen in the
+  emulator: walking east from section `$00`, `wCurArea` becomes `$01` and `wMap` holds section `$01` exactly).
+- Positions on the overworld (`$c1e0`/`$c2e0`) are **global half-cells**, 0–137, and odd when the player stands on a
+  cell: cell = ((*h* + 9) div 2) mod 69 in the layout above. Checked in the emulator: leaving Lord British's castle the
+  player is at (43, 63), standing on the castle gate, cell (26, 36) (section `$03`, local (26, 13)).
+- Walkability on the overworld is a bitmap of half-cells at 3:`$4015`: bit *i* = 144·*y* + *x* (138 of each 144 used),
+  most significant bit first (mask table 1:`$4145`); set = blocked (`L_00_1861`).
 
 ## 2. The record
 
@@ -94,24 +99,21 @@ for every byte of the record.
 | 1 | 1,489 | set up by `L_01_7442` with the 4-bit field and byte 2 (**open**) |
 | 2 | 567 | **open** |
 
-The overworld sections have no entries of their own: their 24 entrances come from 3:`$69c9` (a count byte `$18`, then
-24 entries of kind 3 whose x is just the index 0–23 and byte 2 the destination: Lord British's castle is `$5d`).
-Where each entrance sits on the map is **open** (3:`$6a15` is a likely table).
+The overworld sections have no entries of their own: theirs are the 24 **entrances** of 3:`$69c9` (§6).
 
 Fields:
 
 | Byte | Bits | What |
 |---|---|---|
 | 0 | 0–4 | x (cell) |
-| 0 | 5–7 | arrival entry, bits 0–2 |
+| 0 | 5–7 | *arrival*, bits 1–3 |
 | 1 | 0–4 | y (cell) |
-| 1 | 5 | arrival entry, bit 3 |
-| 1 | 6–7 | **open** |
-| 2 | | destination area |
+| 1 | 5 | *arrival*, bit 0 |
+| 1 | 6–7 | kind |
+| 2 | | destination area (warps) |
 
-For a warp, `TakeWarp` loads area byte 2 and places the player using the 4-bit *arrival* field (`$f` is special:
-`L_00_19e8`). How *arrival* picks the cell is **open**: it is not simply an index into the destination's entries or
-its warps (that reading leads back to the source for only some warps).
+*arrival* = (byte 0 >> 5) << 1 | (byte 1 >> 5) & 1 (`TakeWarp`: `and $e0, swap` and `and $20, swap, rrca`). What
+it means is in §6.
 
 ## 4. Metatiles
 
@@ -136,3 +138,30 @@ not already in VRAM are copied (seen in the ROM reads).
 | `$d900` | the previous area's map (swapped back when the game returns to it, `L_03_5ce3`) |
 | `$ff8c`, `$ff8d` | buttons held, buttons newly pressed |
 | `$ff8e` | `hCurBank`: the mapped ROM bank (`rst $08`) |
+
+## 6. Warps and the overworld entrances
+
+`TakeWarp` (0:`$24ce`) loads the destination area, then places the player:
+
+- ***arrival* = 15**: the player keeps their position, the warp's own cell (`WrapToEdge`, 0:`$19e8`: a coordinate of
+  0 would become the far edge and the far edge 0, but no such warp is on an edge). **11 warps**, all between
+  floors drawn on the same grid: `$0d`↔`$0e` (4 each way) and `$1b`↔`$1c` land on the stairs back; `$5d` (10, 17) →
+  `$5c` has nothing at that cell (one-way).
+- **Into an ordinary area**: on the destination's entry number *arrival* (`$c300` + 3·*arrival*), at its (x, y)
+  cell (`L_00_22e5`: half-cell = 2·cell). **290 warps**; every *arrival* is inside its destination's list. 240 of them
+  land on a warp that leads straight back; most of the others land on kind-2 entries.
+- **Into Britannia** (flag bit 4): the game looks for the entrance whose destination is the area being left
+  (`L_00_1a23`, after renaming `$2d`→`$29`, `$42`→`$2f`, `$56`→`$43`, `$66`→`$57`, `$a6`→`$88`, `$b3`→`$aa` at
+  0:`$2507`: the upper floors of a place leave by its ground-floor entrance) and puts the player at that entrance's
+  position. **31 warps**. The one with no entrance (area `$27` at (9, 12)) keeps entrance *arrival*, here entrance 0.
+  Which section the warp names does not matter; the section follows from the position.
+
+**Entrances**: 3:`$69c9` is a count byte (`$18`), then 24 entries of kind 3 whose x is the entrance number 0–23 and
+byte 2 the destination; then the lists of §3, mostly empty. Their positions are at **1:`$415f`**: a byte count (48),
+then (x, y) in global half-cells for each entrance (copied to `$c500`; the player's position is compared with them
+at 0:`$23e7`). Converted to cells (§1), every one sits on an entrance tile (a door, cave mouth or shrine), and
+entrance 1 (area `$5d`, Lord British's castle) is on the castle gate.
+
+`python3 -I tools/rov2_maps.py --links` lists every entrance and every warp with the cell it lands on;
+`--verify-links` takes every warp in the emulator (standing on it, from its own area) and compares where the player is
+when the main loop resumes: **all 333 land where this section says**, overworld positions to the half-cell.

@@ -28,7 +28,7 @@ bank,addr,name,comment
 0,0a9f,CopyChainBytes,copy BC bytes from HL (across chain banks) to DE
 0,0acc,FindAreaRecord,"find area D's record (FORMATS 1); copy it to RAM ending at $d5c0, start in $cf0e/$cf0f"
 0,1036,IdleLoop,halt until VBlankHandler sets hFFA7 (the main loop waits here once a frame)
-0,24ce,TakeWarp,"warp through the entry at HL-1: load its area (byte 2), put the player on its arrival entry"
+0,24ce,TakeWarp,"warp through the entry at HL-1: load area byte 2, place the player by its arrival field (FORMATS 6)"
 0,2564,EnterArea,load area A (far call to LoadArea) and map bank 1 again
 3,4000,Bank3EntryTable,7 jumps; entry 0 is LoadArea
 3,5cab,ReadBitsB,read B bits MSB first into A from the stream at HL (byte in E; bits left in D)
@@ -36,3 +36,12 @@ bank,addr,name,comment
 3,5ee0,LoadArea,"enter area A: find the record, decode the map into wMap and the lists after it (FORMATS 2-3)"
 8,4000,AreaRecordsB,"records of areas $59-$b7, 2-byte big-endian length each (FORMATS 1); continue in bank 7"
 14,4000,AreaRecordsA,"records of areas $00-$58 (FORMATS 1); continue in bank 10"
+0,1861,IsBlocked,"is the half-cell (E, D) blocked? overworld: the bitmap OverworldWalk; elsewhere the wMap cell"
+0,19e8,WrapToEdge,"arrival 15: wrap the player's position to the opposite edge of the area"
+0,1a23,FindEntranceTo,"find the overworld entrance (kind-3 entry) whose destination is A; DE = it, unchanged if none"
+0,22e5,PlaceOnArrival,"put object L on the entry at DE: its cell doubled, or on the overworld the entrance position at $c500"
+0,2338,NudgeToFree,"move object L to the nearest free half-cell, trying the offsets of NudgeOffsets"
+1,414d,NudgeOffsets,"(dy, dx) pairs tried by NudgeToFree"
+1,415f,EntrancePositions,"a byte count, then (x, y) global half-cells of the 24 overworld entrances (FORMATS 6)"
+3,4015,OverworldWalk,"overworld walkability: one bit per half-cell, 144 a row, set = blocked (FORMATS 1)"
+3,69c9,OverworldEntries,"the overworld's entry list: 24 entrances (FORMATS 6)"

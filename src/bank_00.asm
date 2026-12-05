@@ -126,7 +126,7 @@ L_00_0162::
 L_00_0165::
     jp L_00_39c2
 L_00_0168::
-    jp L_00_1861
+    jp IsBlocked
 L_00_016b::
     jp L_00_35dd
 L_00_016e::
@@ -4211,7 +4211,7 @@ L_00_183b::
     add a, $09
     ld d, a
     ret
-L_00_1861::
+IsBlocked::  ; is the half-cell (E, D) blocked? overworld: the bitmap OverworldWalk; elsewhere the wMap cell
     push de
     ldh a, [hAreaFlags]
     and a, $10
@@ -4473,7 +4473,7 @@ L_00_1861::
 .L_00_19e5:
     or a, $ff
     ret
-L_00_19e8::
+WrapToEdge::  ; arrival 15: wrap the player's position to the opposite edge of the area
     ld h, $c1
     ldh a, [$ffae]
     sub a, $02
@@ -4521,7 +4521,7 @@ L_00_1a0e::
     res 1, [hl]
     pop hl
     ret
-L_00_1a23::
+FindEntranceTo::  ; find the overworld entrance (kind-3 entry) whose destination is A; DE = it, unchanged if none
     ld b, a
     ld hl, $c301
     ld a, [wEntryCount]
@@ -5001,10 +5001,10 @@ L_00_1c5b::
     bit 6, a
     jr z, .L_00_1d60
     ld [$c204], a
-    call L_00_1861
+    call IsBlocked
     jr nz, .L_00_1d0c
     inc e
-    call L_00_1861
+    call IsBlocked
 .L_00_1d0c:
     push af
     xor a, a
@@ -5027,18 +5027,18 @@ L_00_1c5b::
     bit 4, [hl]
     jr z, .L_00_1d3c
     dec d
-    call L_00_1861
+    call IsBlocked
     jr nz, .L_00_1d89
     inc e
-    call L_00_1861
+    call IsBlocked
     jr nz, .L_00_1d89
     dec e
     inc d
 .L_00_1d3c:
-    call L_00_1861
+    call IsBlocked
     jr nz, .L_00_1d89
     inc e
-    call L_00_1861
+    call IsBlocked
 .L_00_1d45:
     jr nz, .L_00_1d89
     ld a, [$cf4d]
@@ -5177,10 +5177,10 @@ L_00_1e1f::
     call EnterArea
     call L_00_0ba2
     pop af
-    call L_00_1a23
+    call FindEntranceTo
     ldh a, [$ffab]
     ld l, a
-    call L_00_22e5
+    call PlaceOnArrival
     call L_00_230c
     ldh a, [hAreaFlags]
     and a, $10
@@ -5982,7 +5982,7 @@ L_00_222c::
 .L_00_22e0:
     ld h, $c3
     jp L_00_2171
-L_00_22e5::
+PlaceOnArrival::  ; put object L on the entry at DE: its cell doubled, or on the overworld the entrance position at $c500
     ld h, $c1
     ldh a, [hAreaFlags]
     and a, $10
@@ -6028,7 +6028,7 @@ L_00_230c::
     or a, a
     jr z, L_00_2322
     push de
-    call L_00_2338
+    call NudgeToFree
     pop de
 L_00_2322::
     ld hl, $c5e2
@@ -6044,9 +6044,9 @@ L_00_2322::
     inc h
     ld d, [hl]
     ld l, $e2
-L_00_2338::
+NudgeToFree::  ; move object L to the nearest free half-cell, trying the offsets of NudgeOffsets
     push hl
-    ld hl, D_01_414d
+    ld hl, NudgeOffsets
 .L_00_233c:
     push de
     ld a, [hl+]
@@ -6080,10 +6080,10 @@ L_00_2338::
     or a, b
     jr z, .L_00_237a
     inc d
-    call L_00_1861
+    call IsBlocked
     jr nz, .L_00_2375
     inc e
-    call L_00_1861
+    call IsBlocked
     jr z, .L_00_237a
 .L_00_2375:
     pop hl
@@ -6312,7 +6312,7 @@ L_00_24a5::
     pop hl
 L_00_24cb::
     call L_00_2382
-TakeWarp::  ; warp through the entry at HL-1: load its area (byte 2), put the player on its arrival entry
+TakeWarp::  ; warp through the entry at HL-1: load area byte 2, place the player by its arrival field (FORMATS 6)
     dec l
     ld a, [hl+]
     and a, $e0
@@ -6335,7 +6335,7 @@ TakeWarp::  ; warp through the entry at HL-1: load its area (byte 2), put the pl
     push hl
     cp a, $0f
     jr nz, .L_00_24f7
-    call L_00_19e8
+    call WrapToEdge
     jr .L_00_2532
 .L_00_24f7:
     ld b, a
@@ -6372,10 +6372,10 @@ TakeWarp::  ; warp through the entry at HL-1: load its area (byte 2), put the pl
     jr nz, .L_00_252b
     ld a, $aa
 .L_00_252b:
-    call L_00_1a23
+    call FindEntranceTo
     pop hl
 .L_00_252f:
-    call L_00_22e5
+    call PlaceOnArrival
 .L_00_2532:
     call L_00_230c
     call L_00_0ba2
@@ -6939,10 +6939,10 @@ L_00_2889::
     set 0, e
     set 0, d
 .L_00_28a2:
-    call L_00_1861
+    call IsBlocked
     jr nz, .L_00_28ec
     inc e
-    call L_00_1861
+    call IsBlocked
     jr nz, .L_00_28ec
     dec e
     res 0, e
@@ -7979,7 +7979,7 @@ L_00_2eae::
     ld h, $c5
     ld [hl], $38
     push de
-    call L_00_1861
+    call IsBlocked
     push af
     xor a, a
     ld hl, $c1ff
@@ -8001,7 +8001,7 @@ L_00_2eae::
     xor a, a
     jr .L_00_2f2a
 .L_00_2f0f:
-    call L_00_1861
+    call IsBlocked
 .L_00_2f12:
     jr z, .L_00_2f2a
     ld a, [$cf4d]
@@ -10677,13 +10677,13 @@ L_00_3d4f::
     call L_00_0ba2
     ld l, $e0
     ld de, wEntries
-    call L_00_22e5
+    call PlaceOnArrival
     ldh a, [$ff93]
     or a, a
     jr z, .L_00_3e2e
     ld l, $e1
     ld de, wEntries
-    call L_00_22e5
+    call PlaceOnArrival
 .L_00_3e2e:
     call L_00_0a33
     jp L_00_1462

@@ -5,7 +5,9 @@
     python3 -I tools/rov2_maps.py --json FILE     # every area: header, palette, grid, the lists after the map
     python3 -I tools/rov2_maps.py --grid 5e       # one area's grid as hex
     python3 -I tools/rov2_maps.py --verify [IDS]  # load each area in tools/emu.py and compare wMap ($d000)
-    python3 -I tools/rov2_maps.py --png DIR       # every area as DIR/area_NN.png, and DIR/metatiles.png
+    python3 -I tools/rov2_maps.py --png DIR       # every area as DIR/area_NN.png, DIR/britannia.png, DIR/metatiles.png
+    python3 -I tools/rov2_maps.py --links         # every warp with the cell it lands on (FORMATS.md §6)
+    python3 -I tools/rov2_maps.py --verify-links  # take every warp in tools/emu.py and compare where the player lands
 
 The decoder follows the game's code: L_00_0acc (0:$0acc) finds the record, L_03_5ee0 (3:$5ee0, bank 3 entry 0)
 decodes the map and the lists. It reads only the ROM.
@@ -112,8 +114,9 @@ def decode(data):
 
 
 def warp(e):
-    """A warp entry: x = byte 0 bits 0-4, y = byte 1 bits 0-4, arrival warp = byte 0 bits 5-7 | byte 1 bit 5 << 3."""
-    return dict(x=e[0] & 0x1F, y=e[1] & 0x1F, arrive=(e[0] >> 5) | (e[1] & 0x20) >> 2, b1hi=e[1] >> 6, area=e[2])
+    """A warp entry: x = byte 0 bits 0-4, y = byte 1 bits 0-4, arrival = byte 0 bits 5-7 << 1 | byte 1 bit 5
+    (TakeWarp: the destination entry it lands on, or 15 for an edge exit)."""
+    return dict(x=e[0] & 0x1F, y=e[1] & 0x1F, arrive=(e[0] >> 5) << 1 | (e[1] >> 5) & 1, b1hi=e[1] >> 6, area=e[2])
 
 
 METATILES = (15, 0x4000)   # cell value v -> 4 tiles at 15:$4000 + 64 v: top-left, bottom-left, top-right, bottom-right
@@ -158,6 +161,133 @@ def load_rom(path):
     if hashlib.sha1(rom).hexdigest() != SHA1:
         sys.exit(f"{path} is not Ultima - Runes of Virtue II (USA), SHA-1 {SHA1}")
     return rom
+
+
+# ---------- Britannia and the warps (FORMATS.md §1, §6) ----------
+WORLD = 69                 # Britannia is a 69 x 69 torus of cells: sections $00-$08, 3 a row, 23 cells apart
+ENTRANCES = (3, 0x69C9)    # the overworld's entry list: a count, then (index, $c0, destination area) each
+POSITIONS = (1, 0x415F)    # a byte count, then (x, y) in global half-cells for each entrance (copied to $c500)
+EXIT_ALIAS = {0x2D: 0x29, 0x42: 0x2F, 0x56: 0x43, 0x66: 0x57, 0xA6: 0x88, 0xB3: 0xAA}   # TakeWarp, 0:$2507
+
+
+def rom_off(bank, addr):
+    return addr if addr < BANK else bank * BANK + addr - BANK
+
+
+def world(areas):
+    """Britannia as WORLD rows of WORLD cells, from the nine sections."""
+    g = [[0] * WORLD for _ in range(WORLD)]
+    for s in range(9):
+        ox, oy = 23 * (s % 3), 23 * (s // 3)
+        for i, v in enumerate(areas[s]["grid"]):
+            g[(oy + i // 32) % WORLD][(ox + i % 32) % WORLD] = v
+    return g
+
+
+def half_to_cell(h):
+    """A global overworld coordinate (half-cells, odd on a cell) to the cell of world(): checked in the emulator, the
+    player leaving Lord British's castle stands at (43, 63) on the gate, cell (26, 36)."""
+    return (h + 9) // 2 % WORLD
+
+
+def entrances(rom):
+    """The 24 overworld entrances: (index, destination area, x, y) with x, y cells of world()."""
+    o, p = rom_off(*ENTRANCES), rom_off(*POSITIONS)
+    n = rom[o] & 0x7F
+    assert rom[p] == 2 * n
+    return [(k, rom[o + 3 + 3 * k], half_to_cell(rom[p + 1 + 2 * k]), half_to_cell(rom[p + 2 + 2 * k]))
+            for k in range(n)]
+
+
+def links(rom, areas):
+    """Every warp: (from area, x, y, to area, arrival, landing x, landing y, how). A landing in Britannia is a cell of
+    world(); elsewhere a cell of the destination. how: 'entry' (the destination's entry *arrival*), 'same' (arrival
+    15: the player keeps the warp's cell, wrapped to the far side only from an edge), 'entrance' (the overworld entrance whose
+    destination is the area left), 'fallback' (no such entrance: the overworld entry *arrival*)."""
+    ent = entrances(rom)
+    out = []
+    for a in areas:
+        for e in a.get("entries", []):
+            if e[1] >> 6 != 3:
+                continue
+            w = warp(e)
+            to, arr = w["area"], w["arrive"]
+            if arr == 15:      # WrapToEdge: 0 becomes the far edge, the far edge 0
+                d = areas[to]
+                lx = d["width"] - 1 if w["x"] == 0 else 0 if w["x"] == a["width"] - 1 else w["x"]
+                ly = d["height"] - 1 if w["y"] == 0 else 0 if w["y"] == a["height"] - 1 else w["y"]
+                out.append((a["id"], w["x"], w["y"], to, arr, lx, ly, "same"))
+            elif areas[to]["flags"] & 0x10:
+                src = EXIT_ALIAS.get(a["id"], a["id"])
+                hit = [k for k in ent if k[1] == src]
+                k, how = (hit[0], "entrance") if hit else (ent[arr], "fallback")
+                out.append((a["id"], w["x"], w["y"], to, arr, k[2], k[3], how))
+            else:
+                t = areas[to]["entries"][arr]
+                out.append((a["id"], w["x"], w["y"], to, arr, t[0] & 0x1F, t[1] & 0x1F, "entry"))
+    return out
+
+
+def verify_links(rom, only=None):
+    """Take every warp in the emulator (coverage.teleport from the source area, through the game's TakeWarp) and
+    compare the player's position with links(). Overworld landings are compared in half-cells."""
+    import copy
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from emu import GB
+    import coverage
+    areas = all_areas(rom)
+    gb = GB(rom)
+    coverage.play(gb, coverage.INTRO)
+    start, bad, n = copy.deepcopy(gb), 0, 0
+    pos = rom_off(*POSITIONS)
+    for src, x, y, to, arr, lx, ly, how in links(rom, areas):
+        if only and src not in only:
+            continue
+        g = copy.deepcopy(start)
+        coverage.teleport(g, src)
+        for _ in range(60):
+            g.joy = 0
+            g.run_frame()
+        g.wr(0xC1E0, 2 * x)         # stand on the warp, as the player does when the game takes it
+        g.wr(0xC2E0, 2 * y)
+        if not coverage.teleport(g, to, arr):
+            bad += 1
+            n += 1
+            print(f"{src:02x} ({x:2d},{y:2d}) -> {to:02x}: the game never reached its idle loop  MISMATCH", flush=True)
+            continue
+        # read the position when TakeWarp has finished and the main loop is back at its top, before the player's
+        # own movement changes it
+        got, step = None, g.step
+
+        def watch():
+            nonlocal got
+            if got is None and g.pc == coverage.IDLE_TOP:
+                got = (g.rd(0xC1E0), g.rd(0xC2E0))
+            return step()
+        g.step = watch
+        for f in range(3000):  # A now and then gets through the cutscenes some warps play ($6a -> $6d)
+            if got:
+                break
+            g.joy = coverage.BTN["a"] if f % 40 < 4 else 0
+            g.run_frame()
+        if got is None:
+            bad += 1
+            n += 1
+            print(f"{src:02x} ({x:2d},{y:2d}) -> {to:02x}: the warp never finished  MISMATCH", flush=True)
+            continue
+        if how in ("entrance", "fallback"):
+            k = next(k for k in entrances(rom) if (k[2], k[3]) == (lx, ly))[0]
+            want = (rom[pos + 1 + 2 * k], rom[pos + 2 + 2 * k])
+        else:
+            want = (2 * lx, 2 * ly)
+        n += 1
+        # the game nudges the player off a blocked cell (L_00_2338: steps of 2 half-cells), so allow that
+        ok = abs(got[0] - want[0]) <= 2 and abs(got[1] - want[1]) <= 2
+        bad += not ok
+        print(f"{src:02x} ({x:2d},{y:2d}) -> {to:02x} arrival {arr:2d}: want {want}, player at {got}"
+              + ("" if got == want else "  (nudged)" if ok else "  MISMATCH"), flush=True)
+    print(f"{n - bad} of {n} warps land where links() says")
+    return bad == 0
 
 
 def all_areas(rom):
@@ -219,8 +349,13 @@ def main():
     ap.add_argument("--grid")
     ap.add_argument("--verify", nargs="?", const="all")
     ap.add_argument("--png")
+    ap.add_argument("--links", action="store_true")
+    ap.add_argument("--verify-links", nargs="?", const="all")
     a = ap.parse_args()
     rom = load_rom(a.rom)
+    if a.verify_links:
+        only = None if a.verify_links == "all" else {int(x, 16) for x in a.verify_links.split(",")}
+        sys.exit(0 if verify_links(rom, only) else 1)
     if a.verify:
         ids = range(NAREAS) if a.verify == "all" else [int(x, 16) for x in a.verify.split(",")]
         sys.exit(0 if verify(rom, list(ids)) else 1)
@@ -235,12 +370,25 @@ def main():
         write_png(os.path.join(a.png, "metatiles.png"), 256, 256, sheet)
         for d in areas:
             write_png(os.path.join(a.png, f"area_{d['id']:02x}.png"), 16 * d["width"], 16 * d["height"], render(rom, d, tiles))
-        print(f"wrote {len(areas)} areas and metatiles.png to {a.png}")
+        g = world(areas)
+        write_png(os.path.join(a.png, "britannia.png"), 16 * WORLD, 16 * WORLD,
+                  render(rom, dict(width=WORLD, height=WORLD, grid=[v for r in g for v in r]), tiles))
+        print(f"wrote {len(areas)} areas, britannia.png and metatiles.png to {a.png}")
         return
     if a.grid:
         d = areas[int(a.grid, 16)]
         for y in range(d["height"]):
             print(" ".join(f"{v:02x}" for v in d["grid"][y * d["width"]:(y + 1) * d["width"]]))
+        return
+    if a.links:
+        for k, dest, x, y in entrances(rom):
+            print(f"entrance {k:2d} at Britannia ({x:2d},{y:2d}) -> area {dest:02x}")
+        ls = links(rom, areas)
+        for src, x, y, to, arr, lx, ly, how in ls:
+            print(f"{src:02x} ({x:2d},{y:2d}) -> {to:02x} arrival {arr:2d}: "
+                  + f"lands at ({lx:2d},{ly:2d})" + ("" if how == "entry" else f" ({how})"))
+        import collections
+        print(dict(collections.Counter(l[7] for l in ls)))
         return
     if a.json:
         os.makedirs(os.path.dirname(os.path.abspath(a.json)), exist_ok=True)
