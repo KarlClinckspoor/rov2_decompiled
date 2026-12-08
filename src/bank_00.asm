@@ -2140,6 +2140,7 @@ L_00_0be2::
     ld a, $02
     rst $08
     ret
+L_00_0bfd::
     push af
     ldh a, [rSB]
     ld [$c216], a

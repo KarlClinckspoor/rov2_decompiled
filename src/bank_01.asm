@@ -1533,6 +1533,7 @@ L_01_4f8c::
     ld [hl], c
     ldh [$ff92], a
     ret
+L_01_4fbe::
     call L_01_5f63
     ret z
     ldh a, [$ffa9]
@@ -1574,6 +1575,7 @@ L_01_4f8c::
     xor a, $04
     ld [hl], a
     ret
+L_01_5002::
     call L_01_4ac5
     jr nz, .L_01_5012
     ld a, $09
@@ -1582,6 +1584,7 @@ L_01_4f8c::
     jp nz, L_01_4e57
 .L_01_5012:
     jp L_01_4f82
+L_01_5015::
     and a, $78
     jr nz, .L_01_5027
     call L_01_4ead
@@ -1645,6 +1648,7 @@ L_01_4f8c::
     ld h, $cf
     ld [hl], a
     ret
+L_01_507f::
     call L_01_4c99
     ret nz
     ld h, $cf
@@ -1744,6 +1748,7 @@ L_01_4f8c::
     call L_01_4e57
 .L_01_5125:
     jp L_01_4f82
+L_01_5128::
     call L_01_4c99
     ret nz
     ld h, $cc
@@ -1798,6 +1803,7 @@ L_01_4f8c::
     jr z, .L_01_514b
     ld a, b
     jp L_01_4e57
+L_01_5183::
     and a, $18
     jr nz, .L_01_51ac
     ld h, $cf
@@ -1860,10 +1866,12 @@ L_01_4f8c::
     ret nz
 .L_01_51e9:
     jp L_01_4d12
+L_01_51ec::
     ld b, $04
-    jr .L_01_51f2
+    jr L_01_51f2
+L_01_51f0::
     ld b, $02
-.L_01_51f2:
+L_01_51f2::
     call L_01_4c99
     ret nz
     push bc
@@ -1900,6 +1908,7 @@ L_01_4f8c::
     dec c
     jr nz, .L_01_5216
     ret
+L_01_522e::
     call L_01_4c99
     ret nz
     call L_01_4ac5
@@ -1945,6 +1954,7 @@ L_01_4f8c::
     ret nz
 .L_01_527a:
     jp L_01_4d12
+L_01_527d::
     and a, $30
     jr nz, .L_01_528f
     call L_01_4ead
@@ -2031,6 +2041,7 @@ L_01_4f8c::
 .L_01_5309:
     ld a, b
     jp L_00_0424
+L_01_530d::
     call L_01_4c99
     ret nz
     call L_01_4ac5
@@ -2076,6 +2087,7 @@ L_01_4f8c::
     ld a, c
     call L_01_4c92
     jp L_01_4aa3
+L_01_535d::
     call L_01_4c99
     ret nz
     call L_01_4ac5
@@ -2100,6 +2112,7 @@ L_01_4f8c::
     ret nz
 .L_01_5389:
     jp L_01_4d12
+L_01_538c::
     call L_01_4c99
     ret nz
     ld a, $14
@@ -2184,6 +2197,7 @@ L_01_4f8c::
     ld d, [hl]
     sfx_near $03
     ret
+L_01_5404::
     and a, $38
     jr nz, .L_01_5416
     call L_01_4ead
@@ -2234,6 +2248,7 @@ L_01_4f8c::
     ld h, $cf
     ld [hl], a
     ret
+L_01_5459::
     call L_01_4c99
     ret nz
     ld a, $09
@@ -2275,6 +2290,7 @@ L_01_4f8c::
     ldh [$ffa3], a
     ld b, $80
     jp L_00_0165
+L_01_549c::
     call L_01_4c99
     ret nz
     ld h, $cf
@@ -2393,6 +2409,7 @@ L_01_5531::
     ret
 .L_01_5566:
     jp L_01_4d12
+L_01_5569::
     cp a, $4d
     jr nz, .L_01_5574
     ld h, $c1
@@ -2415,6 +2432,7 @@ L_01_5580::
     call L_01_4c92
     pop bc
     ret
+L_01_558a::
     call L_01_4c99
     ret nz
     call L_01_4ef9
@@ -2476,6 +2494,7 @@ L_01_5580::
     inc a
     ld [hl], a
     jp L_01_4f87
+L_01_55e6::
     call L_01_4c99
     ret nz
     call L_01_4ef9
@@ -2537,6 +2556,7 @@ L_01_5580::
     inc a
     ld [hl], a
     jp L_01_4f87
+L_01_5642::
     call L_01_4c99
     ret nz
     call L_01_4ac5
@@ -2574,6 +2594,7 @@ L_01_5580::
     ret nz
 .L_01_5680:
     jp L_01_4d12
+L_01_5683::
     call L_01_4c99
     ret nz
     ldh a, [$ffa9]
@@ -2636,6 +2657,7 @@ L_01_5580::
     ret nz
 .L_01_56e5:
     jp L_01_4d12
+L_01_56e8::
     call L_01_4c99
     ret nz
     ld h, $cc
@@ -2701,6 +2723,7 @@ L_01_5580::
     ret nz
 .L_01_5754:
     jp L_01_4d12
+L_01_5757::
     call L_01_4c99
     ret nz
     ld a, $20
@@ -2716,6 +2739,7 @@ L_01_5580::
     and a, $7e
     ret nz
     jp L_01_4f87
+L_01_5775::
     call L_01_4c99
     ret nz
     ld h, $cf
@@ -2862,6 +2886,7 @@ L_01_5580::
     ret
 .L_01_5854:
     jp L_01_4d12
+L_01_5857::
     ld h, $cf
     ld a, [hl]
     sub a, $02
@@ -2936,7 +2961,7 @@ L_01_5580::
     ret nz
 .L_01_58c8:
     jp L_01_4f87
-.L_01_58cb:
+L_01_58cb::
     ld l, b
     push hl
     call L_01_4d9d
@@ -2986,6 +3011,7 @@ L_01_5580::
     ld e, a
     ld bc, $0405
     jp L_01_7442
+L_01_5915::
     ld h, $cf
     ld a, [hl]
     or a, a
@@ -3058,7 +3084,7 @@ L_01_5580::
     ld [$c26c], a
     call L_01_4bc7
     ret z
-    jp .L_01_58cb
+    jp L_01_58cb
 .L_01_5995:
     cp a, $74
     ret c
@@ -3076,6 +3102,7 @@ L_01_5580::
     jr .L_01_5967
 .L_01_59ae:
     jp L_01_5531
+L_01_59b1::
     and a, $e0
     ret nz
     ld h, $c5
@@ -3124,6 +3151,7 @@ L_01_59e4::
     cp a, l
     ret z
     jr .L_01_59e7
+L_01_59fb::
     call L_01_4c99
     ret nz
     call L_01_4917
@@ -3198,6 +3226,7 @@ L_01_5a67::
     pop hl
     pop bc
     ret
+L_01_5a70::
     call L_01_4c99
     ret nz
     call L_01_4ac5
@@ -3354,6 +3383,7 @@ L_01_5b56::
     pop bc
     pop hl
     ret
+L_01_5b68::
     call L_01_4c99
     ret nz
     ld h, $cb
@@ -3634,6 +3664,7 @@ L_01_5d0c::
     dec c
     jr nz, .L_01_5d11
     ret
+L_01_5d19::
     call L_01_4c99
     ret nz
     ldh a, [$ffa9]
@@ -3879,6 +3910,7 @@ L_01_5e68::
     pop bc
     pop hl
     ret
+L_01_5e7f::
     call L_01_4c99
     ret nz
     ld h, $cc
@@ -3909,6 +3941,7 @@ L_01_5e68::
     ld [hl], $10
     ld a, $70
     jp L_01_4c92
+L_01_5eb0::
     ld a, $0a
     ld [$c26c], a
     call L_01_4bc7
@@ -3943,6 +3976,7 @@ L_01_5e68::
     jp L_01_4caf
 .L_01_5ef1:
     jp L_01_4d12
+L_01_5ef4::
     call L_01_4c99
     jr nz, .L_01_5f3a
     ld h, $c1
@@ -4262,6 +4296,7 @@ L_01_6093::
 .L_01_60b3:
     ld l, c
     jp L_00_0566
+L_01_60b7::
     call L_01_4c99
     ret nz
     ld h, $cf
@@ -4355,6 +4390,7 @@ L_01_613c::
     ld h, $cf
     ld a, [hl]
     ret
+L_01_6147::
     ld h, $c3
     ld a, [hl]
     ld h, $cf
@@ -4392,6 +4428,7 @@ L_01_613c::
     call z, L_00_0616
 .L_01_6179:
     jp L_00_0566
+L_01_617c::
     call L_01_4c99
     ret nz
     ld h, $cf
@@ -4436,6 +4473,7 @@ L_01_613c::
     call L_01_4ca1
     ret nz
     jp L_01_4d12
+L_01_61cd::
     ld a, l
     cp a, $e2
     jp nz, L_01_5f70
@@ -4511,6 +4549,7 @@ L_01_613c::
     ld a, c
     call L_01_4c92
     jp L_01_4aa3
+L_01_6250::
     ld a, l
     cp a, $e2
     jp nz, L_01_5f70
@@ -4541,6 +4580,7 @@ L_01_613c::
     ret nz
 .L_01_6286:
     jp L_01_4f82
+L_01_6289::
     ld h, $cf
     ld a, [hl]
     inc a
@@ -4648,6 +4688,7 @@ L_01_62f3::
     ret nz
 .L_01_6342:
     jp L_01_4d12
+L_01_6345::
     call L_01_4c99
     ret nz
     ldh a, [$ffa9]
@@ -4723,6 +4764,7 @@ L_01_62f3::
     ld a, c
 .L_01_63c2:
     jp L_01_4c92
+L_01_63c5::
     ld h, $c6
     ld a, [hl]
     or a, a
@@ -4762,6 +4804,57 @@ L_01_62f3::
     ldh [$ff92], a
     ret
     INCBIN "assets/bank_01/63fc.bin"
+    dw L_01_4fbe
+    dw L_01_5002
+    dw L_01_5015
+    dw L_01_507f
+    dw L_01_5128
+    dw L_01_5183
+    dw L_01_51f0
+    dw L_01_51ec
+    dw L_01_522e
+    dw L_01_527d
+    dw L_01_530d
+    dw L_01_535d
+    dw L_01_538c
+    dw L_01_5404
+    dw L_01_5459
+    dw L_01_549c
+    dw L_01_5531
+    dw L_01_5569
+    dw L_01_558a
+    dw L_01_55e6
+    dw L_01_5642
+    dw L_01_5683
+    dw L_01_56e8
+    dw L_01_5757
+    dw L_01_5775
+    dw L_01_5857
+    dw L_01_5915
+    dw L_01_59b1
+    dw L_01_59fb
+    dw L_01_5a70
+    dw L_01_5b68
+    dw L_01_5d19
+    dw L_01_4f82
+    dw L_01_5e7f
+    dw L_01_5eb0
+    dw L_01_5ef4
+    dw L_01_5f70
+    dw L_01_6093
+    dw L_01_60b7
+    dw L_01_6147
+    dw L_01_617c
+    dw L_01_61cd
+    dw L_01_6250
+    dw L_01_61cd
+    dw L_01_61cd
+    dw L_01_6289
+    dw L_01_62a0
+    dw L_01_62f3
+    dw L_01_6345
+    dw L_01_61cd
+    dw L_01_63c5
 L_01_6464::
     xor a, a
     ld [$c202], a

@@ -309,11 +309,24 @@ class Rom:
         for (b, a) in self.dwords:
             if (b, a + 2) not in self.code_bytes:
                 cands.add((b, a + 2))
+        # coverage can trace an orphan before this scan runs (dispatch-table entries, jp hl): its start then sits in
+        # code_bytes already, so find executed starts whose predecessor is a terminator (rov1 Phase A fix)
+        for (b, a) in self.cov:
+            if (b, a) in self.targets or (b, a) not in self.insns:
+                continue
+            for n in (1, 2, 3, 4):
+                p = self.insns.get((b, a - n))
+                if p and p[0] == n and p[1] in TERM:
+                    cands.add((b, a))
+                    break
         found = 0
         for b, a in sorted(cands):
             if b not in CODE_BANKS or not ((a < BANK) if b == 0 else (BANK <= a < 2 * BANK)) or self.known_data(b, a):
                 continue
-            if self.plausible(b, a) and self.try_run(b, a):
+            if (b, a) in self.insns:                      # already traced: an executed post-terminator start
+                self.targets[(b, a)] = "code"
+                found += 1
+            elif self.plausible(b, a) and self.try_run(b, a):
                 found += 1
         return found
 
@@ -426,6 +439,8 @@ class Rom:
             changed = False
             by_bank = {}
             for (b, a) in glob:
+                if self.names.get((b, a), "").startswith("."):
+                    continue                    # a named local label does not split its routine's scope
                 by_bank.setdefault(b, []).append(a)
             for v in by_bank.values():
                 v.sort()
@@ -450,22 +465,43 @@ class Rom:
     def ref(self, tb, t):
         if tb is None or t >= 0x8000 or ((tb, t) not in self.targets and (tb, t) not in self.names):
             return f"${t:04x}"
-        return self.name(tb, t)
+        nm = self.name(tb, t)
+        if nm.startswith("."):
+            # RGBDS local labels belong to the preceding global label: qualify cross-scope references
+            ow = self._local_owner.get((tb, t))
+            if ow is not None and ow != self._cur_scope:
+                return f"{ow}.{nm[1:]}"
+        return nm
 
     # ---------- output ----------
     def emit(self, bank):
         base, start = bank * BANK, (0 if bank == 0 else BANK)
         end = start + BANK
+        self._local_owner, self._cur_scope = {}, ""
+        scope = ""
+        for pc in range(start, end):
+            k = (bank, pc)
+            if (k in self.names or k in self.targets) and (
+                    k in self.insns or k in self.dwords or k not in self.code_bytes):
+                nm = self.name(bank, pc)
+                if nm.startswith("."):
+                    self._local_owner[(bank, pc)] = scope
+                else:
+                    scope = nm
         out = ['INCLUDE "src/hardware.inc"', 'INCLUDE "src/constants.inc"', 'INCLUDE "src/macros.inc"', ""]
         out.append('SECTION "bank00", ROM0[$0000]' if bank == 0 else f'SECTION "bank{bank:02x}", ROMX[$4000], BANK[{bank}]')
         out.append("")
+        visited = set()
         pc = start
         while pc < end:
             key = (bank, pc)
             if key in self.names or key in self.targets:
+                visited.add(key)
                 nm = self.name(bank, pc)
                 cm = f"  ; {self.comments[key]}" if key in self.comments else ""
                 out.append(f"{nm}:{cm}" if nm.startswith(".") else f"{nm}::{cm}")
+                if not nm.startswith("."):
+                    self._cur_scope = nm
             if key in self.dwords:
                 tb, t = self.dwords[key]
                 out.append("    dw " + self.ref(tb, t))
@@ -510,10 +546,15 @@ class Rom:
             self.assets[path] = self.data[base + pc - start:base + q - start]
             out.append(f'    INCBIN "{path}"')
             pc = q
+        for (b, a), nm in sorted(self.names.items()):
+            if b == bank and (b, a) not in visited:
+                print(f"WARNING: label {nm} at {b}:{a:04x} is not at an emitted address (mid-instruction?)",
+                      file=sys.stderr)
         return "\n".join(out) + "\n"
 
     def functions(self):
-        starts = sorted(k for k, v in self.targets.items() if v == "code" and k in self.insns and k not in self.local)
+        starts = sorted(k for k, v in self.targets.items() if v == "code" and k in self.insns and k not in self.local
+                        and not self.names.get(k, "").startswith("."))   # named local labels are not routines
         res = []
         for i, (b, a) in enumerate(starts):
             nxt = starts[i + 1][1] if i + 1 < len(starts) and starts[i + 1][0] == b else 1 << 20

@@ -1,0 +1,17 @@
+bank,addr,rov1_name,score,rov1_comment
+0,04fd,Random,0.96,advance the 32-bit LFSR at hLfsr0-hLfsr3 ($ff92-$ff95): right shift
+0,0a2e,BcdAddByte,1.00,[HL] += E + carry (BCD)
+0,0bfd,LinkBootSerialHandler,1.00,boot serial RX (vector $c550): SB->wLinkRxByte
+2,41db,LinkBootHandshake,0.89,send $FF internal-clock
+2,4452,CopySixBytes,0.92,copy 6 bytes HL->DE
+2,582d,AddDeathSprite,0.94,append a sprite row from the $5d37 table indexed by $c504 to the OAM at HL
+2,585c,SetSkullSprite,0.90,A = frame; copy 9 bytes of sprite data from $5d13 + A*9 to the OAM at HL
+2,6090,ReadSaveNibblePair,1.00,B = byte rebuilt from the two nibbles at [HL+] (low nibble first)
+2,609c,LoadSaveRam,0.95,enable MBC2 RAM
+2,60cc,StoreNibblePair,1.00,write A as two nibbles (low first) to [HL+]
+2,60d7,SaveGameToRam,0.94,enable MBC2 RAM
+2,64a5,SortHighScores,0.98,bubble-sort 8 entries of 6 bytes at HL descending by the first 3 bytes (the BCD score); restarts until no swap
+2,64e9,CopySixBytes,1.00,copy 6 bytes HL->DE
+2,6769,MultiplySigned8,1.00,HL = A * C signed 8x8->16 (negates operands
+2,67cd,GenerateRotatedTile,0.89,A = angle index into the wave table 3:$6449 ([A] and [A+$20] = rotation coefficients); rotate the 64-byte source at $d240 by signed multiply and write 64 bytes to DE
+5,440b,PlayMusicSaveRegs,0.88,A = song id; push hl/bc/de then call StartMusic (2:4151) and restore; target of bank-0 PlayMusic trampoline 0:042e
