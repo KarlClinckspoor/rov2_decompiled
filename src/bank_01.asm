@@ -6,95 +6,95 @@ SECTION "bank01", ROMX[$4000], BANK[1]
 
 D_01_4000::
     INCBIN "assets/bank_01/4000.bin"
-L_01_4100::
-    jp L_01_6464
-L_01_4103::
-    jp L_01_6549
-L_01_4106::
-    jp L_01_65ef
-L_01_4109::
-    jp L_01_6948
-L_01_410c::
-    jp L_01_6ba4
-L_01_410f::
-    jp L_01_7442
-L_01_4112::
-    jp L_01_726c
-L_01_4115::
-    jp L_01_751c
-L_01_4118::
-    jp L_01_75d8
-L_01_411b::
-    jp L_01_7657
-L_01_411e::
-    jp L_01_7703
-L_01_4121::
-    jp L_01_7720
-L_01_4124::
-    jp L_01_789c
-L_01_4127::
-    jp L_01_7945
-L_01_412a::
-    jp L_01_7c79
-L_01_412d::
-    jp L_01_7d5b
-L_01_4130::
-    jp L_01_7b44
-L_01_4133::
-    jp L_01_7d76
-L_01_4136::
-    jp L_01_6e5f
+ResolveCellForDrawEntry::  ; entry-table stub: jp ResolveCellForDraw
+    jp ResolveCellForDraw
+FindFloorCellNearEntry::  ; entry-table stub: jp FindFloorCellNear
+    jp FindFloorCellNear
+PickUpItemEntry::  ; entry-table stub: jp PickUpItem
+    jp PickUpItem
+UpdateAreaAnimationEntry::  ; entry-table stub: jp UpdateAreaAnimation
+    jp UpdateAreaAnimation
+SetUpAreaEntriesEntry::  ; entry-table stub: jp SetUpAreaEntries
+    jp SetUpAreaEntries
+SpawnActorsEntry::  ; entry-table stub: jp SpawnActors
+    jp SpawnActors
+RunEventRecordEntry::  ; entry-table stub: jp RunEventRecord
+    jp RunEventRecord
+SpawnActorAtEntry::  ; entry-table stub: jp SpawnActorAt
+    jp SpawnActorAt
+MakeItemEntry::  ; entry-table stub: jp MakeItem
+    jp MakeItem
+IsTerrainBlockedEntry::  ; entry-table stub: jp IsTerrainBlocked
+    jp IsTerrainBlocked
+IsMoverBlockedByObjectEntry::  ; entry-table stub: jp IsMoverBlockedByObject
+    jp IsMoverBlockedByObject
+IsCellBlockedByObjectEntry::  ; entry-table stub: jp IsCellBlockedByObject
+    jp IsCellBlockedByObject
+UpdateEventTimersEntry::  ; entry-table stub: jp UpdateEventTimers
+    jp UpdateEventTimers
+UpdateObjectSpritesEntry::  ; entry-table stub: jp UpdateObjectSprites
+    jp UpdateObjectSprites
+UpdateMissileSpritesEntry::  ; entry-table stub: jp UpdateMissileSprites
+    jp UpdateMissileSprites
+FindFreeOamPairEntry::  ; entry-table stub: jp FindFreeOamPair
+    jp FindFreeOamPair
+SetScrollFromObjectEntry::  ; entry-table stub: jp SetScrollFromObject
+    jp SetScrollFromObject
+RevivePlayerEntry::  ; entry-table stub: jp RevivePlayer
+    jp RevivePlayer
+ChangeMetatileSlotsEntry::  ; entry-table stub: jp ChangeMetatileSlots
+    jp ChangeMetatileSlots
     INCBIN "assets/bank_01/4139.bin"
-L_01_413c::
-    jp L_01_7e26
-L_01_413f::
-    jp L_01_6f64
-L_01_4142::
-    jp L_01_7535
+TryPushBlockEntry::  ; entry-table stub: jp TryPushBlock
+    jp TryPushBlock
+UpdateScreenShakeEntry::  ; entry-table stub: jp UpdateScreenShake
+    jp UpdateScreenShake
+SpawnActorAtSlotE2Entry::  ; entry-table stub: jp SpawnActorAtSlotE2
+    jp SpawnActorAtSlotE2
     INCBIN "assets/bank_01/4145.bin"
 NudgeOffsets::  ; (dy, dx) pairs tried by NudgeToFree
     INCBIN "assets/bank_01/414d_NudgeOffsets.bin"
 EntrancePositions::  ; a byte count, then (x, y) global half-cells of the 24 overworld entrances (FORMATS 6)
     INCBIN "assets/bank_01/415f_EntrancePositions.bin"
-D_01_419b::
-    INCBIN "assets/bank_01/419b.bin"
+ActorPlacementOffsets::  ; 9 nibble pairs (dy high or dx low
+    INCBIN "assets/bank_01/419b_ActorPlacementOffsets.bin"
 ActorTypes::  ; 12 bytes per actor type; byte 1 = sprite, 13:$4000 + 64 s (FORMATS 8)
     INCBIN "assets/bank_01/41f5_ActorTypes.bin"
-L_01_481b::
+UpdateActors::  ; every frame: visits every third object slot from $e2 (phase $c264 cycles 0-2) and runs RunActorBehavior on each one in use (bit 1 of $c5xx)
     ld h, $c5
-    ld a, [$c264]
+    ld a, [wActorPhase]
     inc a
     cp a, $03
     jr nz, .L_01_4826
     xor a, a
 .L_01_4826:
-    ld [$c264], a
+    ld [wActorPhase], a
     add a, $e2
     ld l, a
-L_01_482c::
+UpdateActorsLoop::  ; loop head of UpdateActors: L = slot; run it when $c5xx bit 1 is set
     ld a, [hl]
     and a, $02
-    jr nz, L_01_483d
-L_01_4831::
+    jr nz, RunActorBehavior
+UpdateActorsNext::  ; loop step of UpdateActors: L += 3 until the slot number wraps below $e0
     ld a, l
     add a, $03
     ld l, a
     cp a, $e0
-    jr nc, L_01_482c
+    jr nc, UpdateActorsLoop
     ret
-L_01_483a::
+ActorBehaviorReturn::  ; return target pushed by RunActorBehavior: pops the saved slot and continues the UpdateActors loop
     pop hl
-    jr L_01_4831
-L_01_483d::
+    jr UpdateActorsNext
+RunActorBehavior::  ; L = actor slot: skips it when $ce & $1e is set or its type ($cdxx - 1) is none; finds the 12-byte record (ActorTypes + 12 * type)
     push hl
     ld h, $ce
     ld a, [hl]
     and a, $1e
-    jr nz, L_01_483a
+    jr nz, ActorBehaviorReturn
     ld h, $cd
     ld a, [hl]
     or a, a
-    jr z, L_01_483a
+    jr z, ActorBehaviorReturn
     dec a
     rlca
     rlca
@@ -134,11 +134,11 @@ L_01_483d::
     inc bc
     ld a, [bc]
     ld [$c222], a
-    ld a, [$cf40]
+    ld a, [wActorRng]
     ld b, a
     ldh a, [hFrameRandom]
     add a, b
-    ld [$cf40], a
+    ld [wActorRng], a
     call NextRandom
     ldh [hFrameRandom], a
     jp $c220
@@ -157,7 +157,7 @@ L_01_483d::
 .L_01_48a1:
     add a, $f5
     jr .L_01_485d
-L_01_48a5::
+DeflectVectorRandomly::  ; B = straight vector: A = B with a random perpendicular step added (a diagonal)
     ldh a, [hFrameRandom]
     ld c, a
     ld a, b
@@ -186,10 +186,10 @@ L_01_48c0::
     ld l, [hl]
     ld h, $c9
     ld d, h
-    call L_01_48cf
+    call SwapHlDeBytes
     inc d
     inc h
-L_01_48cf::
+SwapHlDeBytes::  ; swap the bytes at [HL] and [DE]
     ld c, [hl]
     ld a, [de]
     ld [hl], a
@@ -202,7 +202,7 @@ L_01_48d5::
     ld l, a
     push hl
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     pop hl
     jr nz, L_01_48e7
     jr L_01_48f7
@@ -219,7 +219,7 @@ L_01_48e7::
     ret nz
     push hl
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     pop hl
     jr nz, L_01_48e7
 L_01_48f7::
@@ -248,7 +248,7 @@ L_01_48f7::
     ldh [hCurObject], a
     xor a, a
     ret
-L_01_4917::
+ActorCopyFlagsToParts::  ; copy this actor's $c5xx flags into every linked part ($cfxx ring) whose type is 0
     ldh a, [hCurObject]
     ld l, a
     ld d, $cf
@@ -268,7 +268,7 @@ L_01_4917::
     jr .L_01_4922
 L_01_492c::
     push bc
-    call L_01_4917
+    call ActorCopyFlagsToParts
     pop bc
     push bc
     ld a, c
@@ -311,7 +311,7 @@ L_01_4940::
     ld b, $02
     call L_01_492c
     jp L_01_48d5
-L_01_4975::
+CountClearSteps::  ; C = direction 0-7
     ldh a, [hCurObject]
     ld l, a
     ld h, $c1
@@ -366,7 +366,7 @@ L_01_4975::
     pop hl
     pop bc
     ret
-L_01_49bb::
+FindClearDirection::  ; A = first direction to try: tries the 8 directions in turn and returns in A (and L) the first with 10 clear steps (CountClearSteps)
     ld b, a
     ld c, a
     ld hl, $00ff
@@ -374,7 +374,7 @@ L_01_49bb::
     push bc
     ld b, $0a
     push hl
-    call L_01_4975
+    call CountClearSteps
     pop hl
     ld a, $0a
     sub a, b
@@ -395,7 +395,7 @@ L_01_49bb::
     jr nz, .L_01_49c0
     ld a, l
     ret
-L_01_49e0::
+FindMissileToDodge::  ; looks at every missile in wMissiles that the current actor did not fire: NZ and B = a sidestep vector when one comes along its row or column within 7 half-cells
     ld h, $c1
     ld e, [hl]
     inc h
@@ -494,7 +494,7 @@ L_01_49e0::
     ld a, b
     or a, a
     ret
-L_01_4a61::
+ActorIsTargetDiagonal::  ; A = target slot: D = abs dy
     ld l, a
     ld h, $c2
     ld d, [hl]
@@ -521,7 +521,7 @@ L_01_4a61::
     ret z
     inc a
     ret
-L_01_4a7d::
+ActorIsTargetInLine::  ; A = target slot: D = abs dy
     ld l, a
     ld h, $c2
     ld d, [hl]
@@ -544,7 +544,7 @@ L_01_4a7d::
     inc a
 .L_01_4a94:
     ld d, a
-L_01_4a95::
+ActorIsOffsetInLine::  ; D = abs dy
     ld a, d
     or a, a
     ret z
@@ -557,7 +557,7 @@ L_01_4a95::
     ret z
     cp a, $01
     ret
-L_01_4aa3::
+ActorStepAroundHeading::  ; keeps going roughly along the heading in $cfxx (direction + 1; Z when none): turns it by -1/0/+1 at random and tries to move
     ldh a, [hCurObject]
     ld l, a
     ld h, $cf
@@ -582,10 +582,10 @@ L_01_4aa3::
     dec a
     call DirectionToVector
     ld a, c
-    jp L_01_4c92
-L_01_4ac5::
+    jp ActorTryMove
+ActorCannotAttack::  ; NZ when the current actor must not attack now: its slot is in the cooldown list at $c930
     ld e, l
-    ld hl, $c930
+    ld hl, wCooldownList
     ld b, $10
 .L_01_4acb:
     ld a, [hl+]
@@ -612,9 +612,9 @@ L_01_4ac5::
     or a, a
     ret nz
 .L_01_4ae7:
-    ld a, [$cf40]
+    ld a, [wActorRng]
     ld b, a
-    ld a, [$cf42]
+    ld a, [wActorAggression]
     or a, a
     ret z
     rrca
@@ -659,7 +659,7 @@ L_01_4ac5::
 .L_01_4b20:
     xor a, a
     ret
-L_01_4b22::
+FindTargetInRow::  ; nearest object of the opposite side within 1 row of the current actor (by horizontal distance); slot in hScrollStepY (0 = none within wTargetRange)
     ld h, $c5
     ld a, [hl]
     and a, $80
@@ -709,14 +709,14 @@ L_01_4b22::
     jr nz, .L_01_4b35
     ld a, d
     ldh [hScrollStepX], a
-    ld a, [$c26c]
+    ld a, [wTargetRange]
     cp a, d
     ret nc
     xor a, a
     ldh [hScrollStepY], a
     ret
-L_01_4b6d::
-    call L_01_4b22
+FindTargetInColumn::  ; runs FindTargetInRow
+    call FindTargetInRow
     ldh a, [hCurObject]
     ld l, a
     ld h, $c5
@@ -768,24 +768,24 @@ L_01_4b6d::
     jr nz, .L_01_4b86
     ld a, d
     ldh [$ff96], a
-    ld a, [$c26c]
+    ld a, [wTargetRange]
     cp a, d
     ret nc
     xor a, a
     ldh [$ff91], a
     ret
-L_01_4bbe::
+ActorFindNearestAlly::  ; as ActorFindNearestEnemy but looks for objects on the actor's own side (bit 7 of $c5xx equal)
     ld h, $c5
     ld a, [hl]
     and a, $80
     or a, $02
-    jr L_01_4bce
-L_01_4bc7::
+    jr ActorFindNearest
+ActorFindNearestEnemy::  ; nearest object on the other side (monster vs not): A = distance in half-cells (max of dx dy; Z = none within wTargetRange)
     ld h, $c5
     ld a, [hl]
     and a, $80
     xor a, $82
-L_01_4bce::
+ActorFindNearest::  ; body of ActorFindNearestAlly/Enemy: $ff98 = wanted ($c5xx & $82) pattern; scans slots $e0-$ff; returns A = distance (Z = none within wTargetRange)
     ldh [$ff98], a
     ld h, $c1
     ld e, [hl]
@@ -848,7 +848,7 @@ L_01_4bce::
     ld c, a
     ldh a, [hScrollStepX]
     ld b, a
-    ld a, [$c26c]
+    ld a, [wTargetRange]
     cp a, c
     jr c, .L_01_4c29
     ld a, c
@@ -857,7 +857,7 @@ L_01_4bce::
 .L_01_4c29:
     xor a, a
     ret
-L_01_4c2b::
+ActorFindNearestPlayer::  ; as ActorFindNearest but only slots $e0 and $e1 (the players)
     ld h, $c5
     ld a, [hl]
     and a, $80
@@ -926,7 +926,7 @@ L_01_4c2b::
     ld c, a
     ldh a, [hScrollStepX]
     ld b, a
-    ld a, [$c26c]
+    ld a, [wTargetRange]
     cp a, c
     jr c, .L_01_4c90
     ld a, c
@@ -935,69 +935,69 @@ L_01_4c2b::
 .L_01_4c90:
     xor a, a
     ret
-L_01_4c92::
+ActorTryMove::  ; A = movement vector (saved in hFFAD): StartObjectMove for the current object; NZ when it is now moving
     push bc
-    ldh [$ffad], a
+    ldh [hActorMoveVector], a
     call StartObjectMoveEntry
     pop bc
-L_01_4c99::
+ActorIsMoving::  ; NZ when the current object has a movement vector ($c3xx)
     ldh a, [hCurObject]
     ld l, a
     ld h, $c3
     ld a, [hl]
     or a, a
     ret
-L_01_4ca1::
+ActorStepTowardMinorAxis::  ; B = target slot: step toward it along the axis where it is nearer first (ActorTryVectorSliding)
     ld l, b
-    call L_01_4df1
+    call ActorVectorMinorAxis
     ld c, a
-    jr L_01_4cb4
-L_01_4ca8::
+    jr ActorTryVectorSliding
+ActorStepTowardMajorAxis::  ; B = target slot: step toward it along the axis where it is farther
     ld l, b
-    call L_01_4df5
+    call ActorVectorMajorAxis
     ld c, a
-    jr L_01_4cb4
-L_01_4caf::
+    jr ActorTryVectorSliding
+ActorStepToward::  ; B = target slot: step toward it with the sign vector (ActorVectorToward)
     ld l, b
-    call L_01_4d9d
+    call ActorVectorToward
     ld c, a
-L_01_4cb4::
+ActorTryVectorSliding::  ; C = vector: try it
     ldh a, [hCurObject]
     ld l, a
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     ret nz
-L_01_4cbc::
+ActorSlideFallback::  ; C = vector that just failed: tries its vertical part then its horizontal part (or the two diagonals of a straight one)
     ld a, c
     and a, $f0
     jr z, .L_01_4cd0
     ld a, c
     and a, $0f
     jr z, .L_01_4cdd
-    call L_01_4c92
+    call ActorTryMove
     ret nz
     ld a, c
     and a, $f0
-    jp L_01_4c92
+    jp ActorTryMove
 .L_01_4cd0:
     ld a, c
     or a, $70
-    call L_01_4c92
+    call ActorTryMove
     ret nz
     ld a, c
     or a, $f0
-    jp L_01_4c92
+    jp ActorTryMove
 .L_01_4cdd:
     ld a, c
     or a, $0f
-    call L_01_4c92
+    call ActorTryMove
     ret nz
     ld a, c
     or a, $07
-    jp L_01_4c92
-L_01_4cea::
+    jp ActorTryMove
+ActorStepAwaySideways::  ; B = target slot: step to one side of the way directly away from it (random side)
     ld l, b
-    call L_01_4d9d
+    call ActorVectorToward
     call VectorToDirection
     ldh a, [hFrameRandom]
     ld b, a
@@ -1009,16 +1009,16 @@ L_01_4cea::
     sub a, $02
 .L_01_4cfe:
     call DirectionToVector
-    jr L_01_4cb4
-L_01_4d03::
+    jr ActorTryVectorSliding
+ActorStepAway::  ; B = target slot: step directly away from it
     ld l, b
-    call L_01_4d9d
+    call ActorVectorToward
     call VectorToDirection
     ld a, c
     xor a, $04
     call DirectionToVector
-    jr L_01_4cb4
-L_01_4d12::
+    jr ActorTryVectorSliding
+ActorStepRandom::  ; tries a random direction
     ldh a, [hCurObject]
     ld l, a
     ldh a, [hFrameRandom]
@@ -1029,7 +1029,7 @@ L_01_4d12::
     push bc
     call DirectionToVector
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     pop bc
     ret nz
     ld a, c
@@ -1038,8 +1038,8 @@ L_01_4d12::
     cp a, b
     jr nz, .L_01_4d1a
     ret
-L_01_4d2d::
-    call L_01_4b6d
+ActorFindAlignedTarget::  ; runs FindTargetInColumn: A = slot of an opposing object in line with the actor (same row or column band) within wTargetRange
+    call FindTargetInColumn
     ldh a, [hCurObject]
     ld l, a
     ld h, $c9
@@ -1118,7 +1118,7 @@ L_01_4d72::
     ld a, [$cf0a]
     ld d, a
     ret
-L_01_4d9d::
+ActorVectorToward::  ; L = target slot: A = movement vector toward its position (an axis counts as 0 when within 1 half-cell; BC = the parts)
     call L_01_4d72
     ld a, [hl]
     sub a, d
@@ -1149,7 +1149,7 @@ L_01_4d9d::
     and a, $f0
     or a, c
     ret
-L_01_4dc6::
+ActorVectorTowardExact::  ; L = target slot: as ActorVectorToward with no tolerance
     ld h, $c1
     ld e, [hl]
     inc h
@@ -1182,12 +1182,12 @@ L_01_4dc6::
     and a, $f0
     or a, c
     ret
-L_01_4df1::
+ActorVectorMinorAxis::  ; vector toward the target along the axis with the smaller distance only
     ld a, $00
-    jr L_01_4df7
-L_01_4df5::
+    jr ActorVectorAxis
+ActorVectorMajorAxis::  ; vector toward the target along the axis with the larger distance only
     ld a, $ff
-L_01_4df7::
+ActorVectorAxis::  ; hScrollStepX = 0 minor axis / $ff major axis: shared body of ActorVectorMinorAxis/MajorAxis
     ldh [hScrollStepX], a
     call L_01_4d72
     ldh a, [hCurObject]
@@ -1261,7 +1261,7 @@ L_01_4df7::
     and a, $f0
     or a, c
     ret
-L_01_4e57::
+ActorFireAtTarget::  ; A = target slot: reads bytes 4 and 5 of the actor's type record and falls into ActorFireMissileToward
     ld l, a
     ldh a, [$ffac]
     ld e, a
@@ -1276,8 +1276,8 @@ L_01_4e57::
     inc de
     ld a, [de]
     ldh [hScrollStepX], a
-L_01_4e69::
-    call L_01_4d9d
+ActorFireMissileToward::  ; L = target slot: direction toward it; spawns the missile type from the record (byte 5 when the aim is straight up or down
+    call ActorVectorToward
     call VectorToDirection
     ld h, $c9
     ldh a, [hScrollStepY]
@@ -1306,8 +1306,8 @@ L_01_4e69::
 .L_01_4e93:
     or a, a
     call nz, L_00_0162
-L_01_4e97::
-    ld de, $c930
+ActorStartCooldown::  ; L = actor slot: adds (slot
+    ld de, wCooldownList
     ld c, $10
 .L_01_4e9c:
     ld a, [de]
@@ -1325,7 +1325,7 @@ L_01_4e97::
     dec c
     jr nz, .L_01_4e9c
     ret
-L_01_4ead::
+ActorFindAdjacentTarget::  ; C = slot (Z = none) of an object of the other side within 2 half-cells in both axes of the current actor
     ld h, $c5
     ld a, [hl]
     and a, $80
@@ -1380,7 +1380,7 @@ L_01_4ead::
     ld a, c
     or a, a
     ret
-L_01_4ef9::
+ActorFindTouchingObject::  ; C = slot (Z = none) of another object in use within 1 half-cell of the current actor
     ld h, $c1
     ld e, [hl]
     inc h
@@ -1427,7 +1427,7 @@ L_01_4ef9::
     ld a, c
     or a, a
     ret
-L_01_4f35::
+ActorMeleeAttack::  ; C = target slot: reads byte 4 of the actor's record and falls into ActorMeleeAttackWith
     ldh a, [$ffac]
     ld e, a
     ldh a, [$ffa8]
@@ -1437,7 +1437,7 @@ L_01_4f35::
     inc de
     inc de
     ld a, [de]
-L_01_4f40::
+ActorMeleeAttackWith::  ; A or B = record byte 4
     ld b, a
     ld h, $c2
     ld e, [hl]
@@ -1484,18 +1484,18 @@ L_01_4f40::
     call L_00_0165
     ldh a, [hCurObject]
     ld l, a
-    call L_01_4e97
+    call ActorStartCooldown
     xor a, a
     ret
-L_01_4f82::
+ActorIdleAnimate::  ; behaviour 33 (stationary townsfolk and shopkeepers): one frame in four flips the animation frame (ActorToggleFrame)
     ldh a, [hFrameRandom]
     and a, $c0
     ret nz
-L_01_4f87::
+ActorToggleFrame::  ; flip the current actor's animation frame ($c5xx bit 2) and rewrite its two OAM tiles
     ldh a, [hCurObject]
     ld l, a
     ld c, $00
-L_01_4f8c::
+ActorToggleFrameFlip::  ; as ActorToggleFrame with C = OAM attribute (bit 5 = horizontally flipped); L = slot
     ld h, $c6
     ld a, [hl]
     or a, a
@@ -1533,21 +1533,21 @@ L_01_4f8c::
     ld [hl], c
     ldh [hOamDmaPending], a
     ret
-L_01_4fbe::
-    call L_01_5f63
+ActorBehavior01Flutter::  ; behaviour 1 (bats
+    call ActorIsSpeaker
     ret z
     ldh a, [hFrameRandom]
     and a, $7c
     jr nz, .L_01_4fd7
-    call L_01_4ead
+    call ActorFindAdjacentTarget
     jr z, .L_01_4fd7
     ldh a, [hCurObject]
     ld l, a
-    call L_01_4ac5
+    call ActorCannotAttack
     ret nz
-    jp L_01_4f35
+    jp ActorMeleeAttack
 .L_01_4fd7:
-    call L_01_4c99
+    call ActorIsMoving
     ret nz
     ld h, $cf
     ld a, $ff
@@ -1575,26 +1575,26 @@ L_01_4fbe::
     xor a, $04
     ld [hl], a
     ret
-L_01_5002::
-    call L_01_4ac5
+ActorBehavior02StationaryShooter::  ; behaviour 2: never moves; fires at an aligned target within 9 half-cells when it can attack
+    call ActorCannotAttack
     jr nz, .L_01_5012
     ld a, $09
-    ld [$c26c], a
-    call L_01_4d2d
-    jp nz, L_01_4e57
+    ld [wTargetRange], a
+    call ActorFindAlignedTarget
+    jp nz, ActorFireAtTarget
 .L_01_5012:
-    jp L_01_4f82
-L_01_5015::
+    jp ActorIdleAnimate
+ActorBehavior03WanderChase::  ; behaviour 3 (snake
     and a, $78
     jr nz, .L_01_5027
-    call L_01_4ead
+    call ActorFindAdjacentTarget
     jr z, .L_01_5027
     ldh a, [hCurObject]
     ld l, a
-    call L_01_4ac5
-    call z, L_01_4f35
+    call ActorCannotAttack
+    call z, ActorMeleeAttack
 .L_01_5027:
-    call L_01_4c99
+    call ActorIsMoving
     ret nz
     ldh a, [hFrameRandom]
     and a, $f8
@@ -1620,25 +1620,25 @@ L_01_5015::
     ld [hl], c
     call DirectionToVector
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     ret nz
 .L_01_5052:
     ldh a, [hFrameRandom]
     and a, $10
     jr nz, .L_01_506e
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_506e
-    call L_01_4caf
+    call ActorStepToward
     jr z, .L_01_506e
-    ldh a, [$ffad]
+    ldh a, [hActorMoveVector]
     call VectorToDirection
     jr .L_01_5079
 .L_01_506e:
-    call L_01_4aa3
+    call ActorStepAroundHeading
     ret nz
-    call L_01_4d12
+    call ActorStepRandom
     ld a, $f0
     jr z, .L_01_507b
 .L_01_5079:
@@ -1648,8 +1648,8 @@ L_01_5015::
     ld h, $cf
     ld [hl], a
     ret
-L_01_507f::
-    call L_01_4c99
+ActorBehavior04DodgeAndShoot::  ; behaviour 4: dodges incoming missiles (FindMissileToDodge) and shoots or closes in on an opponent within 16
+    call ActorIsMoving
     ret nz
     ld h, $cf
     ld a, [hl]
@@ -1662,10 +1662,10 @@ L_01_507f::
     ld c, $00
     ld [hl], c
     call DirectionToVector
-    jp L_01_4cb4
+    jp ActorTryVectorSliding
 .L_01_509a:
     call DirectionToVector
-    call L_01_4cb4
+    call ActorTryVectorSliding
     ldh a, [hCurObject]
     ld l, a
     ld h, $cf
@@ -1679,16 +1679,16 @@ L_01_507f::
     xor a, a
 .L_01_50af:
     ld [hl], a
-    jp L_01_4f82
+    jp ActorIdleAnimate
 .L_01_50b3:
-    call L_01_49e0
+    call FindMissileToDodge
     jr z, .L_01_50f2
     ld c, b
     ld b, $80
     push bc
     ld a, $10
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     pop bc
     jr z, .L_01_50cd
     cp a, $07
@@ -1696,7 +1696,7 @@ L_01_507f::
     ld b, $c0
 .L_01_50cd:
     push bc
-    call L_01_4cb4
+    call ActorTryVectorSliding
     pop bc
     jr nz, .L_01_50e5
     ld a, c
@@ -1705,7 +1705,7 @@ L_01_507f::
     xor a, $04
     call DirectionToVector
     push bc
-    call L_01_4cb4
+    call ActorTryVectorSliding
     pop bc
     jr z, .L_01_50f2
 .L_01_50e5:
@@ -1719,37 +1719,37 @@ L_01_507f::
     ld [hl], a
     ret
 .L_01_50f2:
-    call L_01_4ac5
+    call ActorCannotAttack
     ret nz
     ld a, $10
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_5125
     cp a, $07
     jr nc, .L_01_510b
-    call L_01_4cea
+    call ActorStepAwaySideways
     ret nz
-    jp L_01_4d12
+    jp ActorStepRandom
 .L_01_510b:
     cp a, $09
     jr c, .L_01_5116
 .L_01_510f:
-    call L_01_4ca1
+    call ActorStepTowardMinorAxis
     ret nz
-    jp L_01_4d12
+    jp ActorStepRandom
 .L_01_5116:
     ld a, b
-    call L_01_4a61
+    call ActorIsTargetDiagonal
     jr z, .L_01_5121
-    call L_01_4a95
+    call ActorIsOffsetInLine
     jr nz, .L_01_510f
 .L_01_5121:
     ld a, b
-    call L_01_4e57
+    call ActorFireAtTarget
 .L_01_5125:
-    jp L_01_4f82
-L_01_5128::
-    call L_01_4c99
+    jp ActorIdleAnimate
+ActorBehavior05::  ; behaviour 5 (seahorse): random walk; chases an opponent within 9 unless $ccxx hit points are $7f (then only wanders)
+    call ActorIsMoving
     ret nz
     ld h, $cc
     ld a, [hl]
@@ -1769,12 +1769,12 @@ L_01_5128::
     ld [hl], c
     call DirectionToVector
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     ret nz
 .L_01_514b:
-    call L_01_4aa3
+    call ActorStepAroundHeading
     ret nz
-    call L_01_4d12
+    call ActorStepRandom
     ld a, $f0
     jr z, .L_01_5158
     ld a, c
@@ -1790,33 +1790,33 @@ L_01_5128::
     ld h, $c8
     ld [hl], a
     ld a, $09
-    ld [$c26c], a
-    call L_01_4ac5
+    ld [wTargetRange], a
+    call ActorCannotAttack
     jr z, .L_01_517a
-    call L_01_4bc7
+    call ActorFindNearestEnemy
     jr z, .L_01_514b
-    call L_01_4caf
+    call ActorStepToward
     jr z, .L_01_514b
     ret
 .L_01_517a:
-    call L_01_4bc7
+    call ActorFindNearestEnemy
     jr z, .L_01_514b
     ld a, b
-    jp L_01_4e57
-L_01_5183::
+    jp ActorFireAtTarget
+ActorBehavior06ChaseBite::  ; behaviour 6 (rat
     and a, $18
     jr nz, .L_01_51ac
     ld h, $cf
     ld a, [hl]
     or a, a
     jr nz, .L_01_51ac
-    call L_01_4ead
+    call ActorFindAdjacentTarget
     jr z, .L_01_51ac
     ldh a, [hCurObject]
     ld l, a
-    call L_01_4ac5
+    call ActorCannotAttack
     ret nz
-    call L_01_4f35
+    call ActorMeleeAttack
     jr nz, .L_01_51ac
     ldh a, [hCurObject]
     ld l, a
@@ -1828,7 +1828,7 @@ L_01_5183::
     ld [hl], a
     ret
 .L_01_51ac:
-    call L_01_4c99
+    call ActorIsMoving
     ret nz
     ld h, $c4
     ld a, [hl]
@@ -1845,8 +1845,8 @@ L_01_5183::
     sfx_near $4d
 .L_01_51c6:
     ld a, $0a
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_51e9
     ldh a, [hCurObject]
     ld l, a
@@ -1857,35 +1857,35 @@ L_01_5183::
     ld h, $c8
     ld a, $20
     ld [hl], a
-    call L_01_4caf
+    call ActorStepToward
     jr z, .L_01_51e9
     ret
 .L_01_51e4:
     dec [hl]
-    call L_01_4cea
+    call ActorStepAwaySideways
     ret nz
 .L_01_51e9:
-    jp L_01_4d12
-L_01_51ec::
+    jp ActorStepRandom
+ActorBehavior08PatrolReverse::  ; behaviour 8 (skeleton 31): ActorPatrolStep with B = 4 (turn around when blocked)
     ld b, $04
-    jr L_01_51f2
-L_01_51f0::
+    jr ActorPatrolStep
+ActorBehavior07PatrolTurn::  ; behaviour 7 (skeletons): ActorPatrolStep with B = 2 (turn a quarter when blocked)
     ld b, $02
-L_01_51f2::
-    call L_01_4c99
+ActorPatrolStep::  ; B = turn (2 or 4): shoots an opponent within 8
+    call ActorIsMoving
     ret nz
     push bc
-    call L_01_4ac5
+    call ActorCannotAttack
     jr nz, .L_01_5210
     ldh a, [hFrameRandom]
     and a, $18
     jr nz, .L_01_5210
     ld a, $08
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_5210
     ld a, b
-    call L_01_4e57
+    call ActorFireAtTarget
 .L_01_5210:
     pop bc
     ldh a, [hCurObject]
@@ -1898,7 +1898,7 @@ L_01_51f2::
     xor a, b
     call DirectionToVector
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     pop bc
     ret nz
     ld h, $cf
@@ -1908,22 +1908,22 @@ L_01_51f2::
     dec c
     jr nz, .L_01_5216
     ret
-L_01_522e::
-    call L_01_4c99
+ActorBehavior09WanderMelee::  ; behaviour 9 (ant
+    call ActorIsMoving
     ret nz
-    call L_01_4ac5
+    call ActorCannotAttack
     jr nz, .L_01_5248
-    call L_01_4ead
+    call ActorFindAdjacentTarget
     jr z, .L_01_5248
     ldh a, [hCurObject]
     ld l, a
     ldh a, [hFrameRandom]
     and a, $38
     jr nz, .L_01_5248
-    call L_01_4f35
+    call ActorMeleeAttack
 .L_01_5248:
     ld a, $08
-    ld [$c26c], a
+    ld [wTargetRange], a
     ldh a, [hCurObject]
     ld l, a
     ldh a, [hFrameRandom]
@@ -1936,35 +1936,35 @@ L_01_522e::
     ld d, [hl]
     sfx_near $2d
 .L_01_525f:
-    call L_01_4bc7
+    call ActorFindNearestEnemy
     jr z, .L_01_527a
     ldh a, [hFrameRandom]
     rrca
     jr c, .L_01_5271
     rrca
     jr c, .L_01_5276
-    call L_01_4caf
+    call ActorStepToward
     jr .L_01_5279
 .L_01_5271:
-    call L_01_4ca1
+    call ActorStepTowardMinorAxis
     jr .L_01_5279
 .L_01_5276:
-    call L_01_4ca8
+    call ActorStepTowardMajorAxis
 .L_01_5279:
     ret nz
 .L_01_527a:
-    jp L_01_4d12
-L_01_527d::
+    jp ActorStepRandom
+ActorBehavior10WebSpinner::  ; behaviour 10 (spider): wander and chase like behaviour 3
     and a, $30
     jr nz, .L_01_528f
-    call L_01_4ead
+    call ActorFindAdjacentTarget
     jr z, .L_01_528f
     ldh a, [hCurObject]
     ld l, a
-    call L_01_4ac5
-    call z, L_01_4f35
+    call ActorCannotAttack
+    call z, ActorMeleeAttack
 .L_01_528f:
-    call L_01_4c99
+    call ActorIsMoving
     ret nz
     ld h, $cf
     ld a, [hl]
@@ -1980,25 +1980,25 @@ L_01_527d::
     ld [hl], c
     call DirectionToVector
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     ret nz
 .L_01_52ab:
     ldh a, [hFrameRandom]
     and a, $10
     jr nz, .L_01_52c7
     ld a, $0b
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_52c7
-    call L_01_4caf
+    call ActorStepToward
     jr z, .L_01_52c7
-    ldh a, [$ffad]
+    ldh a, [hActorMoveVector]
     call VectorToDirection
     jr .L_01_52d2
 .L_01_52c7:
-    call L_01_4aa3
+    call ActorStepAroundHeading
     ret nz
-    call L_01_4d12
+    call ActorStepRandom
     ld a, $f0
     jr z, .L_01_52d4
 .L_01_52d2:
@@ -2041,19 +2041,19 @@ L_01_527d::
 .L_01_5309:
     ld a, b
     jp ReplaceMapCell
-L_01_530d::
-    call L_01_4c99
+ActorBehavior11ChaseShoot::  ; behaviour 11 (orc
+    call ActorIsMoving
     ret nz
-    call L_01_4ac5
+    call ActorCannotAttack
     jr z, .L_01_531f
     ldh a, [hFrameRandom]
     and a, $60
-    jp nz, L_01_4f82
+    jp nz, ActorIdleAnimate
     jr .L_01_533f
 .L_01_531f:
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_533f
     cp a, $07
     jr nc, .L_01_533b
@@ -2063,9 +2063,9 @@ L_01_530d::
     bit 4, a
     jr nz, .L_01_533f
     ld a, b
-    jp L_01_4e57
+    jp ActorFireAtTarget
 .L_01_533b:
-    call L_01_4caf
+    call ActorStepToward
     ret nz
 .L_01_533f:
     ldh a, [hCurObject]
@@ -2085,12 +2085,12 @@ L_01_530d::
     dec a
     call DirectionToVector
     ld a, c
-    call L_01_4c92
-    jp L_01_4aa3
-L_01_535d::
-    call L_01_4c99
+    call ActorTryMove
+    jp ActorStepAroundHeading
+ActorBehavior12Hunter::  ; behaviour 12: not on cooldown it shoots an aligned target within 4 else steps toward an opponent within 9
+    call ActorIsMoving
     ret nz
-    call L_01_4ac5
+    call ActorCannotAttack
     jr nz, .L_01_536d
     ld h, $ca
     ld a, [hl]
@@ -2098,26 +2098,26 @@ L_01_535d::
     or a, [hl]
     jr z, .L_01_5370
 .L_01_536d:
-    jp L_01_4f82
+    jp ActorIdleAnimate
 .L_01_5370:
     ld a, $04
-    ld [$c26c], a
-    call L_01_4d2d
-    jp nz, L_01_4e57
+    ld [wTargetRange], a
+    call ActorFindAlignedTarget
+    jp nz, ActorFireAtTarget
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_5389
-    call L_01_4ca1
+    call ActorStepTowardMinorAxis
     ret nz
 .L_01_5389:
-    jp L_01_4d12
-L_01_538c::
-    call L_01_4c99
+    jp ActorStepRandom
+ActorBehavior13GremlinThief::  ; behaviour 13 (gremlin): approaches an opponent within 20; on touching a player takes one of inventory item $20 (else subtracts from the coin counter) and plays sound 3 (probe: item $20 count 1 -> removed)
+    call ActorIsMoving
     ret nz
     ld a, $14
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     push af
     ldh a, [hCurObject]
     ld l, a
@@ -2128,17 +2128,17 @@ L_01_538c::
     dec [hl]
     pop af
     jr z, .L_01_53aa
-    call L_01_4d03
+    call ActorStepAway
 .L_01_53a9:
     ret nz
 .L_01_53aa:
-    jp L_01_4d12
+    jp ActorStepRandom
 .L_01_53ad:
     pop af
     jr z, .L_01_53aa
     cp a, $03
     jr c, .L_01_53b9
-    call L_01_4caf
+    call ActorStepToward
     jr .L_01_53a9
 .L_01_53b9:
     dec [hl]
@@ -2197,17 +2197,17 @@ L_01_538c::
     ld d, [hl]
     sfx_near $03
     ret
-L_01_5404::
+ActorBehavior14WanderChase::  ; behaviour 14 (squid): as behaviour 3 without the random sound
     and a, $38
     jr nz, .L_01_5416
-    call L_01_4ead
+    call ActorFindAdjacentTarget
     jr z, .L_01_5416
     ldh a, [hCurObject]
     ld l, a
-    call L_01_4ac5
-    call z, L_01_4f35
+    call ActorCannotAttack
+    call z, ActorMeleeAttack
 .L_01_5416:
-    call L_01_4c99
+    call ActorIsMoving
     ret nz
     ld h, $cf
     ld a, [hl]
@@ -2223,22 +2223,22 @@ L_01_5404::
     ld [hl], c
     call DirectionToVector
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     ret nz
 .L_01_5432:
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_5448
-    call L_01_4caf
+    call ActorStepToward
     jr z, .L_01_5448
-    ldh a, [$ffad]
+    ldh a, [hActorMoveVector]
     call VectorToDirection
     jr .L_01_5453
 .L_01_5448:
-    call L_01_4aa3
+    call ActorStepAroundHeading
     ret nz
-    call L_01_4d12
+    call ActorStepRandom
     ld a, $f0
     jr z, .L_01_5455
 .L_01_5453:
@@ -2248,19 +2248,19 @@ L_01_5404::
     ld h, $cf
     ld [hl], a
     ret
-L_01_5459::
-    call L_01_4c99
+ActorBehavior15::  ; behaviour 15 (type 10
+    call ActorIsMoving
     ret nz
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_546f
     cp a, $03
     jr c, .L_01_5472
-    call L_01_4caf
+    call ActorStepToward
     ret nz
 .L_01_546f:
-    jp L_01_4d12
+    jp ActorStepRandom
 .L_01_5472:
     ld c, $00
     ld hl, wMissiles
@@ -2290,8 +2290,8 @@ L_01_5459::
     ldh [$ffa3], a
     ld b, $80
     jp L_00_0165
-L_01_549c::
-    call L_01_4c99
+ActorBehavior16DodgeAndShoot::  ; behaviour 16 (mage): like behaviour 4: dodges missiles (FindMissileToDodge)
+    call ActorIsMoving
     ret nz
     ld h, $cf
     ld a, [hl]
@@ -2304,10 +2304,10 @@ L_01_549c::
     ld c, $00
     ld [hl], c
     call DirectionToVector
-    jp L_01_4cb4
+    jp ActorTryVectorSliding
 .L_01_54b7:
     call DirectionToVector
-    call L_01_4cb4
+    call ActorTryVectorSliding
     ldh a, [hCurObject]
     ld l, a
     ld h, $cf
@@ -2321,16 +2321,16 @@ L_01_549c::
     xor a, a
 .L_01_54cc:
     ld [hl], a
-    jp L_01_4f82
+    jp ActorIdleAnimate
 .L_01_54d0:
-    call L_01_49e0
+    call FindMissileToDodge
     jr z, .L_01_550f
     ld c, b
     ld b, $80
     push bc
     ld a, $10
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     pop bc
     jr z, .L_01_54ea
     cp a, $07
@@ -2338,7 +2338,7 @@ L_01_549c::
     ld b, $c0
 .L_01_54ea:
     push bc
-    call L_01_4cb4
+    call ActorTryVectorSliding
     pop bc
     jr nz, .L_01_5502
     ld a, c
@@ -2347,7 +2347,7 @@ L_01_549c::
     xor a, $04
     call DirectionToVector
     push bc
-    call L_01_4cb4
+    call ActorTryVectorSliding
     pop bc
     jr z, .L_01_550f
 .L_01_5502:
@@ -2361,55 +2361,55 @@ L_01_549c::
     ld [hl], a
     ret
 .L_01_550f:
-    call L_01_4ac5
+    call ActorCannotAttack
     ret nz
     ld a, $0a
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_5527
     ld a, b
-    call L_01_4a7d
+    call ActorIsTargetInLine
     jr nz, .L_01_552a
     ld a, b
-    call L_01_4e57
+    call ActorFireAtTarget
 .L_01_5527:
-    jp L_01_4f82
+    jp ActorIdleAnimate
 .L_01_552a:
-    call L_01_4ca1
+    call ActorStepTowardMinorAxis
     ret nz
-    jp L_01_4d12
-L_01_5531::
-    call L_01_4c99
+    jp ActorStepRandom
+ActorBehavior17ShootChase::  ; behaviour 17 (sea snake): shoots an opponent in line within 7 else steps toward one within 9 (also the lich fall-through)
+    call ActorIsMoving
     ret nz
-    call L_01_4ac5
-    jp nz, L_01_4f82
+    call ActorCannotAttack
+    jp nz, ActorIdleAnimate
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_5566
     cp a, $07
     jr nc, .L_01_555e
 .L_01_5549:
     ld a, b
-    call L_01_4a61
+    call ActorIsTargetDiagonal
     jr z, .L_01_555a
-    call L_01_4a95
+    call ActorIsOffsetInLine
     jr z, .L_01_555a
-    call L_01_4ca1
+    call ActorStepTowardMinorAxis
     ret nz
     jr .L_01_5566
 .L_01_555a:
     ld a, b
-    jp L_01_4e57
+    jp ActorFireAtTarget
 .L_01_555e:
     push bc
-    call L_01_4caf
+    call ActorStepToward
     pop bc
     jr z, .L_01_5549
     ret
 .L_01_5566:
-    jp L_01_4d12
-L_01_5569::
+    jp ActorStepRandom
+ActorBehavior18Ambush::  ; behaviour 18 (hidden): random sound $4e on one roll; when a player is adjacent it turns into actor type $24
     cp a, $4d
     jr nz, .L_01_5574
     ld h, $c1
@@ -2418,31 +2418,31 @@ L_01_5569::
     ld d, [hl]
     sfx_near $4e
 .L_01_5574:
-    call L_01_4ead
+    call ActorFindAdjacentTarget
     ret z
     ldh a, [hCurObject]
     ld l, a
     ld h, $cd
     ld [hl], $25
     ret
-L_01_5580::
+ActorTryDirection::  ; A = direction 0-7: DirectionToVector then ActorTryMove; keeps BC; NZ when moving
     push bc
     call DirectionToVector
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     pop bc
     ret
-L_01_558a::
-    call L_01_4c99
+ActorBehavior19WallFollowLeft::  ; behaviour 19 (boulder
+    call ActorIsMoving
     ret nz
-    call L_01_4ef9
+    call ActorFindTouchingObject
     jr z, .L_01_55a0
     ldh a, [hCurObject]
     ld l, a
     ld h, $ce
     set 6, [hl]
-    call L_01_4ac5
-    call z, L_01_4f35
+    call ActorCannotAttack
+    call z, ActorMeleeAttack
 .L_01_55a0:
     ldh a, [hCurObject]
     ld l, a
@@ -2455,7 +2455,7 @@ L_01_558a::
 .L_01_55ab:
     dec c
     ld a, c
-    call L_01_5580
+    call ActorTryDirection
     jr z, .L_01_55c3
     ld h, $c3
     ld [hl], $00
@@ -2474,7 +2474,7 @@ L_01_558a::
     ld h, $ce
     res 6, [hl]
 .L_01_55c9:
-    call L_01_5580
+    call ActorTryDirection
     ld a, c
     jr nz, .L_01_55df
     inc a
@@ -2493,18 +2493,18 @@ L_01_558a::
     ld h, $cf
     inc a
     ld [hl], a
-    jp L_01_4f87
-L_01_55e6::
-    call L_01_4c99
+    jp ActorToggleFrame
+ActorBehavior20WallFollowRight::  ; behaviour 20 (saw trap
+    call ActorIsMoving
     ret nz
-    call L_01_4ef9
+    call ActorFindTouchingObject
     jr z, .L_01_55fc
     ldh a, [hCurObject]
     ld l, a
     ld h, $ce
     set 6, [hl]
-    call L_01_4ac5
-    call z, L_01_4f35
+    call ActorCannotAttack
+    call z, ActorMeleeAttack
 .L_01_55fc:
     ldh a, [hCurObject]
     ld l, a
@@ -2517,7 +2517,7 @@ L_01_55e6::
 .L_01_5607:
     inc c
     ld a, c
-    call L_01_5580
+    call ActorTryDirection
     jr z, .L_01_561f
     ld h, $c3
     ld [hl], $00
@@ -2536,7 +2536,7 @@ L_01_55e6::
     ld h, $ce
     res 6, [hl]
 .L_01_5625:
-    call L_01_5580
+    call ActorTryDirection
     ld a, c
     jr nz, .L_01_563b
     dec a
@@ -2555,11 +2555,11 @@ L_01_55e6::
     ld h, $cf
     inc a
     ld [hl], a
-    jp L_01_4f87
-L_01_5642::
-    call L_01_4c99
+    jp ActorToggleFrame
+ActorBehavior21ShootChase::  ; behaviour 21 (pirate
+    call ActorIsMoving
     ret nz
-    call L_01_4ac5
+    call ActorCannotAttack
     jr nz, .L_01_5652
     ld h, $ca
     ld a, [hl]
@@ -2567,35 +2567,35 @@ L_01_5642::
     or a, [hl]
     jr z, .L_01_5655
 .L_01_5652:
-    jp L_01_4f82
+    jp ActorIdleAnimate
 .L_01_5655:
     ld a, $02
-    ld [$c26c], a
-    call L_01_4d2d
+    ld [wTargetRange], a
+    call ActorFindAlignedTarget
     jr z, .L_01_5669
     ld b, a
     ldh a, [hFrameRandom]
     and a, $10
     ret nz
     ld a, b
-    jp L_01_4e57
+    jp ActorFireAtTarget
 .L_01_5669:
     ld a, $0a
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_5680
     cp a, $05
     jr nc, .L_01_567c
-    call L_01_4ca1
+    call ActorStepTowardMinorAxis
     jr .L_01_567f
 .L_01_567c:
-    call L_01_4caf
+    call ActorStepToward
 .L_01_567f:
     ret nz
 .L_01_5680:
-    jp L_01_4d12
-L_01_5683::
-    call L_01_4c99
+    jp ActorStepRandom
+ActorBehavior22Teleport::  ; behaviour 22 (wisp): one frame in sixteen jumps to a random square (sound $12); otherwise attacks and flits (probe: wisps jump across area $34)
+    call ActorIsMoving
     ret nz
     ldh a, [hFrameRandom]
     and a, $0f
@@ -2620,28 +2620,28 @@ L_01_5683::
     ld [hl], a
     ld d, a
     sfx_near $12
-    call L_01_4d12
+    call ActorStepRandom
     pop bc
     ret nz
     dec b
     jr nz, .L_01_568f
     ret
 .L_01_56b3:
-    call L_01_4ac5
+    call ActorCannotAttack
     jr nz, .L_01_56ca
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_56e5
     ld a, b
     push bc
-    call L_01_4e57
+    call ActorFireAtTarget
     pop bc
     jr .L_01_56d4
 .L_01_56ca:
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_56e5
 .L_01_56d4:
     ldh a, [hFrameRandom]
@@ -2649,16 +2649,16 @@ L_01_5683::
     jr c, .L_01_56e5
     rlca
     jr c, .L_01_56e1
-    call L_01_4caf
+    call ActorStepToward
     jr .L_01_56e4
 .L_01_56e1:
-    call L_01_4d03
+    call ActorStepAway
 .L_01_56e4:
     ret nz
 .L_01_56e5:
-    jp L_01_4d12
-L_01_56e8::
-    call L_01_4c99
+    jp ActorStepRandom
+ActorBehavior23::  ; behaviour 23 (zombie 79): remembers its hit points in $cfxx; after being hurt it backs off while they are $10 or more (below that it sets $c8xx = $ff); otherwise shoots when aligned and chases within 9
+    call ActorIsMoving
     ret nz
     ld h, $cc
     ld b, [hl]
@@ -2675,16 +2675,16 @@ L_01_56e8::
     cp a, $10
     jr c, .L_01_5719
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_5754
     ldh a, [hFrameRandom]
     rlca
     jr c, .L_01_5714
-    call L_01_4d03
+    call ActorStepAway
     jr .L_01_5753
 .L_01_5714:
-    call L_01_4cea
+    call ActorStepAwaySideways
     jr .L_01_5753
 .L_01_5719:
     ldh a, [hCurObject]
@@ -2693,7 +2693,7 @@ L_01_56e8::
     ld a, $ff
     ld [hl], a
 .L_01_5721:
-    call L_01_4ac5
+    call ActorCannotAttack
     jr nz, .L_01_572d
     ld h, $ca
     ld a, [hl]
@@ -2701,46 +2701,46 @@ L_01_56e8::
     or a, [hl]
     jr z, .L_01_5730
 .L_01_572d:
-    jp L_01_4f82
+    jp ActorIdleAnimate
 .L_01_5730:
     ld a, $02
-    ld [$c26c], a
-    call L_01_4d2d
+    ld [wTargetRange], a
+    call ActorFindAlignedTarget
     jr z, .L_01_573d
-    jp L_01_4e57
+    jp ActorFireAtTarget
 .L_01_573d:
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_5754
     cp a, $05
     jr nc, .L_01_5750
-    call L_01_4ca1
+    call ActorStepTowardMinorAxis
     jr .L_01_5753
 .L_01_5750:
-    call L_01_4caf
+    call ActorStepToward
 .L_01_5753:
     ret nz
 .L_01_5754:
-    jp L_01_4d12
-L_01_5757::
-    call L_01_4c99
+    jp ActorStepRandom
+ActorBehavior24SlowStalker::  ; behaviour 24 (moving wall): steps toward an opponent within 32 while it is 3 or more half-cells away; otherwise flips its frame
+    call ActorIsMoving
     ret nz
     ld a, $20
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_576d
     cp a, $03
     jr c, .L_01_576d
-    call L_01_4caf
+    call ActorStepToward
     ret nz
 .L_01_576d:
     ldh a, [hFrameRandom]
     and a, $7e
     ret nz
-    jp L_01_4f87
-L_01_5775::
-    call L_01_4c99
+    jp ActorToggleFrame
+ActorBehavior25::  ; behaviour 25 (horned rabbit): complex heading state in $cfxx (bit 7 = flee); flees from an ally within 3
+    call ActorIsMoving
     ret nz
     ld h, $cf
     ld a, [hl]
@@ -2767,7 +2767,7 @@ L_01_5775::
     jr .L_01_57dd
 .L_01_579f:
     call DirectionToVector
-    call L_01_4cb4
+    call ActorTryVectorSliding
     jr nz, .L_01_57ab
     ld h, $cf
     jr .L_01_581c
@@ -2796,8 +2796,8 @@ L_01_5775::
 .L_01_57c9:
     ld [hl], a
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bbe
+    ld [wTargetRange], a
+    call ActorFindNearestAlly
     ret z
     cp a, $04
     ret nc
@@ -2807,8 +2807,8 @@ L_01_5775::
     jr .L_01_57f2
 .L_01_57dd:
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bbe
+    ld [wTargetRange], a
+    call ActorFindNearestAlly
     jr z, .L_01_5854
     ld d, a
     ldh a, [hCurObject]
@@ -2820,11 +2820,11 @@ L_01_5775::
 .L_01_57f2:
     push hl
     ld l, b
-    call L_01_4d9d
+    call ActorVectorToward
     call VectorToDirection
     ld a, c
     xor a, $04
-    call L_01_49bb
+    call FindClearDirection
     ld a, l
     pop hl
     cp a, $ff
@@ -2866,15 +2866,15 @@ L_01_5775::
     ld a, [hl]
     cp a, b
     ret z
-    jp L_01_4f87
+    jp ActorToggleFrame
 .L_01_583f:
     ld a, [hl]
     or a, a
     jr z, .L_01_5847
-    call L_01_4aa3
+    call ActorStepAroundHeading
     ret nz
 .L_01_5847:
-    call L_01_4d12
+    call ActorStepRandom
 .L_01_584a:
     ld a, $7f
     jr z, .L_01_5850
@@ -2885,8 +2885,8 @@ L_01_5775::
     ld [hl], a
     ret
 .L_01_5854:
-    jp L_01_4d12
-L_01_5857::
+    jp ActorStepRandom
+ActorBehavior26::  ; behaviour 26 (type 41): countdown in $cfxx steps its sprite to $e2/$e0 and raises its hit points up to $96; keeps away from or moves toward an opponent within 30
     ld h, $cf
     ld a, [hl]
     sub a, $02
@@ -2908,12 +2908,12 @@ L_01_5857::
     ld a, $96
 .L_01_5876:
     ld [hl], a
-    call L_01_4c99
+    call ActorIsMoving
     ret nz
     push bc
     ld a, $1e
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     pop de
     jr z, .L_01_5899
     ld a, d
@@ -2921,14 +2921,14 @@ L_01_5857::
     jr nc, .L_01_5895
     cp a, $1e
     jr nc, .L_01_5899
-    call L_01_4caf
+    call ActorStepToward
     jr .L_01_5898
 .L_01_5895:
-    call L_01_4cea
+    call ActorStepAwaySideways
 .L_01_5898:
     ret nz
 .L_01_5899:
-    jp L_01_4d12
+    jp ActorStepRandom
 .L_01_589c:
     cp a, $fe
     jr nz, .L_01_58a5
@@ -2940,11 +2940,11 @@ L_01_5857::
     and a, $0c
     jr nz, .L_01_58b7
     push bc
-    call L_01_4ead
+    call ActorFindAdjacentTarget
     jr z, .L_01_58b6
     ldh a, [hCurObject]
     ld l, a
-    call L_01_4f35
+    call ActorMeleeAttack
 .L_01_58b6:
     pop bc
 .L_01_58b7:
@@ -2960,11 +2960,11 @@ L_01_5857::
     and a, $04
     ret nz
 .L_01_58c8:
-    jp L_01_4f87
-L_01_58cb::
+    jp ActorToggleFrame
+ActorSummonNearTarget::  ; B = target slot: puts a new actor of type 5 (SpawnActors with BC = $0405) about 6 half-cells from the target in the direction from it to the actor
     ld l, b
     push hl
-    call L_01_4d9d
+    call ActorVectorToward
     call VectorToDirection
     pop hl
     ld h, $c1
@@ -3010,8 +3010,8 @@ L_01_58cb::
     and a, c
     ld e, a
     ld bc, $0405
-    jp L_01_7442
-L_01_5915::
+    jp SpawnActors
+ActorBehavior27::  ; behaviour 27 (lich): two-phase state machine on $cfxx and hit points ($ff = dormant
     ld h, $cf
     ld a, [hl]
     or a, a
@@ -3022,26 +3022,26 @@ L_01_5915::
     jr nz, .L_01_594d
     ldh a, [hFrameRandom]
     and a, $03
-    jp nz, L_01_4f82
-    call L_01_4ead
+    jp nz, ActorIdleAnimate
+    call ActorFindAdjacentTarget
     ldh a, [hCurObject]
     ld l, a
     jr z, .L_01_593a
-    call L_01_4ac5
+    call ActorCannotAttack
     ret nz
     ld a, $84
-    jp L_01_4f40
+    jp ActorMeleeAttackWith
 .L_01_593a:
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr nz, .L_01_5946
     jr .L_01_594a
 .L_01_5946:
-    call L_01_4caf
+    call ActorStepToward
     ret nz
 .L_01_594a:
-    jp L_01_4d12
+    jp ActorStepRandom
 .L_01_594d:
     ld h, $cf
     ld a, $40
@@ -3081,16 +3081,16 @@ L_01_5915::
     rrca
     ret nc
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     ret z
-    jp L_01_58cb
+    jp ActorSummonNearTarget
 .L_01_5995:
     cp a, $74
     ret c
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_594a
     jr .L_01_5946
 .L_01_59a4:
@@ -3101,8 +3101,8 @@ L_01_5915::
     ld b, $d2
     jr .L_01_5967
 .L_01_59ae:
-    jp L_01_5531
-L_01_59b1::
+    jp ActorBehavior17ShootChase
+ActorBehavior28LargeHead::  ; behaviour 28 (dragon head 20): head of a multi-part monster: flips the frames of all linked parts and shoots at an opponent within 10
     and a, $e0
     ret nz
     ld h, $c5
@@ -3114,7 +3114,7 @@ L_01_59b1::
     ld c, a
 .L_01_59bf:
     push hl
-    call L_01_4f8c
+    call ActorToggleFrameFlip
     pop hl
     ld h, $cf
     ld l, [hl]
@@ -3126,15 +3126,15 @@ L_01_59b1::
     ld [hl], a
     jr .L_01_59bf
 .L_01_59d3:
-    call L_01_4ac5
+    call ActorCannotAttack
     ret nz
     ld a, $0a
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     ret z
     ld a, b
-    jp L_01_4e57
-L_01_59e4::
+    jp ActorFireAtTarget
+ActorToggleFramesAllParts::  ; flips the animation frame of every part in the linked ring $cfxx starting at the current actor
     ldh a, [hCurObject]
     ld l, a
 .L_01_59e7:
@@ -3143,7 +3143,7 @@ L_01_59e4::
     ld a, [hl]
     and a, $20
     ld c, a
-    call L_01_4f8c
+    call ActorToggleFrameFlip
     pop hl
     ld h, $cf
     ld l, [hl]
@@ -3151,25 +3151,25 @@ L_01_59e4::
     cp a, l
     ret z
     jr .L_01_59e7
-L_01_59fb::
-    call L_01_4c99
+ActorBehavior29LargeBody::  ; behaviour 29 (type 24
+    call ActorIsMoving
     ret nz
-    call L_01_4917
+    call ActorCopyFlagsToParts
     ld a, $0f
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_5a5a
     cp a, $07
     jr nc, .L_01_5a54
     push bc
     ldh a, [hCurObject]
     ld l, a
-    call L_01_4ac5
+    call ActorCannotAttack
     pop bc
     jr nz, .L_01_5a20
     ld a, b
     push bc
-    call L_01_4e57
+    call ActorFireAtTarget
     pop bc
 .L_01_5a20:
     ldh a, [hCurObject]
@@ -3177,7 +3177,7 @@ L_01_59fb::
     ld h, $cf
     ld l, [hl]
     push bc
-    call L_01_4ac5
+    call ActorCannotAttack
     pop bc
     jr nz, .L_01_5a4c
     call L_01_48c0
@@ -3186,7 +3186,7 @@ L_01_59fb::
     inc [hl]
     inc [hl]
     ld a, b
-    call L_01_4e57
+    call ActorFireAtTarget
     cp a, $20
     jr nz, .L_01_5a45
     dec e
@@ -3204,44 +3204,44 @@ L_01_59fb::
 .L_01_5a4c:
     ldh a, [hFrameRandom]
     and a, $c0
-    jp z, L_01_59e4
+    jp z, ActorToggleFramesAllParts
     ret
 .L_01_5a54:
-    call L_01_4caf
+    call ActorStepToward
     jr nz, .L_01_5a5e
     ret nz
 .L_01_5a5a:
-    call L_01_4d12
+    call ActorStepRandom
     ret z
 .L_01_5a5e:
-    ldh a, [$ffad]
+    ldh a, [hActorMoveVector]
     call L_01_4940
     ret z
-    jp L_01_59e4
-L_01_5a67::
+    jp ActorToggleFramesAllParts
+ActorCountClearSteps::  ; C = direction
     push bc
     push hl
-    call L_01_4975
+    call CountClearSteps
     ld a, b
     pop hl
     pop bc
     ret
-L_01_5a70::
-    call L_01_4c99
+ActorBehavior30Gazer::  ; behaviour 30 (gazer): keeps 4 to 8 half-cells from an opponent
+    call ActorIsMoving
     ret nz
-    call L_01_4ac5
+    call ActorCannotAttack
     jr nz, .L_01_5ade
     ld h, $ca
     ld a, [hl]
     or a, a
     jr nz, .L_01_5ae1
     ld a, $0c
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_5adb
     cp a, $04
     jr nc, .L_01_5a93
-    call L_01_4d03
+    call ActorStepAway
 .L_01_5a90:
     ret nz
     jr .L_01_5adb
@@ -3249,7 +3249,7 @@ L_01_5a70::
     cp a, $08
     jr c, .L_01_5aa6
 .L_01_5a97:
-    call L_01_4caf
+    call ActorStepToward
     jr .L_01_5a90
 .L_01_5a9c:
     ld l, b
@@ -3260,9 +3260,9 @@ L_01_5a70::
     jr .L_01_5a97
 .L_01_5aa6:
     ld a, b
-    call L_01_4a61
+    call ActorIsTargetDiagonal
     jr z, .L_01_5ac5
-    call L_01_4a95
+    call ActorIsOffsetInLine
     jr nz, .L_01_5a9c
     ld a, e
     inc a
@@ -3290,18 +3290,18 @@ L_01_5a70::
     ret nz
 .L_01_5ad7:
     ld a, b
-    jp L_01_4e57
+    jp ActorFireAtTarget
 .L_01_5adb:
-    jp L_01_4d12
+    jp ActorStepRandom
 .L_01_5ade:
-    jp L_01_4f82
+    jp ActorIdleAnimate
 .L_01_5ae1:
     ld a, $10
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     ret z
     ld a, b
-    call L_01_4a61
+    call ActorIsTargetDiagonal
     jr z, .L_01_5ac5
     ld a, d
     or a, a
@@ -3322,25 +3322,25 @@ L_01_5a70::
     ldh a, [hCurObject]
     ld l, a
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     ret nz
-    call L_01_4aa3
+    call ActorStepAroundHeading
     ret nz
 .L_01_5b11:
-    call L_01_4bc7
+    call ActorFindNearestEnemy
     jr z, .L_01_5adb
-    call L_01_4ca1
+    call ActorStepTowardMinorAxis
     ret nz
     jr .L_01_5adb
 .L_01_5b1c:
     ld b, d
     inc b
     ld c, $02
-    call L_01_5a67
+    call ActorCountClearSteps
     or a, a
     jr nz, .L_01_5b3c
     ld c, $06
-    call L_01_5a67
+    call ActorCountClearSteps
     ld c, $02
     or a, a
     jr nz, .L_01_5b37
@@ -3355,7 +3355,7 @@ L_01_5a70::
     jr .L_01_5b01
 .L_01_5b3c:
     ld c, $06
-    call L_01_5a67
+    call ActorCountClearSteps
     or a, a
     jr nz, .L_01_5b11
     jr .L_01_5b37
@@ -3379,12 +3379,12 @@ L_01_5b56::
 .L_01_5b60:
     push hl
     push bc
-    call L_01_4f8c
+    call ActorToggleFrameFlip
     pop bc
     pop hl
     ret
-L_01_5b68::
-    call L_01_4c99
+ActorBehavior31Frog::  ; behaviour 31 (frog 30
+    call ActorIsMoving
     ret nz
     ld h, $cb
     ld a, [hl]
@@ -3449,16 +3449,16 @@ L_01_5b68::
     ld b, $80
     jp L_01_5b46
 .L_01_5bc7:
-    call L_01_4ac5
+    call ActorCannotAttack
     jp nz, .L_01_5c60
     ld a, $04
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     ldh a, [hCurObject]
     ld l, a
     jp z, .L_01_5c60
     ld a, b
-    call L_01_4a7d
+    call ActorIsTargetInLine
     jr nz, .L_01_5c60
     ld a, d
     or a, a
@@ -3503,7 +3503,7 @@ L_01_5b68::
     ld b, $66
     ld c, $02
     call L_00_0162
-    call L_01_4e97
+    call ActorStartCooldown
     pop hl
     dec [hl]
     dec [hl]
@@ -3539,7 +3539,7 @@ L_01_5b68::
     ld b, $66
     ld c, $06
     call L_00_0162
-    call L_01_4e97
+    call ActorStartCooldown
     jr .L_01_5c2a
 .L_01_5c60:
     ldh a, [hFrameRandom]
@@ -3556,13 +3556,13 @@ L_01_5b68::
     ret
 .L_01_5c75:
     ld a, $0a
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     ret z
     ld l, b
-    call L_01_4d9d
+    call ActorVectorToward
     ld b, a
-    call L_01_48a5
+    call DeflectVectorRandomly
     ld c, a
     push bc
     call L_01_48d5
@@ -3652,7 +3652,7 @@ L_01_5b68::
     xor a, $08
     ld b, $80
     jr .L_01_5ce2
-L_01_5d0c::
+CopyObjectSlot::  ; E = source slot
     ld h, $c0
     ld d, h
     ld c, $10
@@ -3664,8 +3664,8 @@ L_01_5d0c::
     dec c
     jr nz, .L_01_5d11
     ret
-L_01_5d19::
-    call L_01_4c99
+ActorBehavior32LargeMonster::  ; behaviour 32 (top of a large monster 23): walks the body parts
+    call ActorIsMoving
     ret nz
     ldh a, [hFrameRandom]
     and a, $7e
@@ -3673,31 +3673,31 @@ L_01_5d19::
     jr nz, .L_01_5d29
     farcall L_02_4029
 .L_01_5d29:
-    call L_01_4917
+    call ActorCopyFlagsToParts
     ld a, $0c
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_5d4f
     cp a, $04
     jr nc, .L_01_5d4a
     push bc
     ldh a, [hCurObject]
     ld l, a
-    call L_01_4ac5
+    call ActorCannotAttack
     pop bc
     jr nz, .L_01_5d4a
     ld c, b
     push bc
-    call L_01_4f35
+    call ActorMeleeAttack
     pop bc
 .L_01_5d4a:
-    call L_01_4caf
+    call ActorStepToward
     jr nz, .L_01_5d53
 .L_01_5d4f:
-    call L_01_4d12
+    call ActorStepRandom
     ret z
 .L_01_5d53:
-    ldh a, [$ffad]
+    ldh a, [hActorMoveVector]
     call L_01_4940
     ret z
     ldh a, [$ffaf]
@@ -3730,7 +3730,7 @@ L_01_5d19::
     dec d
     jr nz, .L_01_5d7a
 .L_01_5d83:
-    jp L_01_59e4
+    jp ActorToggleFramesAllParts
 .L_01_5d86:
     push hl
     ld h, $ce
@@ -3783,7 +3783,7 @@ L_01_5d19::
     ld h, e
     jr .L_01_5d7a
 .L_01_5dce:
-    call L_01_5e68
+    call CountFreeObjectSlots
     cp a, $03
     jp c, .L_01_5d83
     ld h, $c1
@@ -3814,7 +3814,7 @@ L_01_5d19::
     call FindFreeObjectSlot
     jr nz, .L_01_5e64
     pop de
-    call L_01_5d0c
+    call CopyObjectSlot
     ld d, $cf
     ld a, l
     ld [de], a
@@ -3826,7 +3826,7 @@ L_01_5d19::
     jp .L_01_5d83
 .L_01_5e13:
     pop de
-    call L_01_5d0c
+    call CopyObjectSlot
     ld d, $cf
     ld a, l
     ld [de], a
@@ -3890,7 +3890,7 @@ L_01_5d19::
 .L_01_5e64:
     pop hl
     jp .L_01_5d83
-L_01_5e68::
+CountFreeObjectSlots::  ; A = number of object slots from $e3 to $ff not in use ($c5xx bit 1 clear)
     push hl
     push bc
     ld b, $00
@@ -3910,16 +3910,16 @@ L_01_5e68::
     pop bc
     pop hl
     ret
-L_01_5e7f::
-    call L_01_4c99
+ActorBehavior34::  ; behaviour 34 (type 44 pirate): while its hit points are $30 and no opponent is within 3 it waits and now and then dashes down; otherwise it turns into actor type $25
+    call ActorIsMoving
     ret nz
     ld h, $cc
     ld a, [hl]
     cp a, $30
     jr nz, .L_01_5e97
     ld a, $03
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     ldh a, [hCurObject]
     ld l, a
     jr z, .L_01_5e9c
@@ -3940,11 +3940,11 @@ L_01_5e7f::
     ret nz
     ld [hl], $10
     ld a, $70
-    jp L_01_4c92
-L_01_5eb0::
+    jp ActorTryMove
+ActorBehavior35::  ; behaviour 35 (type 27): when a player is within 3 it sets bit 0 of $c92f and stores its slot in $cf4f; otherwise attacks
     ld a, $0a
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_5ed2
     cp a, $03
     jr nc, .L_01_5ed2
@@ -3959,11 +3959,11 @@ L_01_5eb0::
     ld [$cf4f], a
     ret
 .L_01_5ed2:
-    call L_01_4c99
+    call ActorIsMoving
     ret nz
-    call L_01_4ac5
-    jp nz, L_01_4f82
-    call L_01_4bc7
+    call ActorCannotAttack
+    jp nz, ActorIdleAnimate
+    call ActorFindNearestEnemy
     jr z, .L_01_5ef1
     ldh a, [hFrameRandom]
     bit 2, a
@@ -3971,13 +3971,13 @@ L_01_5eb0::
     and a, $38
     ret nz
     ld a, b
-    jp L_01_4e57
+    jp ActorFireAtTarget
 .L_01_5eee:
-    jp L_01_4caf
+    jp ActorStepToward
 .L_01_5ef1:
-    jp L_01_4d12
-L_01_5ef4::
-    call L_01_4c99
+    jp ActorStepRandom
+ActorBehavior36::  ; behaviour 36 (type 40): random moves with sound $30; heading in $cfxx and its frame from the low bits of $cfxx
+    call ActorIsMoving
     jr nz, .L_01_5f3a
     ld h, $c1
     ld e, [hl]
@@ -4053,7 +4053,7 @@ L_01_5ef4::
     ld [hl+], a
     ldh [hOamDmaPending], a
     ret
-L_01_5f63::
+ActorIsSpeaker::  ; Z when the current actor's type + 1 is the talk speaker of player 1 or 2 (wTalkSpeaker): such an actor stands still
     ld de, wTalkSpeaker
     ld h, $cd
     ld c, [hl]
@@ -4064,10 +4064,10 @@ L_01_5f63::
     ld a, [de]
     cp a, c
     ret
-L_01_5f70::
-    call L_01_4c99
+ActorBehavior37RouteScript::  ; behaviour 37 (townsfolk
+    call ActorIsMoving
     ret nz
-    call L_01_5f63
+    call ActorIsSpeaker
     ret z
     push hl
     farcall L_03_5c7c
@@ -4099,7 +4099,7 @@ L_01_5f70::
     jr nz, .L_01_5fa8
     ldh a, [hFrameRandom]
     and a, $18
-    jp nz, L_01_4d12
+    jp nz, ActorStepRandom
     jr .L_01_6007
 .L_01_5fa8:
     dec a
@@ -4113,7 +4113,7 @@ L_01_5f70::
     ld a, [de]
     rrca
     ret c
-    jp nz, L_01_4f82
+    jp nz, ActorIdleAnimate
 .L_01_5fb9:
     push de
     ldh a, [$ffac]
@@ -4169,7 +4169,7 @@ L_01_5f70::
 .L_01_5ffe:
     push hl
     push de
-    call L_01_4f82
+    call ActorIdleAnimate
     pop de
     pop hl
     jr .L_01_6036
@@ -4188,17 +4188,17 @@ L_01_5f70::
     ld [hl], b
     dec h
     ld [hl], c
-    call L_01_4dc6
+    call ActorVectorTowardExact
     ld c, a
     ldh a, [hCurObject]
     ld l, a
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     jr nz, .L_01_6033
     ret nz
     ld h, $ce
     set 6, [hl]
-    call L_01_4cbc
+    call ActorSlideFallback
     ld h, $ce
     res 6, [hl]
 .L_01_6033:
@@ -4271,7 +4271,7 @@ L_01_5f70::
 .L_01_608e:
     add a, $d6
     jp ReplaceMapCell
-L_01_6093::
+ActorBehavior38::  ; behaviour 38 (type 49): removes itself unless the object linked at $cfxx is in use and within about 3 half-cells
     ld c, l
     ld h, $c1
     ld a, [hl]
@@ -4296,8 +4296,8 @@ L_01_6093::
 .L_01_60b3:
     ld l, c
     jp RemoveObject
-L_01_60b7::
-    call L_01_4c99
+ActorBehavior39::  ; behaviour 39 (type 39): moves along a chosen heading in $cfxx with sound $2f when it turns; approaches an opponent within 20
+    call ActorIsMoving
     ret nz
     ld h, $cf
     ld a, [hl]
@@ -4307,10 +4307,10 @@ L_01_60b7::
     rlca
     jr c, .L_01_60d5
     ld a, $14
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_60d5
-    call L_01_4caf
+    call ActorStepToward
     ret nz
 .L_01_60d5:
     ldh a, [hCurObject]
@@ -4340,7 +4340,7 @@ L_01_60b7::
 .L_01_60f9:
     call DirectionToVector
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     ret nz
     ld h, $cf
     ld a, [hl]
@@ -4386,11 +4386,11 @@ L_01_60b7::
 L_01_613c::
     call DirectionToVector
     ld a, c
-    call L_01_4c92
+    call ActorTryMove
     ld h, $cf
     ld a, [hl]
     ret
-L_01_6147::
+ActorBehavior40MarkedCell::  ; behaviour 40 (types 50-52): removes itself after 128 idle frames or on reaching the cell stored in $cf07/$cf08 (kind-2 action $2a); fires game event $fc when its sprite is $23
     ld h, $c3
     ld a, [hl]
     ld h, $cf
@@ -4409,7 +4409,7 @@ L_01_6147::
     inc h
     ld b, [hl]
     ld c, l
-    ld hl, $cf07
+    ld hl, wMarkedPos
     sub a, [hl]
     inc a
     cp a, $03
@@ -4428,8 +4428,8 @@ L_01_6147::
     call z, RunGameEvent
 .L_01_6179:
     jp RemoveObject
-L_01_617c::
-    call L_01_4c99
+ActorBehavior41::  ; behaviour 41 (type 57): fires missile $2d at an opponent within 16 then waits 31 ticks; else approaches or shoots when in line within 10
+    call ActorIsMoving
     ret nz
     ld h, $cf
     ld a, [hl]
@@ -4437,53 +4437,53 @@ L_01_617c::
     jr z, .L_01_618b
     dec a
     ld [hl], a
-    jp L_01_4f82
+    jp ActorIdleAnimate
 .L_01_618b:
-    call L_01_49e0
+    call FindMissileToDodge
     jr z, .L_01_61ab
     ld c, b
     ld a, $10
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     ld l, b
     ld a, $2d
     ldh [hScrollStepY], a
     ldh [hScrollStepX], a
-    call L_01_4e69
+    call ActorFireMissileToward
     ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld [hl], $1f
     ret
 .L_01_61ab:
-    call L_01_4ac5
+    call ActorCannotAttack
     ret nz
     ld a, $0a
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_61c3
     ld a, b
-    call L_01_4a7d
+    call ActorIsTargetInLine
     jr nz, .L_01_61c6
     ld a, b
-    call L_01_4e57
+    call ActorFireAtTarget
 .L_01_61c3:
-    jp L_01_4f82
+    jp ActorIdleAnimate
 .L_01_61c6:
-    call L_01_4ca1
+    call ActorStepTowardMinorAxis
     ret nz
-    jp L_01_4d12
-L_01_61cd::
+    jp ActorStepRandom
+ActorBehaviorCompanionOrRoute::  ; behaviours 42
     ld a, l
     cp a, $e2
-    jp nz, L_01_5f70
-    call L_01_4c99
+    jp nz, ActorBehavior37RouteScript
+    call ActorIsMoving
     ret nz
-    call L_01_5f63
+    call ActorIsSpeaker
     ret z
     ld a, $14
-    ld [$c26c], a
-    call L_01_4c2b
+    ld [wTargetRange], a
+    call ActorFindNearestPlayer
     jr z, .L_01_61e9
     cp a, $05
     jr nc, .L_01_6219
@@ -4492,11 +4492,11 @@ L_01_61cd::
     ld l, a
     ld h, $cb
     set 4, [hl]
-    call L_01_4ac5
+    call ActorCannotAttack
     jr nz, .L_01_6232
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_6232
     ld d, a
     ld l, b
@@ -4512,19 +4512,19 @@ L_01_61cd::
     cp a, $04
     jr nc, .L_01_6220
     ld a, b
-    jp L_01_4e57
+    jp ActorFireAtTarget
 .L_01_6219:
     ldh a, [hCurObject]
     ld l, a
     ld h, $cb
     res 4, [hl]
 .L_01_6220:
-    call L_01_4caf
+    call ActorStepToward
     jr z, .L_01_6232
     ldh a, [hCurObject]
     ld l, a
     ld h, $cf
-    ldh a, [$ffad]
+    ldh a, [hActorMoveVector]
     call VectorToDirection
     inc c
     ld [hl], c
@@ -4547,19 +4547,19 @@ L_01_61cd::
     dec a
     call DirectionToVector
     ld a, c
-    call L_01_4c92
-    jp L_01_4aa3
-L_01_6250::
+    call ActorTryMove
+    jp ActorStepAroundHeading
+ActorBehavior43CompanionOrRoute::  ; behaviour 43: as ActorBehaviorCompanionOrRoute with a gentler fighting radius; other slots run the route script
     ld a, l
     cp a, $e2
-    jp nz, L_01_5f70
-    call L_01_4c99
+    jp nz, ActorBehavior37RouteScript
+    call ActorIsMoving
     ret nz
-    call L_01_5f63
+    call ActorIsSpeaker
     ret z
     ld a, $14
-    ld [$c26c], a
-    call L_01_4c2b
+    ld [wTargetRange], a
+    call ActorFindNearestPlayer
     jr z, .L_01_626c
     cp a, $04
     jr nc, .L_01_627f
@@ -4567,26 +4567,26 @@ L_01_6250::
     ldh a, [hCurObject]
     ld l, a
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_6286
-    call L_01_4cea
+    call ActorStepAwaySideways
     ret nz
     jr .L_01_6286
 .L_01_627f:
     ldh a, [hCurObject]
     ld l, a
-    call L_01_4caf
+    call ActorStepToward
     ret nz
 .L_01_6286:
-    jp L_01_4f82
-L_01_6289::
+    jp ActorIdleAnimate
+ActorBehavior46::  ; behaviour 46 (blob 86): counts in $cfxx; once bit 1 of $d639 (talk flag 15) is set it turns into type $27
     ld h, $cf
     ld a, [hl]
     inc a
     and a, $03
     ld [hl], a
-    jp z, L_01_4f87
+    jp z, ActorToggleFrame
     ld a, [$d639]
     and a, $02
     ret z
@@ -4594,33 +4594,33 @@ L_01_6289::
     ld h, $cd
     ld [hl], $28
     ret
-L_01_62a0::
-    call L_01_4c99
+ActorBehavior47::  ; behaviour 47 (type 54): stays within 4 half-cells of the nearest ally (range 20)
+    call ActorIsMoving
     ret nz
-    call L_01_4ac5
+    call ActorCannotAttack
     jr z, .L_01_62b2
     ldh a, [hFrameRandom]
     and a, $60
-    jp nz, L_01_4f82
+    jp nz, ActorIdleAnimate
     jr .L_01_62d5
 .L_01_62b2:
     ld a, $14
-    ld [$c26c], a
-    call L_01_4bbe
+    ld [wTargetRange], a
+    call ActorFindNearestAlly
     jr z, .L_01_62c4
     cp a, $04
     jr c, .L_01_62c4
-    call L_01_4caf
+    call ActorStepToward
     ret nz
 .L_01_62c4:
     ldh a, [hCurObject]
     ld l, a
     ld a, $09
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_62d5
     ld a, b
-    jp L_01_4e57
+    jp ActorFireAtTarget
 .L_01_62d5:
     ldh a, [hCurObject]
     ld l, a
@@ -4639,12 +4639,12 @@ L_01_62a0::
     dec a
     call DirectionToVector
     ld a, c
-    call L_01_4c92
-    jp L_01_4aa3
-L_01_62f3::
-    call L_01_4c99
+    call ActorTryMove
+    jp ActorStepAroundHeading
+ActorBehavior48::  ; behaviour 48 (type 55): stationary-style shooter: shoots an aligned target
+    call ActorIsMoving
     ret nz
-    call L_01_4ac5
+    call ActorCannotAttack
     jr nz, .L_01_6303
     ld h, $ca
     ld a, [hl]
@@ -4652,44 +4652,44 @@ L_01_62f3::
     or a, [hl]
     jr z, .L_01_6306
 .L_01_6303:
-    jp L_01_4f82
+    jp ActorIdleAnimate
 .L_01_6306:
     ld a, $02
-    ld [$c26c], a
-    call L_01_4d2d
+    ld [wTargetRange], a
+    call ActorFindAlignedTarget
     jr z, .L_01_631a
     ld b, a
     ldh a, [hFrameRandom]
     and a, $10
     ret nz
     ld a, b
-    jp L_01_4e57
+    jp ActorFireAtTarget
 .L_01_631a:
     ld a, $0a
-    ld [$c26c], a
-    call L_01_4bc7
+    ld [wTargetRange], a
+    call ActorFindNearestEnemy
     jr z, .L_01_6331
     cp a, $05
     jr nc, .L_01_632d
-    call L_01_4ca1
+    call ActorStepTowardMinorAxis
     jr .L_01_6330
 .L_01_632d:
-    call L_01_4caf
+    call ActorStepToward
 .L_01_6330:
     ret nz
 .L_01_6331:
     ld a, $14
-    ld [$c26c], a
+    ld [wTargetRange], a
     ldh a, [hCurObject]
     ld l, a
-    call L_01_4bbe
+    call ActorFindNearestAlly
     jr z, .L_01_6342
-    call L_01_4caf
+    call ActorStepToward
     ret nz
 .L_01_6342:
-    jp L_01_4d12
-L_01_6345::
-    call L_01_4c99
+    jp ActorStepRandom
+ActorBehavior49::  ; behaviour 49 (types 77 78): when no player is adjacent and its hit points are $60 it fires missile type $42 now and then; otherwise it turns into type $38 with sprite $32
+    call ActorIsMoving
     ret nz
     ldh a, [hFrameRandom]
     and a, $38
@@ -4698,14 +4698,14 @@ L_01_6345::
     ld a, [hl]
     cp a, $60
     jr nz, .L_01_639c
-    call L_01_4ead
+    call ActorFindAdjacentTarget
     ldh a, [hCurObject]
     ld l, a
     jr nz, .L_01_639c
     ldh a, [hFrameRandom]
     and a, $07
     jr nz, .L_01_637b
-    call L_01_4ac5
+    call ActorCannotAttack
     jr nz, .L_01_637b
     ld bc, $4204
     ld h, $ce
@@ -4715,7 +4715,7 @@ L_01_6345::
 .L_01_6373:
     ld h, $c9
     call L_00_0162
-    call L_01_4e97
+    call ActorStartCooldown
 .L_01_637b:
     ld h, $ce
     bit 0, [hl]
@@ -4763,8 +4763,8 @@ L_01_6345::
     pop bc
     ld a, c
 .L_01_63c2:
-    jp L_01_4c92
-L_01_63c5::
+    jp ActorTryMove
+ActorBehavior51::  ; behaviour 51 (type 75): steps its OAM tile through sprites $24 $25 and $fe from the state in $cfxx
     ld h, $c6
     ld a, [hl]
     or a, a
@@ -4804,58 +4804,58 @@ L_01_63c5::
     ldh [hOamDmaPending], a
     ret
     INCBIN "assets/bank_01/63fc.bin"
-    dw L_01_4fbe
-    dw L_01_5002
-    dw L_01_5015
-    dw L_01_507f
-    dw L_01_5128
-    dw L_01_5183
-    dw L_01_51f0
-    dw L_01_51ec
-    dw L_01_522e
-    dw L_01_527d
-    dw L_01_530d
-    dw L_01_535d
-    dw L_01_538c
-    dw L_01_5404
-    dw L_01_5459
-    dw L_01_549c
-    dw L_01_5531
-    dw L_01_5569
-    dw L_01_558a
-    dw L_01_55e6
-    dw L_01_5642
-    dw L_01_5683
-    dw L_01_56e8
-    dw L_01_5757
-    dw L_01_5775
-    dw L_01_5857
-    dw L_01_5915
-    dw L_01_59b1
-    dw L_01_59fb
-    dw L_01_5a70
-    dw L_01_5b68
-    dw L_01_5d19
-    dw L_01_4f82
-    dw L_01_5e7f
-    dw L_01_5eb0
-    dw L_01_5ef4
-    dw L_01_5f70
-    dw L_01_6093
-    dw L_01_60b7
-    dw L_01_6147
-    dw L_01_617c
-    dw L_01_61cd
-    dw L_01_6250
-    dw L_01_61cd
-    dw L_01_61cd
-    dw L_01_6289
-    dw L_01_62a0
-    dw L_01_62f3
-    dw L_01_6345
-    dw L_01_61cd
-    dw L_01_63c5
-L_01_6464::
+    dw ActorBehavior01Flutter
+    dw ActorBehavior02StationaryShooter
+    dw ActorBehavior03WanderChase
+    dw ActorBehavior04DodgeAndShoot
+    dw ActorBehavior05
+    dw ActorBehavior06ChaseBite
+    dw ActorBehavior07PatrolTurn
+    dw ActorBehavior08PatrolReverse
+    dw ActorBehavior09WanderMelee
+    dw ActorBehavior10WebSpinner
+    dw ActorBehavior11ChaseShoot
+    dw ActorBehavior12Hunter
+    dw ActorBehavior13GremlinThief
+    dw ActorBehavior14WanderChase
+    dw ActorBehavior15
+    dw ActorBehavior16DodgeAndShoot
+    dw ActorBehavior17ShootChase
+    dw ActorBehavior18Ambush
+    dw ActorBehavior19WallFollowLeft
+    dw ActorBehavior20WallFollowRight
+    dw ActorBehavior21ShootChase
+    dw ActorBehavior22Teleport
+    dw ActorBehavior23
+    dw ActorBehavior24SlowStalker
+    dw ActorBehavior25
+    dw ActorBehavior26
+    dw ActorBehavior27
+    dw ActorBehavior28LargeHead
+    dw ActorBehavior29LargeBody
+    dw ActorBehavior30Gazer
+    dw ActorBehavior31Frog
+    dw ActorBehavior32LargeMonster
+    dw ActorIdleAnimate
+    dw ActorBehavior34
+    dw ActorBehavior35
+    dw ActorBehavior36
+    dw ActorBehavior37RouteScript
+    dw ActorBehavior38
+    dw ActorBehavior39
+    dw ActorBehavior40MarkedCell
+    dw ActorBehavior41
+    dw ActorBehaviorCompanionOrRoute
+    dw ActorBehavior43CompanionOrRoute
+    dw ActorBehaviorCompanionOrRoute
+    dw ActorBehaviorCompanionOrRoute
+    dw ActorBehavior46
+    dw ActorBehavior47
+    dw ActorBehavior48
+    dw ActorBehavior49
+    dw ActorBehaviorCompanionOrRoute
+    dw ActorBehavior51
+ResolveCellForDraw::  ; DE = wMap address: A = the cell to draw: event cells $d5+ become their disguise (ResolveEventCell/8)
     xor a, a
     ld [wMetatileVariant], a
     ldh a, [hAreaFlags]
@@ -5020,7 +5020,7 @@ L_01_6464::
     cp a, $d5
     call nc, ResolveEventCell
     jr .L_01_64dc
-L_01_6549::
+FindFloorCellNear::  ; HL = wMap address of a chest cell: stores in $c256 the nearest floor-like cell ($1f $60 $88-$8d) within 3 cells
     ld c, $01
 .L_01_654b:
     ld a, c
@@ -5117,9 +5117,9 @@ L_01_6549::
     jr nz, .L_01_654b
     ld a, $60
 .L_01_65c7:
-    ld [$c256], a
+    ld [wFoundFloorCell], a
     ret
-L_01_65cb::
+PlaySoundNearPlayerOf::  ; A = sound
     push de
     push hl
     push bc
@@ -5139,7 +5139,7 @@ L_01_65cb::
     pop hl
     pop de
     ret
-L_01_65e3::
+PlayItemSound::  ; BC = item object slot ($c6xx): sound $0d
     ld b, $c6
     ld a, [bc]
     or a, a
@@ -5147,8 +5147,8 @@ L_01_65e3::
     jr z, .L_01_65ec
     inc a
 .L_01_65ec:
-    jp L_01_65cb
-L_01_65ef::
+    jp PlaySoundNearPlayerOf
+PickUpItem::  ; HL = wMap address of an item cell ($ef+n): adds the item to the inventory (food
     xor a, a
     ld [wMetatileVariant], a
     ld a, [hl]
@@ -5275,7 +5275,7 @@ L_01_65ef::
     cp a, $22
     jr nz, .L_01_66bd
     ld a, $10
-    call L_01_65cb
+    call PlaySoundNearPlayerOf
     inc e
     inc e
     ld a, [de]
@@ -5298,7 +5298,7 @@ L_01_65ef::
     cp a, $23
     jr nz, .L_01_66d6
     ld a, $16
-    call L_01_65cb
+    call PlaySoundNearPlayerOf
     inc e
     inc e
     inc e
@@ -5319,7 +5319,7 @@ L_01_65ef::
     ld b, $05
 .L_01_66de:
     ld a, $0f
-    call L_01_65cb
+    call PlaySoundNearPlayerOf
     ld a, [de]
     add a, b
     daa
@@ -5338,11 +5338,11 @@ L_01_65ef::
     cp a, $2d
     jr nc, .L_01_6704
     ld [de], a
-    call L_01_65e3
+    call PlayItemSound
     ld b, $c4
     jr .L_01_6718
 .L_01_6704:
-    call L_01_65e3
+    call PlayItemSound
     ld a, e
     and a, $7f
     cp a, $7f
@@ -5396,7 +5396,7 @@ L_01_65ef::
 .L_01_674f:
     push hl
     call ReplaceMapCell
-    ld hl, $c4b0
+    ld hl, wItemCells
     ld c, $10
 .L_01_6758:
     ld a, [hl+]
@@ -5409,7 +5409,7 @@ L_01_65ef::
 .L_01_6764:
     pop hl
     ret
-L_01_6766::
+PlaySoundIfCellNear::  ; D = cell value
     push bc
     push hl
     push de
@@ -5533,14 +5533,14 @@ L_01_6766::
     jr nz, .L_01_67cc
     pop de
     jr .L_01_67ed
-L_01_6804::
+ToggleMetatileSlot::  ; HL = wMetatileKeys slot
     ld a, [hl]
     cp a, d
-    jr z, L_01_680b
+    jr z, SetMetatileSlotKey
     cp a, e
     ret nz
     ld e, d
-L_01_680b::
+SetMetatileSlotKey::  ; HL = wMetatileKeys slot
     ldh a, [hScrollStepY]
     or a, a
     jr nz, .L_01_6816
@@ -5563,7 +5563,7 @@ L_01_6818::
     cp a, d
     ret nz
     push de
-    call L_01_680b
+    call SetMetatileSlotKey
     pop de
     ld a, d
     cp a, $c9
@@ -5574,8 +5574,8 @@ L_01_6818::
     ld d, e
 .L_01_6833:
     ld b, $20
-    jr L_01_6844
-L_01_6837::
+    jr StartCellAmbientSound
+CycleMetatileSlot3::  ; HL = slot
     ld a, [hl]
     cp a, d
     jr z, .L_01_6842
@@ -5586,13 +5586,13 @@ L_01_6837::
     ret nz
     ld e, d
 .L_01_6842:
-    jr L_01_680b
-L_01_6844::
+    jr SetMetatileSlotKey
+StartCellAmbientSound::  ; B = sound class bit ($20 $40 $80...)
     ld a, [$cf31]
     ld e, a
     and a, b
     jr z, .L_01_6850
-    ld a, [$cf30]
+    ld a, [wAmbientSounds]
     and a, b
     ret nz
 .L_01_6850:
@@ -5601,13 +5601,13 @@ L_01_6844::
     ld [$cf31], a
     push bc
     ld e, $80
-    call L_01_6766
+    call PlaySoundIfCellNear
     pop bc
-    ld a, [$cf30]
+    ld a, [wAmbientSounds]
     bit 7, e
     jr nz, .L_01_688c
     or a, b
-    ld [$cf30], a
+    ld [wAmbientSounds], a
     ld a, [$cf32]
     or a, b
     ld [$cf32], a
@@ -5638,9 +5638,9 @@ L_01_6844::
     ret z
     cpl
     and a, e
-    ld [$cf30], a
+    ld [wAmbientSounds], a
     ret
-L_01_6897::
+UpdateAmbientSounds::  ; per frame: random overworld sounds $49-$4c
     ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_01_68b6
@@ -5660,7 +5660,7 @@ L_01_6897::
     ldh a, [hFrameCount]
     and a, $02
     jr z, .L_01_68cb
-    ld a, [$c9b9]
+    ld a, [wShakeStep]
     or a, a
     jr nz, .L_01_68cb
     ld a, [$cee0]
@@ -5735,26 +5735,26 @@ L_01_6897::
 .L_01_6923:
     cp a, $f9
     jr nz, .L_01_68fe
-    ld a, [$cf30]
+    ld a, [wAmbientSounds]
     bit 4, a
     ret z
     res 4, a
-    ld [$cf30], a
+    ld [wAmbientSounds], a
     ld l, $10
     farcall SoundStopSfxByMaskEntry
     ret
 .L_01_6939:
-    ld a, [$cf30]
+    ld a, [wAmbientSounds]
     set 4, a
-    ld [$cf30], a
+    ld [wAmbientSounds], a
     ld l, $2a
     farcall SoundPlayIfIdleEntry
     ret
-L_01_6948::
-    call L_01_6897
+UpdateAreaAnimation::  ; per frame (EndFrame): ambient sounds
+    call UpdateAmbientSounds
     xor a, a
     ld [$cf31], a
-    ld a, [$cf30]
+    ld a, [wAmbientSounds]
     ld [$cf32], a
     ld a, [$cf33]
     inc a
@@ -5792,7 +5792,7 @@ L_01_6948::
     xor a, a
 .L_01_6990:
     ld e, a
-    call L_01_680b
+    call SetMetatileSlotKey
 .L_01_6994:
     ldh a, [hFrameCount]
     ld c, a
@@ -5810,7 +5810,7 @@ L_01_6948::
     jr nz, .L_01_69b2
     ld de, $66e6
     ld b, $e7
-    call L_01_6837
+    call CycleMetatileSlot3
 .L_01_69b2:
     jp .L_01_6af2
 .L_01_69b5:
@@ -5819,21 +5819,21 @@ L_01_6948::
     bit 4, c
     jr nz, .L_01_69c3
     ld de, $68e8
-    call L_01_6804
+    call ToggleMetatileSlot
 .L_01_69c3:
     ld de, $09d5
     ld b, $d6
-    call L_01_6837
+    call CycleMetatileSlot3
     jr nz, .L_01_69d2
     ld b, $80
-    call L_01_6844
+    call StartCellAmbientSound
 .L_01_69d2:
     ld de, $0ad7
     ld b, $d8
-    call L_01_6837
+    call CycleMetatileSlot3
     jr nz, .L_01_69e1
     ld b, $80
-    call L_01_6844
+    call StartCellAmbientSound
 .L_01_69e1:
     jp .L_01_6af2
 .L_01_69e4:
@@ -5842,7 +5842,7 @@ L_01_6948::
     bit 4, c
     jr z, .L_01_69f2
     ld de, $69e9
-    call L_01_6804
+    call ToggleMetatileSlot
 .L_01_69f2:
     ld de, $cdf1
     call L_01_6818
@@ -5857,7 +5857,7 @@ L_01_6948::
     bit 4, c
     jr nz, .L_01_6a15
     ld de, $6aea
-    call L_01_6804
+    call ToggleMetatileSlot
 .L_01_6a15:
     ld de, $d0f4
     call L_01_6818
@@ -5872,7 +5872,7 @@ L_01_6948::
     bit 4, c
     jr z, .L_01_6a38
     ld de, $6beb
-    call L_01_6804
+    call ToggleMetatileSlot
 .L_01_6a38:
     ld de, $d3f7
     call L_01_6818
@@ -5899,13 +5899,13 @@ L_01_6948::
     jr nz, .L_01_6a6b
 .L_01_6a67:
     ld e, a
-    call L_01_680b
+    call SetMetatileSlotKey
 .L_01_6a6b:
     ld de, $75fa
-    call L_01_6804
+    call ToggleMetatileSlot
     jr nz, .L_01_6a78
     ld e, $1c
-    call L_01_6766
+    call PlaySoundIfCellNear
 .L_01_6a78:
     ld de, $cadf
     call L_01_6818
@@ -5920,12 +5920,12 @@ L_01_6948::
     bit 4, c
     jr nz, .L_01_6ac1
     ld de, $c3ec
-    call L_01_6804
+    call ToggleMetatileSlot
     jr nz, .L_01_6aa5
     bit 5, c
     jr z, .L_01_6aa5
     ld e, $25
-    call L_01_6766
+    call PlaySoundIfCellNear
 .L_01_6aa5:
     bit 5, c
     jr z, .L_01_6abf
@@ -5934,11 +5934,11 @@ L_01_6948::
     jr z, .L_01_6ab3
     ld de, $fcb7
 .L_01_6ab3:
-    call L_01_6804
+    call ToggleMetatileSlot
     jr nz, .L_01_6abf
     ld d, $b7
     ld e, $24
-    call L_01_6766
+    call PlaySoundIfCellNear
 .L_01_6abf:
     jr .L_01_6af2
 .L_01_6ac1:
@@ -5957,18 +5957,18 @@ L_01_6948::
     jr nz, .L_01_6aa5
 .L_01_6ad7:
     ld e, a
-    call L_01_680b
+    call SetMetatileSlotKey
     jr .L_01_6af2
 .L_01_6add:
     ld de, $2bed
     ld b, $f0
-    call L_01_6837
+    call CycleMetatileSlot3
     jr nz, .L_01_6aec
     ld b, $40
-    call L_01_6844
+    call StartCellAmbientSound
 .L_01_6aec:
     ld de, $3bfe
-    call L_01_6804
+    call ToggleMetatileSlot
 .L_01_6af2:
     inc l
     ld a, l
@@ -5979,11 +5979,11 @@ L_01_6948::
     jr c, .L_01_6b16
     xor a, a
     ld [$cf33], a
-    ld a, [$cf30]
+    ld a, [wAmbientSounds]
     bit 5, a
     jr z, .L_01_6b16
     and a, $df
-    ld [$cf30], a
+    ld [wAmbientSounds], a
     ld l, $20
     farcall SoundStopSfxByMaskEntry
 .L_01_6b16:
@@ -5994,14 +5994,14 @@ L_01_6948::
     and a, b
     ret z
     ld c, a
-    ld a, [$cf30]
+    ld a, [wAmbientSounds]
     and a, b
     xor a, c
     ret z
     ld l, a
     farcall SoundStopSfxByMaskEntry
     ret
-L_01_6b2e::
+TestEntryCondition::  ; HL = entry byte 1: for a kind-2 entry with byte 2 $3a-$3e tests its flag (RunEntryAction); Z = skip this entry and the next
     ld a, [hl]
     and a, $e0
     cp a, $80
@@ -6027,7 +6027,7 @@ L_01_6b2e::
     swap a
     and a, $0e
     ld b, a
-    call L_01_6f91
+    call RunEntryAction
     pop hl
     pop bc
     pop de
@@ -6051,10 +6051,10 @@ L_01_6b2e::
     dec c
     xor a, a
     ret
-L_01_6b6b::
-    call L_01_6b6f
+ClearTempEquipPair::  ; HL = $d617 or $d697: ClearTempEquip on both equipment bytes
+    call ClearTempEquip
     inc l
-L_01_6b6f::
+ClearTempEquip::  ; HL = equipment byte: when it is $3d $41 or $26-$28 sets it to 0 and requests HUD update $18
     ld a, [hl]
     cp a, $3d
     jr z, .L_01_6b7e
@@ -6068,7 +6068,7 @@ L_01_6b6f::
     ld [hl], $00
     ld a, $18
     jp RequestVBlankUpdate
-L_01_6b85::
+ClearTempInventory::  ; HL = inventory of one player: zeroes every item $3d $41 $26-$28 and its count
     ld c, $11
 .L_01_6b87:
     ld a, [hl+]
@@ -6091,7 +6091,7 @@ L_01_6b85::
     dec c
     jr nz, .L_01_6b87
     ret
-L_01_6ba4::
+SetUpAreaEntries::  ; area-entry set-up (stub 1:$410c): stops sounds
     ld a, $c4
     ldh [rOBP0], a
     ld hl, $0480
@@ -6103,7 +6103,7 @@ L_01_6ba4::
     dec h
     jr nz, .L_01_6bab
     xor a, a
-    ld [$cf30], a
+    ld [wAmbientSounds], a
     ldh a, [$ffb3]
     or a, a
     jr nz, .L_01_6bc9
@@ -6116,13 +6116,13 @@ L_01_6ba4::
     and a, $fd
     ld [$d639], a
     ld hl, wInventory
-    call L_01_6b85
+    call ClearTempInventory
     ld l, $80
-    call L_01_6b85
+    call ClearTempInventory
     ld l, $17
-    call L_01_6b6b
+    call ClearTempEquipPair
     ld l, $97
-    call L_01_6b6b
+    call ClearTempEquipPair
     ld hl, $cbe0
     res 5, [hl]
     inc l
@@ -6136,7 +6136,7 @@ L_01_6ba4::
     ld [hl+], a
     ld [hl+], a
     ld [hl], a
-    ld hl, $cf07
+    ld hl, wMarkedPos
     ld a, $80
     ld [hl+], a
     ld [hl+], a
@@ -6161,7 +6161,7 @@ L_01_6ba4::
     ld hl, $c500
     ld bc, rLCDC
     call FillBytes
-    ld hl, $c1b0
+    ld hl, wPriceTags
     ld bc, rNR10
     call FillBytes
     ld hl, $cf10
@@ -6174,7 +6174,7 @@ L_01_6ba4::
     ld de, $cf10
     ld a, $10
     call CopyBytesA
-    call L_01_75b1
+    call ClearNonPlayerObjects
     ld hl, EntrancePositions
     ld a, [hl+]
     ld de, $c500
@@ -6192,7 +6192,7 @@ L_01_6ba4::
     ld c, [hl]
     inc l
     push hl
-    call L_01_751c
+    call SpawnActorAt
     pop hl
     dec l
     pop de
@@ -6242,7 +6242,7 @@ L_01_6ba4::
     ld e, $b0
     ld hl, $c301
 .L_01_6cad:
-    call L_01_6b2e
+    call TestEntryCondition
     jr z, .L_01_6cf6
     ld a, [hl]
     and a, $c0
@@ -6262,7 +6262,7 @@ L_01_6ba4::
     and a, $1f
     rlca
     ld e, a
-    call L_01_754c
+    call PickRandomFreeSquare
     call HalfCellsToMapAddr
     ld a, [hl]
     pop de
@@ -6298,12 +6298,12 @@ L_01_6ba4::
     inc l
     dec c
     jr nz, .L_01_6cad
-    call L_01_75b1
+    call ClearNonPlayerObjects
     ld a, [wEntryCount]
     ld c, a
     ld hl, $c301
 .L_01_6d06:
-    call L_01_6b2e
+    call TestEntryCondition
     jr z, .L_01_6d53
     ld a, [hl]
     and a, $c0
@@ -6323,7 +6323,7 @@ L_01_6ba4::
     and a, $1f
     rlca
     ld d, a
-    call L_01_754c
+    call PickRandomFreeSquare
     ld a, [hl+]
     and a, $20
     rrca
@@ -6346,7 +6346,7 @@ L_01_6ba4::
     ld a, [hl]
     push af
     ld [hl], $00
-    call L_01_7442
+    call SpawnActors
     ld hl, $c5e2
     pop af
     ld [hl-], a
@@ -6366,10 +6366,10 @@ L_01_6ba4::
 .L_01_6d59:
     ld a, [wEntryCount]
     ld c, a
-    ld de, $c1b0
+    ld de, wPriceTags
     ld hl, $c301
 .L_01_6d63:
-    call L_01_6b2e
+    call TestEntryCondition
     jr z, .L_01_6dc6
     ld a, [hl+]
     and a, $c0
@@ -6417,7 +6417,7 @@ L_01_6ba4::
     push de
     ld c, [hl]
 .L_01_6da4:
-    call L_01_6f91
+    call RunEntryAction
 .L_01_6da7:
     pop de
     pop bc
@@ -6475,7 +6475,7 @@ L_01_6ba4::
     cp a, h
     jr nc, .L_01_6dd2
     ret
-L_01_6df4::
+AdvanceMissilePathStep::  ; A = path nibble
     push bc
     ld h, a
     ld b, $01
@@ -6554,7 +6554,7 @@ L_01_6df4::
     add a, d
     ld d, a
     ret
-L_01_6e5f::
+ChangeMetatileSlots::  ; D = cell
     push bc
     ld hl, wMetatileKeys
     ld c, $28
@@ -6628,8 +6628,8 @@ L_01_6e7b::
     push de
     call HalfCellsToMapAddr
     ld a, [hl]
-    ld [$cf4d], a
-    call L_01_7e26
+    ld [wBlockedCell], a
+    call TryPushBlock
     ld hl, $c1ff
     xor a, a
     ld [hl], a
@@ -6673,7 +6673,7 @@ L_01_6eec::
     set 0, [hl]
     ld de, $c4dd
 .L_01_6f06:
-    call L_01_6e5f
+    call ChangeMetatileSlots
     call L_01_6e7b
     ld hl, wMap
     ld b, $00
@@ -6735,9 +6735,9 @@ L_01_6eec::
     ld a, d
     ld d, e
     ld e, a
-    jp L_01_6e5f
-L_01_6f64::
-    ld a, [$c9b9]
+    jp ChangeMetatileSlots
+UpdateScreenShake::  ; while $c9b9 is not 0 adds the next (dx
+    ld a, [wShakeStep]
     or a, a
     ret z
     ld b, a
@@ -6759,14 +6759,14 @@ L_01_6f64::
     ldh [rSCY], a
     ld a, b
     add a, $02
-    ld [$c9b9], a
+    ld [wShakeStep], a
     ret
 .L_01_6f89:
-    ld [$c9b9], a
+    ld [wShakeStep], a
     inc a
     ld [$c20e], a
     ret
-L_01_6f91::
+RunEntryAction::  ; B = arrival bits
     ld a, c
     cp a, $30
     jr c, .L_01_6fe4
@@ -6872,7 +6872,7 @@ L_01_6f91::
     ldh a, [hCurObject]
     cp a, $e3
     ret nc
-    ld a, [$c92b]
+    ld a, [wEntryIndex]
     ld c, a
     add a, a
     add a, c
@@ -6915,7 +6915,7 @@ L_01_6f91::
 .L_01_7056:
     cp a, $2a
     jr nz, .L_01_7061
-    ld hl, $cf07
+    ld hl, wMarkedPos
     ld [hl], e
     inc l
     ld [hl], d
@@ -6984,13 +6984,13 @@ L_01_6f91::
     and a, $18
     ret nz
 .L_01_70c9:
-    ld a, [$c92b]
+    ld a, [wEntryIndex]
 .L_01_70cc:
     inc a
     ld c, a
     push bc
     push hl
-    jp L_01_7279
+    jp MakeEntry
 .L_01_70d3:
     cp a, $2c
     jr nz, .L_01_70de
@@ -7004,7 +7004,7 @@ L_01_6f91::
     call NextRandom
     and a, $01
     ld b, a
-    ld a, [$c92b]
+    ld a, [wEntryIndex]
     add a, b
     jr .L_01_70cc
 .L_01_70ee:
@@ -7024,7 +7024,7 @@ L_01_6f91::
     jr .L_01_70fc
 .L_01_7102:
     ld b, a
-    ld a, [$c748]
+    ld a, [wSwitchBits]
     bit 0, c
     jr z, .L_01_710d
     or a, b
@@ -7035,7 +7035,7 @@ L_01_6f91::
     cpl
     and a, c
 .L_01_7111:
-    ld [$c748], a
+    ld [wSwitchBits], a
     ret
 .L_01_7115:
     ld a, c
@@ -7060,7 +7060,7 @@ L_01_6f91::
     bit 0, b
     jr z, .L_01_714b
     push hl
-    ld a, [$c25a]
+    ld a, [wTriggerCell]
     ld h, a
     ld a, [$c25b]
     ld l, a
@@ -7107,7 +7107,7 @@ L_01_6f91::
     jr nz, .L_01_7187
     ld b, a
     ld a, $07
-    call L_01_722f
+    call PlaySoundIfCellVisible
     ld a, c
     and a, $fc
     or a, $80
@@ -7125,7 +7125,7 @@ L_01_6f91::
     jr nz, .L_01_71a5
     ld b, a
     ld a, $23
-    call L_01_722f
+    call PlaySoundIfCellVisible
     call NextRandom
     and a, $38
     add a, $18
@@ -7167,19 +7167,19 @@ L_01_6f91::
     jr nz, .L_01_71e4
 .L_01_71dd:
     ld a, $05
-    call L_01_722f
+    call PlaySoundIfCellVisible
     jr .L_01_71f7
 .L_01_71e4:
     cp a, $0e
     jr nz, .L_01_71ef
     ld a, $09
-    call L_01_722f
+    call PlaySoundIfCellVisible
     jr .L_01_71f7
 .L_01_71ef:
     cp a, $13
     jr nz, .L_01_71f7
     xor a, a
-    call L_01_722f
+    call PlaySoundIfCellVisible
 .L_01_71f7:
     ld a, l
     add a, $0a
@@ -7213,14 +7213,14 @@ L_01_6f91::
     ld l, a
     swap a
     and a, $0f
-    call nz, L_01_6df4
+    call nz, AdvanceMissilePathStep
     ld a, l
     and a, $0f
-    call L_01_6df4
+    call AdvanceMissilePathStep
     ldh a, [$ff9e]
     ld h, a
     jr .L_01_7202
-L_01_722f::
+PlaySoundIfCellVisible::  ; A = sound
     push af
     ldh a, [hAreaFlags]
     and a, $20
@@ -7268,7 +7268,7 @@ L_01_722f::
 .L_01_7268:
     pop af
     jp PlaySoundNearA
-L_01_726c::
+RunEventRecord::  ; HL = event record (FORMATS 3): runs its operations (b
     ld c, $01
     push bc
     ld a, [hl+]
@@ -7278,10 +7278,10 @@ L_01_726c::
     push hl
     ld a, b
     cp a, $fe
-    jr nz, L_01_72b8
-L_01_7279::
+    jr nz, RunEventMapOperation
+MakeEntry::  ; C = entry index (0-based
     ld a, c
-    ld [$c92b], a
+    ld [wEntryIndex], a
     rlca
     add a, c
     ld l, a
@@ -7305,25 +7305,25 @@ L_01_7279::
     ld b, a
     ld a, [hl-]
     ld c, a
-    call L_01_754c
+    call PickRandomFreeSquare
     ld a, [hl]
     and a, $c0
     jr nz, .L_01_72a7
-    call L_01_75d8
-    jr L_01_72b5
+    call MakeItem
+    jr MakeEntryDone
 .L_01_72a7:
     cp a, $40
     jr nz, .L_01_72b0
-    call L_01_7442
-    jr L_01_72b5
+    call SpawnActors
+    jr MakeEntryDone
 .L_01_72b0:
     cp a, $80
-    call z, L_01_6f91
-L_01_72b5::
+    call z, RunEntryAction
+MakeEntryDone::  ; common exit of RunEventRecord and MakeEntry: pops HL and BC
     pop hl
     pop bc
     ret
-L_01_72b8::
+RunEventMapOperation::  ; event operation that is not $fe: $ef moves a cell by a list 6 offset from $c25a
     cp a, $ef
     jr nz, .L_01_72f5
     ld a, c
@@ -7342,14 +7342,14 @@ L_01_72b8::
     and a, $0f
     sub a, $08
     ld e, a
-    ld a, [$c25a]
+    ld a, [wTriggerCell]
     ld h, a
     ld a, [$c25b]
     ld l, a
     or a, h
-    jr z, L_01_72b5
+    jr z, MakeEntryDone
     call AddCellOffset
-    jr nz, L_01_72b5
+    jr nz, MakeEntryDone
     ld a, b
     call ReplaceMapCell
     ld a, [$c225]
@@ -7360,7 +7360,7 @@ L_01_72b8::
     res 4, l
     dec a
     ld [hl], a
-    jr L_01_72b5
+    jr MakeEntryDone
 .L_01_72f5:
     ld a, b
     cp a, c
@@ -7373,7 +7373,7 @@ L_01_72b8::
     ld a, l
     ld [$c25b], a
     ld a, h
-    ld [$c25a], a
+    ld [wTriggerCell], a
     jr .L_01_7336
 .L_01_730a:
     inc l
@@ -7384,7 +7384,7 @@ L_01_72b8::
     jr nc, .L_01_72fc
     xor a, a
     ld [$c25b], a
-    ld [$c25a], a
+    ld [wTriggerCell], a
     jr .L_01_7336
 .L_01_731d:
     ld hl, wMap
@@ -7455,10 +7455,10 @@ InitActor::  ; copy an actor type record into object slot L: from DE = record + 
     ld a, $01
     ld [$cf4c], a
     ret
-L_01_736f::
+SpawnActorPart::  ; L = parent slot
     push af
     ld a, l
-    ldh [$ffad], a
+    ldh [hActorMoveVector], a
     ld h, $c1
     ld c, [hl]
     inc h
@@ -7476,22 +7476,22 @@ L_01_736f::
     xor a, a
     ld [hl], a
     ld b, l
-    ldh a, [$ffad]
+    ldh a, [hActorMoveVector]
     ld l, a
     ld h, $cf
     ld [hl], b
     ret
-L_01_7391::
+SpawnActorParts::  ; C = type + 1: for large monsters ($15 dragon head
     ld a, c
     cp a, $15
-    jr nz, L_01_73cc
-L_01_7396::
+    jr nz, SpawnActorPartsOther
+SpawnPartsThreeByTwo::  ; spawns the five parts after the first of a 3x2 sprite monster (sprites +2 to +10) and closes their ring
     push hl
     ld a, $02
-    call L_01_736f
+    call SpawnActorPart
     ld l, b
     ld a, $04
-    call L_01_736f
+    call SpawnActorPart
     ld l, b
     ld h, $c1
     ld a, [hl]
@@ -7502,7 +7502,7 @@ L_01_7396::
     inc [hl]
     push hl
     ld a, $06
-    call L_01_736f
+    call SpawnActorPart
     pop hl
     dec [hl]
     dec [hl]
@@ -7512,19 +7512,19 @@ L_01_7396::
     ld [hl], a
     ld l, b
     ld a, $08
-    call L_01_736f
+    call SpawnActorPart
     ld l, b
     ld a, $0a
-    call L_01_736f
+    call SpawnActorPart
     ld l, b
     pop bc
     ld h, $cf
     ld [hl], c
     ret
-L_01_73cc::
+SpawnActorPartsOther::  ; rest of SpawnActorParts: type + 1 = $2c makes 3x2 parts then moves the sprites
     cp a, $2c
     jr nz, .L_01_7406
-    call L_01_7396
+    call SpawnPartsThreeByTwo
     push de
     ld l, c
     ld h, $cd
@@ -7572,7 +7572,7 @@ L_01_73cc::
 .L_01_740a:
     push hl
     ld a, $02
-    call L_01_736f
+    call SpawnActorPart
     ld l, b
     ld h, $c1
     ld a, [hl]
@@ -7583,7 +7583,7 @@ L_01_73cc::
     inc [hl]
     push hl
     ld a, $04
-    call L_01_736f
+    call SpawnActorPart
     pop hl
     dec [hl]
     dec [hl]
@@ -7594,7 +7594,7 @@ L_01_73cc::
     ld l, b
     ld a, $06
 .L_01_742b:
-    call L_01_736f
+    call SpawnActorPart
     ld l, b
     pop bc
     ld h, $cf
@@ -7610,11 +7610,11 @@ L_01_73cc::
     cp a, $18
     jr z, .L_01_740a
     ret
-L_01_7442::
+SpawnActors::  ; B = entry arrival field
     srl b
     jr nc, .L_01_7457
     push bc
-    ld a, [$c25a]
+    ld a, [wTriggerCell]
     ld h, a
     ld a, [$c25b]
     ld l, a
@@ -7641,7 +7641,7 @@ L_01_7442::
     ld a, [de]
     ldh [$ffac], a
     pop de
-    ld hl, D_01_419b
+    ld hl, ActorPlacementOffsets
     ld c, $09
     inc b
 .L_01_7477:
@@ -7693,10 +7693,10 @@ L_01_7442::
     jr nz, .L_01_74f4
     bit 6, a
     jr z, .L_01_74cc
-    call L_01_7657
+    call IsTerrainBlocked
     jr nz, .L_01_7510
     inc e
-    call L_01_7657
+    call IsTerrainBlocked
     jr .L_01_74da
 .L_01_74cc:
     ld a, $01
@@ -7714,7 +7714,7 @@ L_01_7442::
     ld c, [hl]
     push bc
     ld [hl], $ff
-    call L_01_7703
+    call IsMoverBlockedByObject
     ld hl, hCurObject
     pop bc
     ld [hl], c
@@ -7734,7 +7734,7 @@ L_01_7442::
 .L_01_7500:
     xor a, a
     call InitActor
-    call L_01_7391
+    call SpawnActorParts
     pop hl
     pop bc
     dec c
@@ -7751,7 +7751,7 @@ L_01_7442::
     dec c
     jp nz, .L_01_7477
     ret
-L_01_751c::
+SpawnActorAt::  ; C = type
     ld a, c
     and a, $7f
     ldh [$ffa8], a
@@ -7763,10 +7763,10 @@ L_01_751c::
     ret nz
     xor a, a
     call InitActor
-    call L_01_7391
+    call SpawnActorParts
     xor a, a
     ret
-L_01_7535::
+SpawnActorAtSlotE2::  ; C = type
     ld a, c
     and a, $7f
     ldh [$ffa8], a
@@ -7777,10 +7777,10 @@ L_01_7535::
     ld l, $e2
     xor a, a
     call InitActor
-    call L_01_7391
+    call SpawnActorParts
     xor a, a
     ret
-L_01_754c::
+PickRandomFreeSquare::  ; DE = $3e
     ld a, $3e
     cp a, e
     ret nz
@@ -7826,7 +7826,7 @@ L_01_754c::
     push bc
     ld a, $ff
     ldh [hCurObject], a
-    call L_01_7720
+    call IsCellBlockedByObject
     pop bc
     ld a, b
     ldh [hCurObject], a
@@ -7849,7 +7849,7 @@ L_01_754c::
     jr nz, .L_01_756b
     ld d, $00
     jr .L_01_756b
-L_01_75b1::
+ClearNonPlayerObjects::  ; every object from slot $e3 up: clears its OAM and list entries
     ld hl, $c5e3
 .L_01_75b4:
     bit 1, [hl]
@@ -7875,9 +7875,9 @@ L_01_75b1::
     dec c
     jr nz, .L_01_75cd
     ret
-L_01_75d8::
+MakeItem::  ; C = item byte 2 (bit 6: use the cell in $c25a/$c25b)
     push bc
-    ld hl, $c4b0
+    ld hl, wItemCells
     ld c, $10
 .L_01_75de:
     ld a, [hl+]
@@ -7903,7 +7903,7 @@ L_01_75d8::
     push hl
     bit 6, c
     jr z, .L_01_760d
-    ld a, [$c25a]
+    ld a, [wTriggerCell]
     ld h, a
     ld a, [$c25b]
     ld l, a
@@ -7914,7 +7914,7 @@ L_01_75d8::
     call HalfCellsToMapAddr
 .L_01_7610:
     ld a, [hl]
-    ld [$c256], a
+    ld [wFoundFloorCell], a
     cp a, $d5
     call nc, ResolveEventCell
     cp a, $46
@@ -7930,7 +7930,7 @@ L_01_75d8::
 .L_01_762d:
     push af
     push hl
-    call L_01_6549
+    call FindFloorCellNear
     pop hl
     push hl
     call MapAddrToHalfCells
@@ -7943,7 +7943,7 @@ L_01_75d8::
 .L_01_7641:
     call PlaySoundNearA
 .L_01_7644:
-    ld a, [$c256]
+    ld a, [wFoundFloorCell]
     ld d, h
     ld e, l
     pop hl
@@ -7955,7 +7955,7 @@ L_01_75d8::
     ld l, e
     ld h, d
     jp ReplaceMapCell
-L_01_7657::
+IsTerrainBlocked::  ; D
     push de
     ldh a, [hAreaFlags]
     and a, $10
@@ -8069,7 +8069,7 @@ L_01_7657::
 .L_01_7701:
     and a, c
     ret
-L_01_7703::
+IsMoverBlockedByObject::  ; DE = half-cells + 1 of the target: Z when the current mover (hCurObject) is free to enter; missiles and some sprites skip the object test; then IsCellBlockedByObject
     dec e
     dec d
     ldh a, [hCurObject]
@@ -8083,16 +8083,16 @@ L_01_7703::
     cp a, $96
     ret z
     cp a, $66
-    jr c, L_01_7720
+    jr c, IsCellBlockedByObject
     cp a, $6f
-    jp c, L_01_77d6
+    jp c, ObjectNotBlocked
     cp a, $e2
     ret z
-L_01_7720::
+IsCellBlockedByObject::  ; hCurObject = mover to ignore: NZ when another object in use stands in the half-cell DE; contact may start a talk or push (ObjectContact)
     ldh a, [hCurObject]
     ld b, a
     ld hl, $c5e0
-L_01_7726::
+ObjectBlockLoop::  ; per-object test of IsCellBlockedByObject: object L overlaps the target square
     rst $28
     ld a, [hl]
     and a, $02
@@ -8114,7 +8114,7 @@ L_01_7726::
     jr nz, .L_01_7739
     ld l, c
 .L_01_7742:
-    jp L_01_77d1
+    jp ObjectBlockNextSlot
 .L_01_7745:
     ld h, $c4
     ld a, [hl]
@@ -8125,9 +8125,9 @@ L_01_7726::
     cp a, $66
     jr c, .L_01_775b
     cp a, $71
-    jr c, L_01_77cf
+    jr c, ObjectBlockNext
     cp a, $e2
-    jr z, L_01_77cf
+    jr z, ObjectBlockNext
 .L_01_775b:
     ld h, $c2
     ld a, b
@@ -8154,23 +8154,23 @@ L_01_7726::
     ld h, $c4
     ld a, [hl]
     cp a, $26
-    jr z, L_01_77d8
+    jr z, ObjectContact
     cp a, $30
-    jr z, L_01_77d8
+    jr z, ObjectContact
     ld c, l
     ld l, b
     ld a, [hl]
     ld l, c
     cp a, $30
-    jr z, L_01_77cf
+    jr z, ObjectBlockNext
     cp a, $26
-    jr z, L_01_77cf
-    jr L_01_77d8
+    jr z, ObjectBlockNext
+    jr ObjectContact
 .L_01_7791:
     ld h, $c3
     ld a, [hl]
     or a, a
-    jr z, L_01_77cf
+    jr z, ObjectBlockNext
     ld c, a
     dec h
     and a, $f0
@@ -8194,7 +8194,7 @@ L_01_7726::
 .L_01_77b5:
     cp a, $02
 .L_01_77b7:
-    jr nc, L_01_77cf
+    jr nc, ObjectBlockNext
     ld h, $c1
     ld a, c
     and a, $0f
@@ -8209,16 +8209,16 @@ L_01_7726::
     inc a
     cp a, $03
     jr c, .L_01_7778
-L_01_77cf::
+ObjectBlockNext::  ; IsCellBlockedByObject: next object ($c5xx page)
     ld h, $c5
-L_01_77d1::
+ObjectBlockNextSlot::  ; IsCellBlockedByObject: advance L (SwapPlayerSlot order) and test the next object
     rst $28
     inc l
-    jp nz, L_01_7726
-L_01_77d6::
+    jp nz, ObjectBlockLoop
+ObjectNotBlocked::  ; IsCellBlockedByObject exit: Z
     xor a, a
     ret
-L_01_77d8::
+ObjectContact::  ; B = mover
     ldh a, [$ffb3]
     or a, a
     jr nz, .L_01_77e7
@@ -8228,7 +8228,7 @@ L_01_77d8::
     ld a, [hl]
     pop hl
     cp a, $52
-    jr nc, L_01_77cf
+    jr nc, ObjectBlockNext
 .L_01_77e7:
     ld a, $ff
     ldh [$ffb2], a
@@ -8238,7 +8238,7 @@ L_01_77d8::
     ld a, l
     cp a, $e2
     jp z, .L_01_7899
-    jr c, L_01_77cf
+    jr c, ObjectBlockNext
     ld h, $cd
     ld a, [hl]
     cp a, $53
@@ -8356,12 +8356,12 @@ L_01_77d8::
     ld l, b
     xor a, a
     ret
-L_01_789c::
-    ld a, [$c74b]
+UpdateEventTimers::  ; per frame (UpdateGameFrame): counts $c74b down (cells $da-$dc
+    ld a, [wCellCountdown]
     or a, a
     jr z, .L_01_78e6
     dec a
-    ld [$c74b], a
+    ld [wCellCountdown], a
     ld b, $da
     cp a, $60
     jr z, .L_01_78c2
@@ -8405,10 +8405,10 @@ L_01_789c::
     cp a, $50
     jr nz, .L_01_78c5
 .L_01_78e6:
-    ld a, [$c26f]
+    ld a, [wTimerPhase]
     inc a
     and a, $07
-    ld [$c26f], a
+    ld [wTimerPhase], a
     ld b, a
     ld c, a
     ld a, $80
@@ -8420,7 +8420,7 @@ L_01_789c::
     jr .L_01_78f4
 .L_01_78fa:
     ld c, a
-    ld a, [$c748]
+    ld a, [wSwitchBits]
     and a, c
     ret nz
     ld a, b
@@ -8464,11 +8464,11 @@ L_01_789c::
     add a, $55
     ld [hl], a
     ret nc
-    ld a, [$c748]
+    ld a, [wSwitchBits]
     rrca
     ret c
     jp RunGameEvent
-L_01_7945::
+UpdateObjectSprites::  ; per frame: gives every object in use that is on screen an OAM pair (FindFreeOamPair + DrawObjectSprite) and frees the OAM of the others; special case for slot $e1 when $c21d = $e0 (copies its position to player 1 and calls SwitchOverworldSection; purpose unverified)
     ld a, [$c2e0]
     ld d, a
     ld a, [$c1e0]
@@ -8597,11 +8597,11 @@ L_01_7945::
     ld a, [hl]
     or a, a
     jr nz, .L_01_7a51
-    call L_01_7d5b
+    call FindFreeOamPair
     or a, a
     jr z, .L_01_7a51
     ld [hl], a
-    call L_01_7a54
+    call DrawObjectSprite
     jp .L_01_7984
 .L_01_7a15:
     ld a, l
@@ -8620,7 +8620,7 @@ L_01_7945::
     ld [hl+], a
     push hl
     push de
-    call L_01_7b44
+    call SetScrollFromObject
     ld a, $01
     ld [$c20e], a
     call ResetSpritesAndMissiles
@@ -8642,7 +8642,7 @@ L_01_7945::
     ld [hl], a
 .L_01_7a51:
     jp .L_01_7984
-L_01_7a54::
+DrawObjectSprite::  ; L = object slot (OAM offset + 2 from $c6xx)
     push de
     push hl
     ld h, $c3
@@ -8811,16 +8811,16 @@ L_01_7a54::
     ld a, b
     sub a, $02
     jr .L_01_7b17
-L_01_7b44::
+SetScrollFromObject::  ; HL = $c2xx of an object: sets bit 3 of hScrollY and hScrollX from the low bit of its y and x half-cell (x inverted on the overworld)
     ldh a, [hAreaFlags]
     and a, $10
     swap a
     ld c, a
     ld de, hScrollY
-    call L_01_7b53
+    call SetScrollBitFromParity
     dec h
     inc e
-L_01_7b53::
+SetScrollBitFromParity::  ; HL = position byte
     ld a, [hl]
     and a, $01
     xor a, c
@@ -8833,7 +8833,7 @@ L_01_7b53::
     or a, b
     ld [de], a
     ret
-L_01_7b61::
+DrawMissileSprite::  ; HL = pointer into a missile record: writes the missile's two OAM sprites at the OAM offset kept in the record (as DrawObjectSprite)
     push de
     push hl
     dec l
@@ -8982,7 +8982,7 @@ L_01_7b61::
     ld a, $01
     ldh [hOamDmaPending], a
     ret
-L_01_7c32::
+IsMissileVisible::  ; HL = pointer into a missile record: NZ when its cell is not hidden in the $d700 bitmap (a hidden one is remembered in bit 6 of its flags); area flag bit 5 = always visible
     ldh a, [hAreaFlags]
     and a, $20
     ret nz
@@ -9040,7 +9040,7 @@ L_01_7c32::
     pop hl
     xor a, a
     ret
-L_01_7c79::
+UpdateMissileSprites::  ; per frame: gives every missile in wMissiles on screen an OAM pair and DrawMissileSprite
     ld a, [$c2e0]
     ld d, a
     ld a, [$c1e0]
@@ -9169,16 +9169,16 @@ L_01_7c79::
     inc l
     inc l
     inc l
-    call L_01_7c32
+    call IsMissileVisible
     jr z, .L_01_7cc3
     ld a, [hl]
     or a, a
     jr nz, .L_01_7cc3
-    call L_01_7d5b
+    call FindFreeOamPair
     or a, a
     jr z, .L_01_7cc3
     ld [hl], a
-    call L_01_7b61
+    call DrawMissileSprite
     jp .L_01_7cc3
 .L_01_7d4a:
     pop hl
@@ -9194,7 +9194,7 @@ L_01_7c79::
     ld [hl], a
 .L_01_7d58:
     jp .L_01_7cc3
-L_01_7d5b::
+FindFreeOamPair::  ; A = OAM shadow offset + 2 of the first free sprite pair in $c000-$c09f (both y and x zero)
     push hl
     ld hl, $c000
 .L_01_7d5f:
@@ -9217,7 +9217,7 @@ L_01_7d5b::
     xor a, a
     pop hl
     ret
-L_01_7d76::
+RevivePlayer::  ; L = slot ($e0 or $e1): after death ($cb bit 6 = ghost
     push hl
     farcall SoundFadeOutIfPlayingEntry
     pop hl
@@ -9278,7 +9278,7 @@ L_01_7d76::
     ld h, $c5
     res 1, [hl]
     push hl
-    call L_01_7442
+    call SpawnActors
     pop hl
     set 1, [hl]
     ld a, [$cf57]
@@ -9308,7 +9308,7 @@ L_01_7d76::
     jr nz, .L_01_7e23
     call WaitVideoIdle
     ld hl, $c2e0
-    call L_01_7b44
+    call SetScrollFromObject
     ld a, $01
     ld [$c20e], a
     call ResetSpritesAndMissiles
@@ -9320,7 +9320,7 @@ L_01_7d76::
     call L_00_0386
 .L_01_7e23:
     jp L_00_0b6a
-L_01_7e26::
+TryPushBlock::  ; called by StartObjectMove (stub 1:$413c): when the cell in front ($cf4d: $35 $36 $46 $4d) can be pushed two cells on (floor beyond
     ldh a, [hAreaFlags]
     and a, $10
     ret nz
@@ -9333,7 +9333,7 @@ L_01_7e26::
 .L_01_7e34:
     ld a, $ff
     ld [$c92c], a
-    ld a, [$cf4d]
+    ld a, [wBlockedCell]
     cp a, $d5
     call nc, ResolveEventCell
     cp a, $35
@@ -9347,7 +9347,7 @@ L_01_7e26::
 .L_01_7e50:
     ldh a, [hScrollStepY]
     or a, a
-    jr nz, L_01_7e73
+    jr nz, PushBlockStep
     ldh a, [hCurObject]
     ld l, a
     ld h, $c1
@@ -9368,7 +9368,7 @@ L_01_7e26::
     ret z
     cp a, $4d
     ret z
-L_01_7e73::
+PushBlockStep::  ; body of TryPushBlock: checks the cell two squares ahead
     ldh a, [hCurObject]
     ld l, a
     ld h, $c1
@@ -9411,7 +9411,7 @@ L_01_7e73::
     ldh [$ff91], a
     cp a, $35
     jr nz, .L_01_7f02
-    ld a, [$cf4d]
+    ld a, [wBlockedCell]
     cp a, $d5
     call nc, ResolveEventCell
     cp a, $35
@@ -9447,7 +9447,7 @@ L_01_7e73::
     ld [$c92d], a
 .L_01_7eea:
     push de
-    call L_01_7e73
+    call PushBlockStep
     pop de
     push af
     ldh a, [hCurObject]
@@ -9458,7 +9458,7 @@ L_01_7e73::
     ld [hl], d
     pop af
     jr nz, .L_01_7eff
-    jp L_01_7e73
+    jp PushBlockStep
 .L_01_7efe:
     pop hl
 .L_01_7eff:
@@ -9477,11 +9477,11 @@ L_01_7e73::
     push hl
     dec d
     push de
-    call L_01_7720
+    call IsCellBlockedByObject
     pop de
     jr nz, .L_01_7efe
     dec d
-    call L_01_7720
+    call IsCellBlockedByObject
     jr nz, .L_01_7efe
     ldh a, [hCurObject]
     ld l, a
@@ -9519,7 +9519,7 @@ L_01_7e73::
     jr c, .L_01_7f83
     cp a, $ef
     jr nc, .L_01_7f83
-    ld [$cf4d], a
+    ld [wBlockedCell], a
     pop bc
     push bc
     ld a, [bc]
@@ -9529,7 +9529,7 @@ L_01_7e73::
     jr nc, .L_01_7f83
     ldh a, [$ff91]
     call ReplaceMapCell
-    ld a, [$cf4d]
+    ld a, [wBlockedCell]
     pop hl
     push hl
     call ReplaceMapCell
@@ -9537,7 +9537,7 @@ L_01_7e73::
     ld a, l
     ld [$c25b], a
     ld a, h
-    ld [$c25a], a
+    ld [wTriggerCell], a
     ld b, $0b
     call RunGameEvent
     xor a, a
@@ -9545,7 +9545,7 @@ L_01_7e73::
 .L_01_7f83:
     ldh a, [$ff91]
     call ReplaceMapCell
-    ld a, [$cf4d]
+    ld a, [wBlockedCell]
     pop hl
     call ReplaceMapCell
     xor a, a

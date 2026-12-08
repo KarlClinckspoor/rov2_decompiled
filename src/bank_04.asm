@@ -991,7 +991,7 @@ SoundReset::  ; silence everything: NR52 off then on
     ldh [rNR50], a
     ld [wSfxQueueWrite], a
     ld [wSfxQueueRead], a
-    ld [$cf30], a
+    ld [wAmbientSounds], a
     ld c, $14
     ldh [c], a
     ld c, $19
@@ -1121,11 +1121,11 @@ SoundFadeOutIfPlaying::  ; if any song is playing set the fade-out speed ($ca5a 
     ret
 SoundSetMusicFlag::  ; $c256 = 1 if any song is playing
     xor a, a
-    ld [$c256], a
+    ld [wFoundFloorCell], a
     call SoundIsIdle
     ret z
     ld a, $01
-    ld [$c256], a
+    ld [wFoundFloorCell], a
     ret
 SoundIsIdle::  ; Z when all four channels sit on the idle script ($4802/$4804
     ld d, $ca

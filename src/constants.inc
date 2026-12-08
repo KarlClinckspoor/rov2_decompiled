@@ -58,3 +58,25 @@ DEF wTalkTest       EQU $ce00 ; result of the last talk test; nonzero = true
 DEF wTalkPlayer     EQU $ce01 ; 0 = player 1, nonzero = player 2
 DEF wTalkBuffer     EQU $d400 ; zero-ended text being assembled (phrases expanded) before TalkDrawBuffer
 DEF wInventory      EQU $d600 ; 17 item ids, counts (BCD) at +$20; equipment $d616-$d618; coins $d632; flags $d638-$d63f; player 2 +$80
+
+; Naming lane C3 (actors, items and events in bank 1; names/notes-c3.md)
+DEF wPriceTags      EQU $c1b0 ; kind-2 price tags: (price index, wMap address lo, hi) triples
+DEF wFoundFloorCell EQU $c256 ; cell value picked by FindFloorCellNear (chest replacement) and kept by MakeItem
+DEF wTriggerCell    EQU $c25a ; word, hi at $c25a and lo at $c25b: wMap address of the cell that fired the trigger / event find
+DEF wActorPhase     EQU $c264 ; 0-2: which third of the object slots UpdateActors visits this frame
+DEF wTargetRange    EQU $c26c ; maximum distance in half-cells for the actor target searches, set by a behaviour
+DEF wTimerPhase     EQU $c26f ; which of the eight timers UpdateEventTimers steps this frame
+DEF wItemCells      EQU $c4b0 ; 16 item slots: the item's cell value ($20 + byte 2), $ff = free; $c5b0 the cell under it, $c6b0 field
+DEF wEventTimers    EQU $c740 ; eight game-event timers stepped by UpdateEventTimers ($c746/$c747: 16-bit)
+DEF wSwitchBits     EQU $c748 ; switches 0-7 of the area (kind-2 actions $10-$1f); a set bit stops game-event timer n
+DEF wCellCountdown  EQU $c74b ; countdown started by BumpCell; UpdateEventTimers animates cells and fires game event $fa at 0
+DEF wEntryIndex     EQU $c92b ; index of the entry MakeEntry is making
+DEF wCooldownList   EQU $c930 ; 16 x (slot, timer): actors that just attacked
+DEF wShakeStep      EQU $c9b9 ; screen shake step (0 = none), index into the table at 1:$41a4
+DEF wMarkedPos      EQU $cf07 ; x, y in half-cells set by kind-2 action $2a ($80,$80 = none); read by behaviour 40
+DEF wAmbientSounds  EQU $cf30 ; bits of the looping ambient effects playing ($cf31 this frame, $cf32 last frame, $cf33 count)
+DEF wActorRng       EQU $cf40 ; running sum of hFrameRandom, updated by RunActorBehavior; bits gate attacks
+DEF wActorAggression EQU $cf42 ; mask of the wActorRng bits ActorCannotAttack checks (0 = always may attack)
+DEF wBlockedCell    EQU $cf4d ; the cell value IsBlocked found in front of the mover
+DEF wCellHidden     EQU $d700 ; 128 bytes: 1 bit per wMap cell (32 wide); set = drawn as wOutsideCell
+DEF hActorMoveVector EQU $ffad ; the vector ActorTryMove last tried

@@ -162,15 +162,15 @@ L_03_5ce3::
     ld l, $c3
     dec c
     jr nz, .L_03_5d1f
-    ld de, $c740
+    ld de, wEventTimers
     ld hl, $c880
     ld c, $10
     call L_03_5cd2
-    ld de, $d700
+    ld de, wCellHidden
     ld hl, $c800
     ld c, $80
     call L_03_5cd2
-    ld de, $c4b0
+    ld de, wItemCells
     ld hl, $c890
     ld c, $10
     call L_03_5cd2
@@ -202,15 +202,15 @@ L_03_5ce3::
     ld l, $c3
     dec c
     jr nz, .L_03_5d7d
-    ld de, $c740
+    ld de, wEventTimers
     ld hl, $c880
     ld c, $10
     call L_03_5cdc
-    ld de, $d700
+    ld de, wCellHidden
     ld hl, $c800
     ld c, $80
     call L_03_5cdc
-    ld de, $c4b0
+    ld de, wItemCells
     ld hl, $c890
     ld c, $10
     call L_03_5cdc
@@ -419,12 +419,12 @@ L_03_5ebf::
     jr nz, .L_03_5edc
     ld a, [$d63d]
     ld b, a
-    ld a, [$cf42]
+    ld a, [wActorAggression]
     cp a, b
     jr z, .L_03_5edb
     rrca
     and a, $7f
-    ld [$cf42], a
+    ld [wActorAggression], a
 .L_03_5edb:
     xor a, a
 .L_03_5edc:
@@ -479,7 +479,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     cp a, d
     jr nz, .L_03_5f28
     push de
-    ldh [$ffad], a
+    ldh [hActorMoveVector], a
     ld hl, $0004
     farcall L_02_4014
     pop de
@@ -548,17 +548,17 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     xor a, a
     ld [$c9b4], a
     ld a, $07
-    ld [$c26f], a
+    ld [wTimerPhase], a
     ld [$cf4c], a
     ld hl, $d639
     res 4, [hl]
     ld a, [$c209]
     or a, a
     jr nz, .L_03_5fd5
-    ld hl, $c740
+    ld hl, wEventTimers
     ld bc, $0009
     call FillBytes
-    ld hl, $c4b0
+    ld hl, wItemCells
     ld bc, rNR10
     call FillBytes
 .L_03_5fd5:
@@ -750,7 +750,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     call FillBytes
     inc b
     call ClearPages
-    farcall L_01_410c
+    farcall SetUpAreaEntriesEntry
     ld a, [$cf35]
     or a, a
     jr z, .L_03_610f
@@ -770,7 +770,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     xor a, a
     ld [$c21c], a
     ld [$c21d], a
-    ld [$c264], a
+    ld [wActorPhase], a
     ld a, [$c252]
     and a, $a1
     jr nz, .L_03_613c
@@ -1239,7 +1239,7 @@ L_03_63d1::
 L_03_6432::
     xor a, a
     ld [$c263], a
-    ld [$cf40], a
+    ld [wActorRng], a
     ldh [hFrameRandom], a
     ld [$c272], a
     ld [$c252], a
@@ -1300,7 +1300,7 @@ L_03_6432::
     jr nc, .L_03_649f
     ld a, b
 .L_03_649f:
-    ld [$cf42], a
+    ld [wActorAggression], a
     ld hl, $d638
     ld de, $cf47
     ld c, $05
@@ -1629,7 +1629,7 @@ L_03_660d::
     jr .L_03_6674
 .L_03_66d5:
     ld a, b
-    ld [$c256], a
+    ld [wFoundFloorCell], a
     xor a, a
     ldh [rBGP], a
     ldh [rOBP0], a

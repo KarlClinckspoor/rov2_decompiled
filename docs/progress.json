@@ -8,12 +8,12 @@
   "percent": 44.9
  },
  "bank_01": {
-  "matched": 1,
-  "attempt": 180,
-  "open": 15,
+  "matched": 182,
+  "attempt": 14,
+  "open": 0,
   "aside": 0,
   "total": 196,
-  "percent": 0.5
+  "percent": 92.9
  },
  "bank_02": {
   "matched": 1,
@@ -56,18 +56,18 @@
   "percent": 0.0
  },
  "all": {
-  "matched": 240,
-  "attempt": 450,
-  "open": 174,
+  "matched": 421,
+  "attempt": 284,
+  "open": 159,
   "aside": 0,
   "total": 864,
-  "percent": 27.8
+  "percent": 48.7
  },
  "bytes": {
   "total": 262144,
   "data": 210089,
   "code": 52055,
   "data_blocks": 105,
-  "data_blocks_named": 16
+  "data_blocks_named": 17
  }
 }

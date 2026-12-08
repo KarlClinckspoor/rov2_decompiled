@@ -18,7 +18,7 @@ assets/bank_01/4139.bin 04139 3 0f80536c484b03e4ccc2cd5f6f7706b7df502e87
 assets/bank_01/4145.bin 04145 8 0ae152d2c9b060676b3ff07b809777b2d27b2ed9
 assets/bank_01/414d_NudgeOffsets.bin 0414d 18 1507ed77577a585d819a0cbf255879685ffa4175
 assets/bank_01/415f_EntrancePositions.bin 0415f 60 d25e40731ccdce393e3a0630fc3682cb0cfbcaa6
-assets/bank_01/419b.bin 0419b 90 09a37e81a6d14852dcf906791cbbd5afb412d25f
+assets/bank_01/419b_ActorPlacementOffsets.bin 0419b 90 09a37e81a6d14852dcf906791cbbd5afb412d25f
 assets/bank_01/41f5_ActorTypes.bin 041f5 1574 5bc2c25a53c34e74fff67da22a7d07f7fc46f423
 assets/bank_01/63fc.bin 063fc 2 07ec92965f5f7c60796b8886cc1dd92aab718983
 assets/bank_01/7f91.bin 07f91 111 2f7b1023352966fa4b4ff26d5e57d2a3a00001f9

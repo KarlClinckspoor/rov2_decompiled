@@ -493,7 +493,7 @@ L_00_0386::
     ld a, [$c21d]
     cp a, $e0
     ret z
-    call L_01_412d
+    call FindFreeOamPairEntry
     ld [hl], a
     sub a, $02
     ld l, a
@@ -2055,7 +2055,7 @@ L_00_0b6a::
     ld e, [hl]
     inc h
     ld d, [hl]
-    jp L_01_4142
+    jp SpawnActorAtSlotE2Entry
 L_00_0b82::
     ld d, $c4
     ld hl, $c002
@@ -2763,7 +2763,7 @@ EndFrame::  ; end of a frame of play: 3:$400f hook
     ldh [hFrameRandom], a
     ld a, [$c252]
     and a, $a1
-    call z, L_01_4109
+    call z, UpdateAreaAnimationEntry
 IdleLoop::  ; halt until VBlankHandler sets hFFA7 (the main loop waits here once a frame)
     ldh a, [hFrameTick]
     or a, a
@@ -2905,12 +2905,12 @@ UpdateGameFrame::  ; per-frame game update
     call L_00_34e2
     call CheckMissileHits
     call TickTriggerTimers
-    call L_01_4124
+    call UpdateEventTimersEntry
     farcall L_02_4032
-    call L_01_481b
+    call UpdateActors
     call L_00_3844
     call L_00_3d4f
-    call L_01_413f
+    call UpdateScreenShakeEntry
     call L_00_3e34
     call L_00_3eed
     farcall L_02_402f
@@ -2925,8 +2925,8 @@ UpdateGameFrame::  ; per-frame game update
     ld a, [$c252]
     and a, $a1
     ret nz
-    call L_01_4127
-    jp L_01_412a
+    call UpdateObjectSpritesEntry
+    jp UpdateMissileSpritesEntry
 StartObjectMoveSliding::  ; object L
     ld h, $c3
     ld b, a
@@ -4034,7 +4034,7 @@ DrawColumnAt::  ; draw 10 metatiles down from map cell HL at pixel offset BC fro
     ld a, [wOutsideCell]
     jr .L_00_1771
 .L_00_1769:
-    call L_01_4100
+    call ResolveCellForDrawEntry
     cp a, $70
     call z, QueuePriceTagTiles
 .L_00_1771:
@@ -4133,7 +4133,7 @@ L_00_17dc::
     ld a, [wOutsideCell]
     jr .L_00_17f8
 .L_00_17f0:
-    call L_01_4100
+    call ResolveCellForDrawEntry
     cp a, $70
     call z, QueuePriceTagTiles
 .L_00_17f8:
@@ -4218,7 +4218,7 @@ IsBlocked::  ; is the half-cell (E, D) blocked? overworld: the bitmap OverworldW
     and a, $10
     jp z, .L_00_18fe
     ld a, $ff
-    ld [$cf4d], a
+    ld [wBlockedCell], a
     ld a, e
     ld c, $89
     cp a, $ff
@@ -4327,7 +4327,7 @@ IsBlocked::  ; is the half-cell (E, D) blocked? overworld: the bitmap OverworldW
     ld a, [hl]
     cp a, $d5
     call nc, ResolveEventCell
-    ld [$cf4d], a
+    ld [wBlockedCell], a
     ld b, a
     pop de
     ld a, b
@@ -4463,7 +4463,7 @@ IsBlocked::  ; is the half-cell (E, D) blocked? overworld: the bitmap OverworldW
     ld a, [hl]
     cp a, $d5
     call nc, ResolveEventCell
-    ld [$cf4d], a
+    ld [wBlockedCell], a
     pop af
     jr z, .L_00_19e4
     call BumpCell
@@ -4725,7 +4725,7 @@ DrawScrollEdges::  ; after a scroll step (hFF8F dy
     ld a, [wOutsideCell]
     jr .L_00_1b66
 .L_00_1b5e:
-    call L_01_4100
+    call ResolveCellForDrawEntry
     cp a, $70
     call z, QueuePriceTagTiles
 .L_00_1b66:
@@ -5016,10 +5016,10 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
 .L_00_1d16:
     bit 6, a
     jr z, .L_00_1d25
-    call L_01_411b
+    call IsTerrainBlockedEntry
     jr nz, .L_00_1d89
     inc e
-    call L_01_411b
+    call IsTerrainBlockedEntry
     jr .L_00_1d45
 .L_00_1d25:
     ldh a, [hCurObject]
@@ -5042,7 +5042,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     call IsBlocked
 .L_00_1d45:
     jr nz, .L_00_1d89
-    ld a, [$cf4d]
+    ld a, [wBlockedCell]
     cp a, $41
     jr z, .L_00_1d52
     cp a, $42
@@ -5054,7 +5054,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     bit 0, d
     jr z, .L_00_1d89
 .L_00_1d5b:
-    call L_01_411e
+    call IsMoverBlockedByObjectEntry
     jr nz, .L_00_1d9a
 .L_00_1d60:
     pop hl
@@ -5088,7 +5088,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     ldh a, [$ffaa]
     rlca
     jr nc, .L_00_1d9a
-    ld a, [$cf4d]
+    ld a, [wBlockedCell]
     cp a, $40
     jr z, .L_00_1d9a
     call L_00_2e70
@@ -5099,7 +5099,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     ld h, $c5
     bit 0, [hl]
     jr z, .L_00_1db3
-    call L_01_413c
+    call TryPushBlockEntry
     jr z, .L_00_1d60
     ldh a, [hCurObject]
     cp a, $e3
@@ -5356,7 +5356,7 @@ FireTrigger::  ; A = trigger value
     ld a, l
     ld [$c25b], a
     ld a, h
-    ld [$c25a], a
+    ld [wTriggerCell], a
 RunEventRecords::  ; B = trigger: run every event record of lists 5a ($c400) and 5b ($c42e) with that trigger (1:$4112); afterwards a chest
     push hl
     ld hl, $c400
@@ -5367,7 +5367,7 @@ RunEventRecords::  ; B = trigger: run every event record of lists 5a ($c400) and
     jr z, .L_00_1f35
     cp a, b
     jr nz, .L_00_1f31
-    call L_01_4112
+    call RunEventRecordEntry
     jr .L_00_1f24
 .L_00_1f31:
     inc l
@@ -5381,8 +5381,8 @@ RunEventRecords::  ; B = trigger: run every event record of lists 5a ($c400) and
     jr z, .L_00_1f4d
     cp a, b
     jr nz, .L_00_1f47
-    call L_01_4112
-    call L_01_4112
+    call RunEventRecordEntry
+    call RunEventRecordEntry
     jr .L_00_1f37
 .L_00_1f47:
     inc l
@@ -5425,9 +5425,9 @@ RunEventRecords::  ; B = trigger: run every event record of lists 5a ($c400) and
     call PlaySoundNearA
     pop hl
     push hl
-    call L_01_4103
+    call FindFloorCellNearEntry
     pop hl
-    ld a, [$c256]
+    ld a, [wFoundFloorCell]
     call ReplaceMapCell
 .L_00_1f8d:
     or a, $ff
@@ -5521,12 +5521,12 @@ BumpCell::  ; called from IsBlocked for the cell HL an object runs into: doors $
 .L_00_201c:
     cp a, $5b
     jr nz, .L_00_2052
-    ld a, [$c74b]
+    ld a, [wCellCountdown]
     or a, a
     ret nz
     sfx $8e
     ld a, $80
-    ld [$c74b], a
+    ld [wCellCountdown], a
     ld hl, wMetatileKeys
 .L_00_202f:
     inc h
@@ -5629,7 +5629,7 @@ ApplyCellEffects::  ; HL = map cell an object (hFFAB) has entered: special cells
     xor a, a
     ld [$c257], a
     push bc
-    call L_01_4106
+    call PickUpItemEntry
     pop bc
     ld a, [hl]
     cp a, $d5
@@ -6729,10 +6729,10 @@ HandlePlayer2Input::  ; player 2 (slot $e1
 L_00_276b::
     ld hl, $cbe0
     bit 6, [hl]
-    call nz, L_01_4133
+    call nz, RevivePlayerEntry
     ld hl, $cbe1
     bit 6, [hl]
-    call nz, L_01_4133
+    call nz, RevivePlayerEntry
     ld a, $80
     ldh [rLCDC], a
     ld hl, $c262
@@ -6921,7 +6921,7 @@ L_00_287d::
     ldh a, [$ffa8]
     ld b, a
     push bc
-    call L_01_4115
+    call SpawnActorAtEntry
     pop bc
     ld a, b
     ldh [$ffa8], a
@@ -6999,7 +6999,7 @@ L_00_28f0::
     cp a, $4d
     jr nz, .L_00_2919
     push bc
-    call L_01_4103
+    call FindFloorCellNearEntry
     push hl
     call ReplaceMapCell
     pop hl
@@ -7127,10 +7127,10 @@ L_00_298b::
     call L_00_283a
 .L_00_29b4:
     pop bc
-    call L_01_411b
+    call IsTerrainBlockedEntry
     jr nz, .L_00_2a05
     inc e
-    call L_01_411b
+    call IsTerrainBlockedEntry
     jr nz, .L_00_2a05
     dec e
     jr .L_00_29e0
@@ -7279,7 +7279,7 @@ L_00_2a55::
     jr nz, .L_00_2a9b
     ld b, $06
 .L_00_2a9b:
-    call L_01_410f
+    call SpawnActorsEntry
     ldh a, [hCurObject]
     ld l, a
     ld h, $c1
@@ -7422,7 +7422,7 @@ L_00_2b3a::
     ld a, d
     ld [$cf0a], a
     ld bc, $003e
-    call L_01_4118
+    call MakeItemEntry
     pop de
     push de
     ld a, $3f
@@ -7825,7 +7825,7 @@ L_00_2d2a::
     ret nz
     ldh a, [$ffa8]
     push af
-    call L_01_4133
+    call RevivePlayerEntry
     pop af
     ldh [$ffa8], a
     ret
@@ -7899,10 +7899,10 @@ L_00_2e31::
 L_00_2e70::
     ldh a, [hAreaFlags]
     bit 4, a
-    jp nz, L_01_411b
+    jp nz, IsTerrainBlockedEntry
     and a, $08
     jr z, .L_00_2e8c
-    ld a, [$cf4d]
+    ld a, [wBlockedCell]
     cp a, $af
     jr z, .L_00_2eab
     cp a, $ae
@@ -7912,7 +7912,7 @@ L_00_2e70::
     xor a, a
     ret
 .L_00_2e8c:
-    ld a, [$cf4d]
+    ld a, [wBlockedCell]
     ld b, a
     rrca
     rrca
@@ -8005,7 +8005,7 @@ L_00_2eae::
     call IsBlocked
 .L_00_2f12:
     jr z, .L_00_2f2a
-    ld a, [$cf4d]
+    ld a, [wBlockedCell]
     cp a, $94
     jr z, .L_00_2f67
     cp a, $95
@@ -8038,10 +8038,10 @@ L_00_2eae::
     call L_00_2e31
     call HalfCellsToMapAddr
     push hl
-    call L_01_4103
+    call FindFloorCellNearEntry
     pop hl
     push hl
-    ld a, [$c256]
+    ld a, [wFoundFloorCell]
     call ReplaceMapCell
     pop hl
     call MapAddrToHalfCells
@@ -8636,7 +8636,7 @@ L_00_323c::
     dec b
 L_00_3266::
     and a, b
-    call nz, L_01_4136
+    call nz, ChangeMetatileSlotsEntry
 L_00_326a::
     jp L_00_316a
 L_00_326d::
@@ -9358,7 +9358,7 @@ L_00_35dd::
 .L_00_3659:
     pop bc
     pop de
-    call L_01_4118
+    call MakeItemEntry
 .L_00_365e:
     pop hl
     ret
@@ -9420,22 +9420,22 @@ L_00_36ab::
     push hl
     ld hl, $cbe0
     bit 6, [hl]
-    call nz, L_01_4133
+    call nz, RevivePlayerEntry
     ld hl, $cbe1
     bit 6, [hl]
-    call nz, L_01_4133
+    call nz, RevivePlayerEntry
     ldh a, [hLinked]
     or a, a
     jr nz, .L_00_36d5
     call L_00_368f
     cp a, $32
     jr nc, .L_00_36d5
-    ld a, [$cf42]
+    ld a, [wActorAggression]
     cp a, $ff
     jr z, .L_00_36d5
     rlca
     or a, $01
-    ld [$cf42], a
+    ld [wActorAggression], a
 .L_00_36d5:
     ld a, [$c252]
     and a, $a1
@@ -9454,9 +9454,9 @@ L_00_36ab::
     ld l, a
     res 1, [hl]
 .L_00_36f5:
-    ld a, [$c9b9]
+    ld a, [wShakeStep]
     jr z, .L_00_36ff
-    call L_01_413f
+    call UpdateScreenShakeEntry
     jr .L_00_36f5
 .L_00_36ff:
     ld hl, $0001
@@ -10137,7 +10137,7 @@ L_00_3aab::
 .L_00_3ae0:
     push bc
     ld b, a
-    ld a, [$cf42]
+    ld a, [wActorAggression]
     or a, a
     ld a, b
     pop bc
@@ -10168,7 +10168,7 @@ L_00_3aab::
     dec l
     dec l
     ld a, [hl+]
-    ldh [$ffad], a
+    ldh [hActorMoveVector], a
     ld a, [hl+]
     and a, $20
     jr z, .L_00_3b1d
@@ -10491,7 +10491,7 @@ L_00_3c75::
     jr nz, .L_00_3cd2
     inc b
     jr z, .L_00_3cfa
-    call L_01_4121
+    call IsCellBlockedByObjectEntry
     jr nz, .L_00_3cfa
     ldh a, [hCurObject]
     ld l, a
@@ -10619,7 +10619,7 @@ L_00_3d4f::
     call EnterArea
     call SnapScrollToCell
     ld hl, $c2e0
-    call L_01_4130
+    call SetScrollFromObjectEntry
     xor a, a
     ldh [hScrollStepY], a
     ldh [hScrollStepX], a
@@ -10648,10 +10648,10 @@ L_00_3d4f::
     or a, [hl]
     push af
     bit 6, [hl]
-    call nz, L_01_4133
+    call nz, RevivePlayerEntry
     ld hl, $cbe1
     bit 6, [hl]
-    call nz, L_01_4133
+    call nz, RevivePlayerEntry
     ld hl, $cf51
     ld de, $c1e0
     ld bc, $1a03

@@ -360,7 +360,7 @@ L_02_42ac::
     ld a, [$d637]
     ld [$c8e0], a
     ld a, [$d63d]
-    ld [$cf42], a
+    ld [wActorAggression], a
     farcall L_00_0b6a, 1
     call L_02_6cf9
     jp SavePlayerPositions
@@ -470,7 +470,7 @@ L_02_42fe::
     ld h, $ce
     ld [hl], $40
     ld a, [$d63d]
-    ld [$cf42], a
+    ld [wActorAggression], a
     call L_02_6cf9
     call L_02_60d7
 L_02_43e1::
@@ -673,11 +673,11 @@ L_02_4507::
     ldh a, [hAreaFlags]
     and a, $20
     jr z, .L_02_4516
-    ld hl, $d700
+    ld hl, wCellHidden
     ld bc, $0080
     jp FillBytes
 .L_02_4516:
-    ld de, $d700
+    ld de, wCellHidden
     ld hl, wMap
 .L_02_451c:
     ld bc, $0008
@@ -1102,7 +1102,7 @@ L_02_46f1::
     ld a, [$c261]
     cp a, $23
     ret nc
-    ld de, $c4b0
+    ld de, wItemCells
     ld c, $10
 .L_02_477a:
     ld a, [de]
@@ -3561,7 +3561,7 @@ L_02_56b7::
     ld a, [hl]
     rlca
     jr nc, .L_02_56f1
-    ld a, [$c264]
+    ld a, [wActorPhase]
     or a, a
     ret nz
     ldh a, [rOBP0]
@@ -4523,7 +4523,7 @@ L_02_5c88::
     call L_02_606f
     call L_02_5291
     farcall L_03_400c
-    ld a, [$c256]
+    ld a, [wFoundFloorCell]
     or a, a
     jr z, .L_02_5cb6
     call L_02_606f
@@ -6763,7 +6763,7 @@ L_02_69c5::
     ld [hl], e
     ret
 DrawCavernTitle::  ; draw the name of cavern [hFFAD] from CavernNames (FORMATS 7)
-    ldh a, [$ffad]
+    ldh a, [hActorMoveVector]
     ld b, a
     ld hl, CavernNames
 .L_02_6a33:
@@ -7050,7 +7050,7 @@ L_02_6b0b::
     res 5, [hl]
     ret
 L_02_6c17::
-    ld hl, $c9b9
+    ld hl, wShakeStep
     ld a, [hl]
     or a, a
     ret nz
@@ -7206,7 +7206,7 @@ L_02_6d05::
     call L_02_4e9e
 .L_02_6d17:
     ld h, $cf
-    ld a, [$c264]
+    ld a, [wActorPhase]
     rlca
     add a, $10
     ld l, a
@@ -7292,7 +7292,7 @@ L_02_6d7f::
     inc l
     dec c
     jr nz, .L_02_6d91
-    ld hl, $c930
+    ld hl, wCooldownList
     ld c, $10
 .L_02_6d9f:
     ld a, [hl+]
