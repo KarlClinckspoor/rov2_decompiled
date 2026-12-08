@@ -1057,11 +1057,11 @@ TalkMenuYesNo::  ; the text Yes
     INCBIN "assets/bank_05/45ea_TalkMenuYesNo.bin"
 TalkDictionary::  ; phrase dictionary then the speakers (FORMATS 10)
     INCBIN "assets/bank_05/4616_TalkDictionary.bin"
-    dw L_00_2d2a
-    dw L_00_3b2e
-    dw L_00_263c
+    dw FireWeapon.dispatchC
+    dw CheckMissileHits.restoreObject
+    dw ApplyVBlankItem2Icon
     INCBIN "assets/bank_05/6ba9.bin"
     dw MissileNextPosition
-    dw L_00_1701
-    dw L_00_2d2a
+    dw QueuePriceTagTiles.writeTile
+    dw FireWeapon.dispatchC
     INCBIN "assets/bank_05/738c.bin"

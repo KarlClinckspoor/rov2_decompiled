@@ -477,17 +477,27 @@ class Rom:
     def emit(self, bank):
         base, start = bank * BANK, (0 if bank == 0 else BANK)
         end = start + BANK
-        self._local_owner, self._cur_scope = {}, ""
-        scope = ""
-        for pc in range(start, end):
-            k = (bank, pc)
-            if (k in self.names or k in self.targets) and (
-                    k in self.insns or k in self.dwords or k not in self.code_bytes):
-                nm = self.name(bank, pc)
-                if nm.startswith("."):
-                    self._local_owner[(bank, pc)] = scope
-                else:
-                    scope = nm
+        self._cur_scope = ""
+        if not hasattr(self, "_local_owner"):
+            # the owner (preceding global label) of every local label, in every bank: code in one bank may reach a
+            # local label of another (a far call into the middle of a routine), and must then qualify it too
+            self._local_owner = {}
+            for b in range(self.nbanks):
+                scope = ""
+                for pc in range(0 if b == 0 else BANK, BANK if b == 0 else 2 * BANK):
+                    k = (b, pc)
+                    if (k in self.names or k in self.targets) and (
+                            k in self.insns or k in self.dwords or k not in self.code_bytes):
+                        nm = self.name(b, pc)
+                        if nm.startswith("."):
+                            self._local_owner[k] = scope
+                        else:
+                            scope = nm
+            # local labels another bank refers to are exported (`.name::`), or the linker cannot see them
+            self._exported_locals = {(tb, t) for (b, pc), (n, kind, t, tb) in self.insns.items()
+                                     if tb is not None and t is not None and tb != b and (tb, t) in self._local_owner}
+            self._exported_locals |= {(tb, t) for (b, pc), (tb, t) in self.dwords.items()
+                                      if tb is not None and tb != b and (tb, t) in self._local_owner}
         out = ['INCLUDE "src/hardware.inc"', 'INCLUDE "src/constants.inc"', 'INCLUDE "src/macros.inc"', ""]
         out.append('SECTION "bank00", ROM0[$0000]' if bank == 0 else f'SECTION "bank{bank:02x}", ROMX[$4000], BANK[{bank}]')
         out.append("")
@@ -499,7 +509,8 @@ class Rom:
                 visited.add(key)
                 nm = self.name(bank, pc)
                 cm = f"  ; {self.comments[key]}" if key in self.comments else ""
-                out.append(f"{nm}:{cm}" if nm.startswith(".") else f"{nm}::{cm}")
+                local = nm.startswith(".") and key not in self._exported_locals
+                out.append(f"{nm}:{cm}" if local else f"{nm}::{cm}")
                 if not nm.startswith("."):
                     self._cur_scope = nm
             if key in self.dwords:

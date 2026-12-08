@@ -2237,7 +2237,7 @@ CelebrationLoadPicture::  ; HL = 0 or a bank-11 tile address ($6600
     ld de, $10c0
     call PutSprite16
     call PutSprite16x4
-    ld de, $10d0
+    ld de, LinkCheckSync.countNext
     call PutSprite16x4
     ld a, $01
     ldh [hOamDmaPending], a
@@ -3675,7 +3675,7 @@ LeaveModalScreenClear::  ; blank the text rows of the panel
     ld bc, rWAVE
     call FillBytes
     call LeaveModalScreen
-    jp L_00_09a4
+    jp ReloadFlaggedMetatileSlot
 StartTalkAfterScene::  ; a scene was closed with A and $ce05 bit 7 is clear: fake area $ff
     ld a, [wCurArea]
     push af
@@ -3706,7 +3706,7 @@ InvalidateGraphicsCaches::  ; $de00 page = $ff (BG cell slots)
     inc l
     jr nz, .L_02_57b7
     call WaitVideoIdle
-    call L_00_09a4
+    call ReloadFlaggedMetatileSlot
     ld hl, wSpriteKeys
     ld bc, rWAVE
     jp FillBytes
@@ -6951,7 +6951,7 @@ SceneCavernTitle::  ; scene 4: cave mouth picture with a running silhouette and 
     ldh [$ffa8], a
     call ClearOamBuffer
     ld l, $00
-    ld de, $3266
+    ld de, StepMissileKinds1E1F.applyChange
     ld c, $00
     call PutSprite16x3
     ld de, $3276

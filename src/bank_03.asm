@@ -759,7 +759,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     inc l
     ld [hl], $05
 .L_03_610f:
-    call L_00_09a4
+    call ReloadFlaggedMetatileSlot
     ld a, [$c21c]
     inc a
     jr nz, .L_03_611f
@@ -1910,7 +1910,7 @@ OverworldEntries::  ; the overworld's entry list: 24 entrances (FORMATS 6)
 D_03_6a15::
     INCBIN "assets/bank_03/6a15.bin"
     dw L_03_794b
-    dw L_00_126d
+    dw HandlePlayerInput.pausePressed
     dw L_03_79ba
     INCBIN "assets/bank_03/6bc5.bin"
 L_03_794b::

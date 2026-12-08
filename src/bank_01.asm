@@ -5546,7 +5546,7 @@ SetMetatileSlotKey::  ; HL = wMetatileKeys slot
     jr nz, .L_01_6816
     ld a, e
     ld e, l
-    call L_00_0630
+    call SetMetatileSlotAndQueue
     ld l, e
 .L_01_6816:
     xor a, a
@@ -6569,7 +6569,7 @@ ChangeMetatileSlots::  ; D = cell
     jr nz, .L_01_6e75
     push hl
     ld a, e
-    call L_00_0630
+    call SetMetatileSlotAndQueue
     pop hl
 .L_01_6e75:
     inc l
@@ -8396,7 +8396,7 @@ UpdateEventTimers::  ; per frame (UpdateGameFrame): counts $c74b down (cells $da
 .L_01_78d8:
     ld a, b
     ld e, l
-    call L_00_0630
+    call SetMetatileSlotAndQueue
     ld l, e
     jr .L_01_78e6
 .L_01_78e0:

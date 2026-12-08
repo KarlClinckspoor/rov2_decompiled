@@ -811,3 +811,79 @@ bank,addr,name,comment
 3,66df,WallHeadArrowOverride,A = $c9b4 bits 1/0 (wall heads showing), DE = half-cell position, HL = map cell: when a $c2 (A=2) or $c4 head is the neighbouring cell on the row and not at the map edge, C = $d3 / $cd (arrow cell) and DE bit 0 cleared, so PushObjectsOnArrowCells pushes the object away
 6,6036,ClearObjectOamIfTileInRange,A = OAM offset + 2 of an object ([DE] = its tile): if the tile is $41-$5f clear its OAM pair and the offset byte at [HL]; PauseGame frees sprite space with it
 6,65a4,CutsceneEmptyHook,empty routine (a bare ret) called by CutscenePictureTick
+0,008e,.checkNear,within PlaySoundNear: range check of DE against the player; also entered from PlaySoundNearA
+0,0208,.horizontalBits,in ReadJoypad: second half of the direction combining
+0,022d,.storePad,exit of ReadJoypad: store the pad byte at $c218
+0,024d,LinkDecodePadByte,C = received link input byte: A = pad code (bits 0-1 direction, bit 2-3 distance/buttons), $ff when C and $3f = $3f; shared with HandlePlayer2Input and bank 6 link waits; unverified
+0,0612,.restoreBank,exit of CopyTilesToVram: restore the bank
+0,0630,SetMetatileSlotAndQueue,HL = metatile slot key byte (wMetatileKeys area), A = key: store it, then fall into QueueMetatileLoad
+0,06bc,SetMissileStartByDirectionC,A = C, then SetMissileStartByDirection8: C = direction (0-7) -> missile start nudged one step
+0,09a4,ReloadFlaggedMetatileSlot,when hAreaFlags bit 7 is set and the key byte at $c14f is non-zero: clear it and QueueMetatileLoad (called by LoadArea and bank 2 screen exits); purpose of slot $27 unverified
+0,0c16,LinkPhase2Handler,link serial phase 2 (c219 = 2): accept the packet in B/c215 into c223/c224 and flag c21f; unverified (never runs in single play)
+0,0c52,LinkPhase1HandlerLyc,link serial phase 1 of LinkSerialHandlerLyc: needs B high bits = $80 else LinkResetHandshake; shares the check below; unverified
+0,0c5b,LinkPhase1HandlerLcdSync,link serial phase 1 of LinkSerialHandlerLcdSync: needs B high bits = $40 else LinkResetHandshake; unverified
+0,0c62,.acceptStatus,in LinkPhase1HandlerLcdSync: shared check of phase 1 (also jumped from LinkPhase1HandlerLyc)
+0,0d0f,LinkEndOfPhase,link serial handler exit: advance the phase counter c219 modulo 3, pop BC AF, reti
+0,0d17,.wrap,in LinkEndOfPhase: phase counter back to 0
+0,0d18,.store,in LinkEndOfPhase: store c219 and return
+0,0f00,.vblankExit,exit of VBlankScrollAndOam to VBlankFinish
+0,10cc,.countBits,in LinkCheckSync: bit-counting loop
+0,10d0,.countNext,in LinkCheckSync: loop step
+0,1200,.sceneInput,in HandleInput: pass the pad to the scene handler (bank 6)
+0,126d,.pausePressed,in HandlePlayerInput: pause check
+0,1271,.useItems,in HandlePlayerInput: use the equipped items
+0,16c3,.exit,exit of QueuePriceTagTiles
+0,16c8,.draw,in QueuePriceTagTiles: build the tile write
+0,1701,.writeTile,in QueuePriceTagTiles: write one queued tile
+0,17c4,DrawRowCells,HL = map address of a row start: queue the BG draw of one row of cells (10 or 11 cells wide), skipping slots whose metatile is already loaded; shared by DrawRowAt and DrawRowBottom
+0,17dc,.cell,in DrawRowCells: per-cell loop
+0,1802,.nextCell,in DrawRowCells: advance to the next cell
+0,1e04,.edgeAbort,in StartObjectMove: abort an edge area change
+0,1e06,LinkRespawnViaAreaChange,link play: after a player died with c926 = 1, re-enter the partner's area (c21c) through the stacked entry cf4e; jumped to from DestroyObject; unverified
+0,1e14,LinkEdgeCheckPartnerArea,link play, map-edge area change in StartObjectMove: go on only if the partner's area c21c is unset or equals the target area byte, else abort; unverified
+0,1e1e,.enterTarget,in LinkEdgeCheckPartnerArea: load the target area byte, falls into ChangeAreaAtEdge; also jumped from StartObjectMove
+0,1e1f,ChangeAreaAtEdge,A = target area, stack = previous area: EnterArea, snap scroll, FindEntranceTo the previous area, PlaceOnArrival, companions, save game, redraw
+0,21ec,ApplyObjectSubStep,B = sub-step counters of the object move (high nibble y, low nibble x): turn them into +-1 steps and add to its position when a counter wraps (de starts at 0); StepObject jumps here
+0,21ef,.withDelta,in ApplyObjectSubStep: entry with D/E already set
+0,2229,StepObjectIfMoving,L = object: do nothing when its move state $c3xx is 0, else fall into StepObject
+0,248d,LinkRespawnViaWarp,link play: after a player died with c926 = 2, repeat the warp: cf5a = $ff, hCurObject = c21d, TakeWarp through the stacked record cf4e; jumped to from DestroyObject; unverified
+0,24a1,.cancel,in LinkCheckPartnerAtWarp: cancel the warp
+0,24a5,LinkCheckPartnerAtWarp,link play branch of CheckWarpUnderPlayer: warp (with sound) only when the partner's area c21c is unset, or is the same and it stands on the same cell (cf5a/cf5b); else cancel; unverified
+0,2562,.popReturn,in TakeWarp: pop HL and return (shared by the link warp branches)
+0,263c,ApplyVBlankItem2Icon,VBlank request bit: copy the tiles of the item in $d618 to $8f80 (via LoadItemIconTiles), clear the request
+0,264b,EndVBlankUpdate,clear in hVBlankWork the bits not set in B (B = and-mask), pop DE BC HL and return: shared exit of the VBlank HUD updates
+0,2654,ClearEvictedSlotRefs,L = $28 + slot: when the slot's kind byte is 1-8, wipe the cache bytes in $de00-$deff that equal the slot number; called when a metatile slot is evicted; detail unverified
+0,2a2a,.endUse,in UseItem41: jp EndItemUse, shared with UseItem3bHeal
+0,2c95,.spawnTurned,in FireWeapon: direction to C, bit 6 set, then spawn
+0,2c9a,.spawnPlain,in FireWeapon: spawn with A = 0
+0,2c9b,.spawnWithA,in FireWeapon: SpawnMissile, store A, clear $c268, ShowAttackPose
+0,2ca7,.dispatchB,in FireWeapon: second kind dispatch ($37 $33 $60 $36 $61 $38 $32 $2f)
+0,2d2a,.dispatchC,in FireWeapon: third kind dispatch ($35 $30 $31 $3e $62-$66 $2d $2e $5d $5c $42)
+0,2f94,SpawnMissileFollowUp,HL = missile record: when its kind is $20 clear flag bit 3 and spawn a follow-up missile (kind $18) one step ahead
+0,2fe9,MissileSpecialStep,HL = missile record, A = 0 normal / $ff on hit: homing toward its owner when flagged (direction and speed from the offset), ring spawn when flagged, kind 6 turns into the sprite-7 explosion, then MissileEndOfStepByKind; internals partly unverified
+0,314d,MissileEndOfStepByKind,dispatch on the missile kind when its step ends: $fa-$fc effects, $1e/$1f metatile changers, kind 1 spawns a fixed ring, $26/$27 stay, others are freed
+0,316a,.free,in MissileEndOfStepByKind: pop HL and FreeMissile
+0,316e,.ringThenFree,in MissileEndOfStepByKind: kind 1: fixed ring, then free
+0,3181,StepMissileKindsFaToFc,effect missiles $fa-$fc: three-phase chain (fa -> fb -> fc) that spawns / matches neighbours and sets the OAM tiles; purpose per kind unverified
+0,323c,StepMissileKinds1E1F,kinds $1e/$1f: toggle two map patches (ChangeMetatileSlotsEntry, tables $fbc2 / $ddc4 via $c9b4) or animate the sprite; purpose unverified
+0,3266,.applyChange,in StepMissileKinds1E1F: change the metatile slots
+0,326a,.freeKind1E1F,in StepMissileKinds1E1F: free the missile
+0,326d,.animate,in StepMissileKinds1E1F: toggle flags and rewrite the sprite tiles
+0,3510,GetMissileKindAddr,A = low byte of a missile record: DE = $d7xx or $d8xx pointing at that record's kind byte ($d7 when A is one of $c3 $cd $d7 $de $eb $f5); layout unverified
+0,3527,IsBlockingMissileEitherPage,HL = record byte: Z when IsBlockingMissile holds for it or for the same offset on the next page
+0,352c,IsBlockingMissile,HL = record byte: NZ when empty, else Z when its kind is $11 $12 $15 $16 $28 or $29
+0,3549,MaskPadWhileShotLive,B = pad byte, DE = attack pose timer, HL = live missile record: sets the timer to 1 when no shot is live, and clears B while a blocking missile (kinds $11 $12 $15 $16 $28 $29) is in flight; HandlePlayerInput and HandlePlayer2Input call it
+0,37c7,DestroyMonster,L = object: push HL then monster death (37c8 entry has HL pushed already): clear OAM, explosion, clear flash, add the actor's score as BCD, free the slot
+0,37c8,.afterPush,in DestroyMonster: entry with HL already pushed
+0,381b,StartHitFlashSaveHl,StartHitFlash that keeps HL (pushes it first)
+0,3a85,.nextRecord,in CheckMissileHits: loop head over the missile records
+0,3a89,.advance,in CheckMissileHits: step to the next record (+10)
+0,3a95,.testRecord,in CheckMissileHits: test one live record against the objects
+0,3a9d,.objectLoop,in CheckMissileHits: loop over objects from $e0
+0,3aa4,.nextObject,in CheckMissileHits: next object
+0,3aa8,.recordDone,in CheckMissileHits: pop HL, go to the next record
+0,3aab,.objectNear,in CheckMissileHits: object within 1 cell of the missile
+0,3b2e,.restoreObject,in CheckMissileHits: reload hCurObject then continue
+0,3b34,.touchNoDamage,in CheckMissileHits: missile without damage touches the object (kind 4 / $fa+ flags)
+0,3b6b,StepMapAddrInBounds,HL = map address, D = signed address step, E = column step, B = row mask: add the step; Z when the result stays on the map, NZ ($ff) when out
+0,3be3,GetCellAttribute,HL = cell address: A = attribute nibble ($00 $04 $08 $0c: mask $0c) from the bank 1 table at $4000 + cell/2, used by UseArrowCells

@@ -107,7 +107,7 @@ LinkWaitNoButtons::  ; linked pause: wait until the pad bytes received from the 
     ld c, a
     ld a, $ff
     ld [$c217], a
-    call L_00_024d
+    call LinkDecodePadByte
     cp a, $ff
     jr z, LinkWaitNoButtons
     or a, a
@@ -124,7 +124,7 @@ LinkWaitSelect::  ; linked pause: wait until a received pad byte decodes to 4 (S
     ld c, a
     ld a, $ff
     ld [$c217], a
-    call L_00_024d
+    call LinkDecodePadByte
     cp a, $ff
     jr z, LinkWaitSelect
     cp a, $04
@@ -882,7 +882,7 @@ CutsceneStepFrame::  ; one frame of a cutscene: text-only mode ($fc) a busy wait
     jp z, CutscenePictureTick
     jp RunOneFrame
 .L_06_65ff:
-    ld hl, $0f00
+    ld hl, VBlankScrollAndOam.vblankExit
 .L_06_6602:
     dec hl
     ld a, l
@@ -903,7 +903,7 @@ ReadPadOrLink::  ; pad for the cutscene: ReadJoypad
     ld c, a
     ld a, $ff
     ld [$c217], a
-    call L_00_024d
+    call LinkDecodePadByte
     pop bc
     or a, b
     cp a, $ff
