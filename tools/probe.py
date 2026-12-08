@@ -129,6 +129,7 @@ def main():
         gb.pc = ta
         if ta >= 0x4000:
             gb.bank = tb
+            gb.wr(0xFF8E, tb)               # hCurBank: far calls map it back on return (rov2's rst $08 keeps it)
         entry = regs(gb)
         ret_addr, entry_sp = gb.rd16(gb.sp), gb.sp
     else:
