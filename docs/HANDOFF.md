@@ -58,7 +58,10 @@ then this. Update it at the end of every phase.
 
 0. **Naming campaign** (`docs/PLAN-NAMING.md`, started 2026-12-07): rov1's groundwork is ported (tracer fixes,
    `xref`/`probe`/`merge_names`/`match_rov1`). Lanes run two at a time and only write `names/proposed-<lane>.csv`
-   and `names/notes-<lane>.md`. Wave 1: C1 (bank-0 core) and C2 (banks 4–5) were started. To integrate a lane that
+   and `names/notes-<lane>.md`. Wave 1 (C1 bank-0 core, C2 banks 4–5) is merged with 49 RAM names: 240 of 864
+   routines named (27.8%). Wave 2 (C3 bank 1, C4 banks 2/3/6) was started next. Open for wave 3: the bank-0
+   helpers the talk calls (`L_00_0336`, `03b6`, `0626`, `0540`, `0566`, `09dc`, `09f8`: notes-c2 §5), bank-0
+   combat, link and story code (notes-c1), `$ce02`. To integrate a lane that
    has **finished**: `python3 -I tools/merge_names.py --lanes c1` (report), review ~10% of its rows against the code,
    `--apply`, then `make disasm && make compare && make check && python3 tools/progress.py`, commit. Then start
    the next wave (C3 bank 1, C4 banks 2/3/6), then C5/C6.
