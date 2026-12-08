@@ -508,7 +508,7 @@ L_06_6307::
     push hl
     ld a, $87
     ldh [rLCDC], a
-    farcall L_04_4000
+    farcall SoundResetEntry
     xor a, a
     ldh [rBGP], a
     ldh [rOBP0], a
@@ -643,7 +643,7 @@ L_06_6307::
     and a, $0c
     cp a, $0c
     jr nz, .L_06_6437
-    farcall L_04_4000
+    farcall SoundResetEntry
 .L_06_6437:
     ld hl, $de00
     ld bc, rP1
@@ -1410,7 +1410,7 @@ L_06_6759::
     cp a, $10
     jr nz, .L_06_697c
     push hl
-    farcall L_04_400f
+    farcall SoundFadeOutIfPlayingEntry
     pop hl
     jr .L_06_696d
 .L_06_697c:

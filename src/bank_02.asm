@@ -135,7 +135,7 @@ L_02_4049::
     ld a, $fe
     ld [wPrevArea], a
     ld l, $95
-    farcall L_04_4009
+    farcall SoundPlayEntry
     call L_02_4e73
     call L_02_606f
     call L_02_5291
@@ -328,7 +328,7 @@ L_02_4237::
     ld [$c8e0], a
     ret
 L_02_42ac::
-    farcall L_04_400f
+    farcall SoundFadeOutIfPlayingEntry
     call L_02_6076
     ld a, $e4
     ldh [rBGP], a
@@ -2316,7 +2316,7 @@ L_02_4e9e::
     jp z, L_02_6c4e
     jp L_00_0538
 .L_02_4edf:
-    farcall L_04_4000
+    farcall SoundResetEntry
     sfx $4f
     ld hl, $4b00
     ld de, $9000
@@ -2608,9 +2608,9 @@ L_02_50e8::
     jr c, .L_02_5119
     ld l, $89
 .L_02_5119:
-    farcall L_04_4003
+    farcall SoundPlayIfIdleEntry
     ld l, $46
-    farcall L_04_4012
+    farcall SoundPlayEntryB
     ret
 L_02_5124::
     call L_02_5127
@@ -3936,7 +3936,7 @@ L_02_58b3::
     ld a, $e4
     ldh [rBGP], a
 .L_02_5933:
-    farcall L_05_4000
+    farcall TalkRunSpeakerEntry
     ld hl, $c9ba
     ld a, [$ce01]
     or a, a
@@ -4064,7 +4064,7 @@ L_02_59d7::
     jr nz, L_02_59d2
 L_02_59ef::
     pop hl
-    farcall L_05_4003
+    farcall TalkRunScriptEntry
     ret
 L_02_59f5::
     call L_02_5a09
@@ -5989,7 +5989,7 @@ L_02_65b4::
     ld a, [$c252]
     and a, $a1
     ld [$c252], a
-    farcall L_04_4000
+    farcall SoundResetEntry
     sfx $47
     ld hl, $5440
     ld de, $8000
@@ -7013,7 +7013,7 @@ L_02_6b0b::
     ldh [$ff92], a
     ld a, $c4
     ldh [rOBP0], a
-    farcall L_04_4000
+    farcall SoundResetEntry
     sfx $8b
     ld b, $14
 .L_02_6bd3:

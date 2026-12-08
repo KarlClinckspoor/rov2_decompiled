@@ -4,11 +4,11 @@ INCLUDE "src/macros.inc"
 
 SECTION "bank05", ROMX[$4000], BANK[5]
 
-L_05_4000::
-    jp L_05_402b
-L_05_4003::
-    jp L_05_4032
-L_05_4006::
+TalkRunSpeakerEntry::  ; stub: TalkRunSpeaker; bank 2 starts a talk with it ($c9ba = speaker
+    jp TalkRunSpeaker
+TalkRunScriptEntry::  ; stub: TalkRunScript; bank 2 resumes a paused talk (HL = saved pointer)
+    jp TalkRunScript
+TalkSkipBranch::  ; skip the failed branch of a test: HL scans to the $00 that ends the branch (nested $fa/$f9 counted); Z if the record ended first ($ff/$fe)
     push bc
     ld b, $00
 .L_05_4009:
@@ -37,13 +37,13 @@ L_05_4006::
 .L_05_4029:
     pop bc
     ret
-L_05_402b::
-    ld hl, D_05_4616
+TalkRunSpeaker::  ; find the speaker [$c9ba]-1 in the talk data
+    ld hl, TalkDictionary
     ld c, $00
-    jr L_05_4034
-L_05_4032::
+    jr TalkBegin
+TalkRunScript::  ; interpret the talk text at HL directly (no speaker lookup)
     ld c, $ff
-L_05_4034::
+TalkBegin::  ; clear the player's saved resume pointer ($c9bc/$c9be)
     push hl
     ld hl, $c9bc
     ld de, $c9ba
@@ -59,7 +59,7 @@ L_05_4034::
     ld [hl], a
     pop hl
     bit 7, c
-    jr nz, .L_05_4075
+    jr nz, .startOfText
     ld a, [de]
     dec a
     ld b, a
@@ -73,7 +73,7 @@ L_05_4034::
     cp a, b
     jr nz, .L_05_404f
     ld de, $9c75
-    call L_05_4416
+    call TalkDrawSpeakerName
     call L_00_0336
     ld a, [wCurArea]
     ld b, a
@@ -85,119 +85,119 @@ L_05_4034::
     jr nz, .L_05_4067
     ld a, [hl+]
     cp a, $01
-    jr z, .L_05_4075
+    jr z, .startOfText
     cp a, b
     jr nz, .L_05_4067
-.L_05_4075:
+.startOfText:  ; text of the record starts: buffer at $d400
     ld b, $00
     ld de, $d400
-L_05_407a::
+TalkInterpret::  ; talk interpreter: copy characters to the buffer at $d400
     ld a, [hl+]
     or a, a
-    jr z, .L_05_409c
+    jr z, .endOfBranch
     cp a, $46
-    jr nc, .L_05_4086
+    jr nc, .phrase
     ld [de], a
     inc e
-    jr L_05_407a
-.L_05_4086:
+    jr TalkInterpret
+.phrase:  ; byte $46-$ec: expand phrase n from the dictionary (nesting counted in B)
     cp a, $ed
     jr nc, .L_05_40a5
     sub a, $46
     push hl
-    ld hl, D_05_4616
+    ld hl, TalkDictionary
     ld c, a
     inc c
     inc b
 .L_05_4093:
     dec c
-    jr z, L_05_407a
+    jr z, TalkInterpret
 .L_05_4096:
     ld a, [hl+]
     or a, a
     jr nz, .L_05_4096
     jr .L_05_4093
-.L_05_409c:
+.endOfBranch:  ; $00/$fe/$ff: end of a branch; at top level the buffer is drawn (TalkEnd)
     ld a, b
     or a, a
-    jp z, L_05_4550
+    jp z, TalkEnd
     dec b
     pop hl
-    jr L_05_407a
+    jr TalkInterpret
 .L_05_40a5:
     inc a
-    jr z, .L_05_409c
+    jr z, .endOfBranch
     inc a
-    jr z, .L_05_409c
+    jr z, .endOfBranch
     inc a
-    jr z, .L_05_40c6
+    jr z, .cmdSetFlag
     inc a
-    jr z, .L_05_40d3
+    jr z, .cmdClearFlag
     inc a
-    jr z, .L_05_40dc
+    jr z, .cmdTestFlag
     inc a
-    jr z, .L_05_40e8
+    jr z, .cmdThen
     inc a
-    jr z, .L_05_40f5
+    jr z, .cmdElse
     inc a
-    jr z, .L_05_40fd
+    jr z, .cmdRandomTest
     inc a
-    jr z, .L_05_4108
+    jr z, .cmdHasItem
     inc a
-    jr z, .L_05_413c
+    jr z, .cmdCoinsAtLeast
     jp .L_05_4156
-.L_05_40c6:
+.cmdSetFlag:  ; $fd: set flag n
     ld a, [hl+]
     push hl
-    call L_05_44b0
-    call L_05_44ca
+    call TalkFlagAddress
+    call TalkEscortHook
     or a, [hl]
 .L_05_40cf:
     ld [hl], a
     pop hl
-    jr L_05_407a
-.L_05_40d3:
+    jr TalkInterpret
+.cmdClearFlag:  ; $fc: clear flag n
     ld a, [hl+]
     push hl
-    call L_05_44b0
+    call TalkFlagAddress
     cpl
     and a, [hl]
     jr .L_05_40cf
-.L_05_40dc:
+.cmdTestFlag:  ; $fb: $ce00 = flag n
     ld a, [hl+]
     push hl
-    call L_05_44b0
+    call TalkFlagAddress
     and a, [hl]
     ld [$ce00], a
     pop hl
-    jr L_05_407a
-.L_05_40e8:
+    jr TalkInterpret
+.cmdThen:  ; $fa: continue if $ce00 is nonzero
     ld a, [$ce00]
     or a, a
-    jr nz, L_05_407a
+    jr nz, TalkInterpret
 .L_05_40ee:
-    call L_05_4006
-    jr z, .L_05_409c
-    jr L_05_407a
-.L_05_40f5:
+    call TalkSkipBranch
+    jr z, .endOfBranch
+    jr TalkInterpret
+.cmdElse:  ; $f9: continue if $ce00 is zero
     ld a, [$ce00]
     or a, a
     jr z, .L_05_4105
     jr .L_05_40ee
-.L_05_40fd:
+.cmdRandomTest:  ; $f8: $ce00 = random bit ($10)
     call L_00_04fd
     and a, $10
     ld [$ce00], a
 .L_05_4105:
-    jp L_05_407a
-.L_05_4108:
+    jp TalkInterpret
+.cmdHasItem:  ; $f7 n: $ce00 = the inventory ($d600-$d610) or the equipment bytes $d616-$d618 hold item n
     xor a, a
     ld [$ce00], a
     ld a, [hl+]
     ld c, $11
     push hl
     ld hl, $d600
-    call L_05_4531
+    call TalkSelectPlayer
 .L_05_4116:
     cp a, [hl]
     jr nz, .L_05_411f
@@ -210,11 +210,11 @@ L_05_407a::
     dec c
     jr nz, .L_05_4116
     ld hl, $d616
-    call L_05_4531
+    call TalkSelectPlayer
     cp a, [hl]
     jr z, .L_05_4119
     ld hl, $d617
-    call L_05_4531
+    call TalkSelectPlayer
     cp a, [hl]
     jr z, .L_05_4119
     inc l
@@ -222,13 +222,13 @@ L_05_407a::
     jr z, .L_05_4119
     pop hl
     jr .L_05_4105
-.L_05_413c:
+.cmdCoinsAtLeast:  ; $f6: $ce00 = coins ($d632) >= BCD argument
     xor a, a
     ld [$ce00], a
-    call L_05_4527
+    call TalkReadBcd
     push hl
     ld hl, $d632
-    call L_05_4531
+    call TalkSelectPlayer
     ld a, [hl]
     pop hl
     cp a, c
@@ -238,19 +238,19 @@ L_05_407a::
     jr .L_05_4105
 .L_05_4156:
     inc a
-    jr z, .L_05_4165
+    jr z, .cmdPayCoins
     inc a
-    jr z, .L_05_4194
+    jr z, .cmdGiveItem
     inc a
-    jr z, .L_05_4181
+    jr z, .cmdAddCoins
     inc a
-    jr z, L_05_41d5
-    jp L_05_4200
-.L_05_4165:
-    call L_05_4527
+    jr z, TalkCmdTakeItem
+    jp TalkCmdDispatchEdToF1
+.cmdPayCoins:  ; $f5: coins -= BCD argument; player 1 flags the HUD
+    call TalkReadBcd
     push hl
     ld hl, $d632
-    call L_05_4531
+    call TalkSelectPlayer
     ld a, [hl]
     sub a, c
     daa
@@ -264,24 +264,24 @@ L_05_407a::
     call L_00_03b6
     pop bc
     jr .L_05_4105
-.L_05_4181:
-    call L_05_4527
+.cmdAddCoins:  ; $f3: coins += BCD argument (max 99)
+    call TalkReadBcd
     push hl
     ld hl, $d632
-    call L_05_4531
+    call TalkSelectPlayer
     ld a, [hl]
     add a, c
     daa
     jr nc, .L_05_4172
     ld a, $99
     jr .L_05_4172
-.L_05_4194:
+.cmdGiveItem:  ; $f4 n: add item n to the inventory (TalkGiveItemLoop)
     ld a, [hl+]
     push bc
     ld c, a
     push hl
     ld hl, $d600
-    call L_05_4531
+    call TalkSelectPlayer
     ld a, c
     cp a, $29
     jr c, .L_05_41b4
@@ -293,43 +293,43 @@ L_05_407a::
     ld l, a
     ld a, [hl]
     cp a, c
-    jr nc, L_05_41be
+    jr nc, TalkCmdDone
     ld [hl], c
-    jr L_05_41be
+    jr TalkCmdDone
 .L_05_41b4:
     ld b, $11
-L_05_41b6::
+TalkGiveItemLoop::  ; command give item: scan the 17 inventory slots ($d600) for an empty one (gets item C) or the same item (count at +$20
     ld a, [hl]
     or a, a
-    jr nz, L_05_41c3
+    jr nz, TalkGiveItemSlotUsed
     ld [hl], c
-L_05_41bb::
+TalkAddItemCount::  ; count of the slot at HL + 1 (calls 0:$09dc)
     call L_00_09dc
-L_05_41be::
+TalkCmdDone::  ; pop the registers a command pushed and carry on with the text
     pop hl
     pop bc
-L_05_41c0::
-    jp L_05_407a
-L_05_41c3::
+TalkContinue::  ; jp TalkInterpret
+    jp TalkInterpret
+TalkGiveItemSlotUsed::  ; inventory slot in use: same item with count 99 skips it
     cp a, c
     jr nz, .L_05_41cf
     set 5, l
     ld a, [hl]
     cp a, $99
-    jr nz, L_05_41bb
+    jr nz, TalkAddItemCount
     res 5, l
 .L_05_41cf:
     inc l
     dec b
-    jr nz, L_05_41b6
-    jr L_05_41be
-L_05_41d5::
+    jr nz, TalkGiveItemLoop
+    jr TalkCmdDone
+TalkCmdTakeItem::  ; command take item: find the item C in the inventory and lower its count (BCD)
     ld a, [hl+]
     push bc
     ld c, a
     push hl
     ld hl, $d600
-    call L_05_4531
+    call TalkSelectPlayer
     ld b, $11
 .L_05_41e1:
     ld a, [hl]
@@ -343,36 +343,36 @@ L_05_41d5::
     daa
     ld [hl], a
     or a, a
-    jr nz, L_05_41be
+    jr nz, TalkCmdDone
     res 5, l
     ld [hl], $00
-    jr L_05_41be
+    jr TalkCmdDone
 .L_05_41f8:
     res 5, l
 .L_05_41fa:
     inc l
     dec b
     jr nz, .L_05_41e1
-    jr L_05_41be
-L_05_4200::
+    jr TalkCmdDone
+TalkCmdDispatchEdToF1::  ; the commands $f1 (if at)
     inc a
-    jp z, L_05_4333
+    jp z, TalkCmdIfAt
     inc a
     jr z, .L_05_4214
     inc a
-    jr z, L_05_425a
+    jr z, TalkCmdMenuInline
     inc a
-    jr z, L_05_4262
+    jr z, TalkCmdRunTrigger
     inc a
-    jp z, L_05_4276
+    jp z, TalkCmdAction
     jp L_00_0538
 .L_05_4214:
-    call L_05_4311
-    ld hl, D_05_45ea
-L_05_421a::
+    call TalkPause
+    ld hl, TalkMenuYesNo
+TalkDrawMenuOptions::  ; draw the option text at HL (comma-separated
     ld de, $9dcf
     ld a, $0b
-    call L_05_457b
+    call TalkPutTile
     inc e
     ld bc, $0000
 .L_05_4226:
@@ -391,7 +391,7 @@ L_05_421a::
     jr c, .L_05_4249
     sub a, $46
     push hl
-    ld hl, D_05_4616
+    ld hl, TalkDictionary
     ld d, a
     inc d
     inc b
@@ -412,15 +412,15 @@ L_05_421a::
     ld e, $f1
     jr .L_05_4226
 .L_05_4255:
-    call L_05_4571
+    call TalkDrawCharOrSpace
     jr .L_05_4226
-L_05_425a::
+TalkCmdMenuInline::  ; command $ef: pause
     push de
-    call L_05_421a
+    call TalkDrawMenuOptions
     pop de
-    jp L_05_4311
-L_05_4262::
-    call L_05_4527
+    jp TalkPause
+TalkCmdRunTrigger::  ; command $ee xy: run the event records of trigger BCD xy (0:$0626
+    call TalkReadBcd
     push hl
     push bc
     push de
@@ -431,33 +431,33 @@ L_05_4262::
     pop de
     pop bc
     pop hl
-    jp L_05_407a
-L_05_4276::
+    jp TalkInterpret
+TalkCmdAction::  ; command $ed n: n >= $10 plays sound n+$70; 1 restarts the game (jp EntryTable)
     ld a, [hl+]
     cp a, $10
-    jp nc, .L_05_4302
+    jp nc, .cmdPlaySound
     dec a
     jp z, EntryTable
     dec a
     jr z, .L_05_4293
     dec a
-    jr z, .L_05_4297
+    jr z, .cmdRaiseStrength
     dec a
-    jr z, .L_05_42c0
+    jr z, .cmdRaiseIntelligence
     dec a
-    jr z, .L_05_42dd
+    jr z, .cmdRaiseSpeed
     dec a
-    jp z, L_05_4311
-    jp L_05_435d
+    jp z, TalkPause
+    jp TalkCmdActionExt
 .L_05_4293:
     inc hl
 .L_05_4294:
-    jp L_05_407a
-.L_05_4297:
+    jp TalkInterpret
+.cmdRaiseStrength:  ; $ed 3: +3 on $d613 and +8 on the pair at $d633/$d634 (strength per the rune texts)
     push hl
     push bc
     ld c, $00
-    call L_05_453c
+    call TalkStatAddress
     ld a, l
     and a, $80
     add a, $34
@@ -481,11 +481,11 @@ L_05_4276::
     pop bc
     pop hl
     jr .L_05_4294
-.L_05_42c0:
+.cmdRaiseIntelligence:  ; $ed 4: +3 on $d614 and +8 on the pair at $d635/$d636
     push hl
     push bc
     ld c, $01
-    call L_05_453c
+    call TalkStatAddress
     ld a, l
     and a, $80
     add a, $36
@@ -500,11 +500,11 @@ L_05_4276::
     pop bc
     pop hl
     jr .L_05_4294
-.L_05_42dd:
+.cmdRaiseSpeed:  ; $ed 5: +3 on $d615 and $d637 += $33 (max $ff)
     push hl
     push bc
     ld c, $02
-    call L_05_453c
+    call TalkStatAddress
     ld a, l
     and a, $80
     add a, $37
@@ -527,21 +527,21 @@ L_05_4276::
     pop bc
     pop hl
     jr .L_05_4294
-.L_05_4302:
+.cmdPlaySound:  ; $ed n (n >= $10): PlaySound n+$70
     add a, $70
     push hl
     push bc
     push de
     ld l, a
-    farcall L_04_4003
+    farcall SoundPlayIfIdleEntry
     pop de
     pop bc
     pop hl
     jr .L_05_4294
-L_05_4311::
+TalkPause::  ; page break: save HL as the resume pointer ($c9bc/$c9be)
     ld a, b
     or a, a
-    jp nz, L_05_41c0
+    jp nz, TalkContinue
     push de
     ld de, $c9bc
     ld bc, $c9ba
@@ -561,8 +561,8 @@ L_05_4311::
     or a, $80
     ld [bc], a
     pop de
-    jp L_05_4592
-L_05_4333::
+    jp TalkDrawBuffer
+TalkCmdIfAt::  ; command $f1 xy: the test result $ce00 = 1 when the speaker's object is at that cell (half-cells / 2)
     xor a, a
     ld [$ce00], a
     ld a, [hl+]
@@ -573,7 +573,7 @@ L_05_4333::
     dec a
     ld d, a
     push hl
-    call L_05_43f3
+    call TalkFindSpeakerObject
     jr nz, .L_05_4358
     ld h, $c1
     ld a, [hl]
@@ -590,9 +590,9 @@ L_05_4333::
 .L_05_4358:
     pop hl
     pop de
-L_05_435a::
-    jp L_05_407a
-L_05_435d::
+TalkContinueB::  ; jp TalkInterpret
+    jp TalkInterpret
+TalkCmdActionExt::  ; command $ed 7-$0d: 7 sets and 8 clears bit 0 of the speaker's object byte at $ceXX
     dec a
     jr z, .L_05_4375
     dec a
@@ -610,25 +610,25 @@ L_05_435d::
     jp L_00_0538
 .L_05_4375:
     push hl
-    call L_05_43f3
+    call TalkFindSpeakerObject
     jr nz, .L_05_4382
     ld h, $ce
     set 0, [hl]
 .L_05_437f:
-    call L_05_440b
+    call TalkRefreshObject
 .L_05_4382:
     pop hl
-    jr L_05_435a
+    jr TalkContinueB
 .L_05_4385:
     push hl
-    call L_05_43f3
+    call TalkFindSpeakerObject
     jr nz, .L_05_4382
     ld h, $ce
     res 0, [hl]
     jr .L_05_437f
 .L_05_4391:
     push hl
-    call L_05_43f3
+    call TalkFindSpeakerObject
     jr nz, .L_05_4382
     ld h, $ce
     ld a, [hl]
@@ -637,9 +637,9 @@ L_05_435d::
     jr .L_05_4382
 .L_05_43a1:
     push bc
-    call L_05_4527
+    call TalkReadBcd
     push hl
-    call L_05_43f3
+    call TalkFindSpeakerObject
     jr nz, .L_05_43ae
     ld h, $c4
     ld [hl], c
@@ -647,12 +647,12 @@ L_05_435d::
     pop hl
     pop bc
 .L_05_43b0:
-    jp L_05_407a
+    jp TalkInterpret
 .L_05_43b3:
     push hl
     push bc
     push de
-    farcall L_04_4000
+    farcall SoundResetEntry
     pop de
     pop bc
     pop hl
@@ -661,7 +661,7 @@ L_05_435d::
     push bc
     push hl
     ld hl, $d636
-    call L_05_4531
+    call TalkSelectPlayer
     ld a, [hl-]
     ld [hl-], a
     ld b, [hl]
@@ -681,14 +681,14 @@ L_05_435d::
     xor a, a
     ld [$ce00], a
     ld hl, $d63a
-    call L_05_4531
+    call TalkSelectPlayer
     ld a, [hl]
     pop hl
     cp a, $ff
     jr nz, .L_05_43b0
     ld [$ce00], a
     jr .L_05_43b0
-L_05_43f3::
+TalkFindSpeakerObject::  ; find the object whose type+1 ($cdxx
     ld a, [$ce01]
     ld hl, $c9ba
     or a, a
@@ -705,7 +705,7 @@ L_05_43f3::
     jr nz, .L_05_4403
     or a, $ff
     ret
-L_05_440b::
+TalkRefreshObject::  ; save BC DE HL and run 0:$09f8 (bank 1 farcall) to redraw the object
     push hl
     push bc
     push de
@@ -714,7 +714,7 @@ L_05_440b::
     pop bc
     pop hl
     ret
-L_05_4416::
+TalkDrawSpeakerName::  ; draw the speaker name at HL into the box title at DE (wraps at a space after 3 letters); in area $af six speakers get a developer name from a table instead
     ld a, [wCurArea]
     cp a, $af
     jr nz, .L_05_4465
@@ -755,7 +755,7 @@ L_05_4416::
     ld a, [hl+]
     or a, a
     jr z, .L_05_4463
-    call L_05_4574
+    call TalkDrawChar
     jr .L_05_445a
 .L_05_4463:
     pop hl
@@ -770,7 +770,7 @@ L_05_4416::
     push hl
     inc b
     push bc
-    ld hl, D_05_4616
+    ld hl, TalkDictionary
     ld c, a
     inc c
 .L_05_4477:
@@ -815,11 +815,11 @@ L_05_4416::
     inc e
     jr .L_05_44ad
 .L_05_44aa:
-    call L_05_4574
+    call TalkDrawChar
 .L_05_44ad:
     inc c
     jr .L_05_4468
-L_05_44b0::
+TalkFlagAddress::  ; A = flag number (1-64): HL = $d638 + (n-1)/8
     dec a
     ld h, a
     rrca
@@ -841,7 +841,7 @@ L_05_44b0::
 .L_05_44c7:
     ld h, $d6
     ret
-L_05_44ca::
+TalkEscortHook::  ; after a flag in the first flag byte is set: the speaker's object (matched in $c5e3.. by type) moves into slot $e2 unless one is there; returns A = mask
     push bc
     ld b, a
     ld a, l
@@ -884,7 +884,7 @@ L_05_44ca::
     pop bc
     ret
 .L_05_4501:
-    call L_05_440b
+    call TalkRefreshObject
     ld h, $c6
     ld a, [hl]
     or a, a
@@ -909,7 +909,7 @@ L_05_44ca::
     ld a, b
     pop bc
     ret
-L_05_4527::
+TalkReadBcd::  ; read two argument bytes at HL (each digit + 1): C = BCD value
     ld a, [hl+]
     dec a
     swap a
@@ -919,7 +919,7 @@ L_05_4527::
     or a, c
     ld c, a
     ret
-L_05_4531::
+TalkSelectPlayer::  ; if $ce01 is nonzero (player 2) set bit 7 of L so HL addresses that player's copy
     push af
     ld a, [$ce01]
     or a, a
@@ -928,7 +928,7 @@ L_05_4531::
 .L_05_453a:
     pop af
     ret
-L_05_453c::
+TalkStatAddress::  ; HL = $d613 + C (player 2: +$80)
     ld hl, $d613
     ld b, $00
     add hl, bc
@@ -942,10 +942,10 @@ L_05_453c::
     daa
     ld [hl], a
     ret
-L_05_4550::
+TalkEnd::  ; end of the talk: if text is left in the buffer draw it
     ld a, e
     or a, a
-    jp nz, L_05_4592
+    jp nz, TalkDrawBuffer
     ld hl, $c9ba
     ld a, [$ce01]
     or a, a
@@ -960,15 +960,15 @@ L_05_4550::
     ld [hl], $00
     farcall L_02_4020
     ret
-L_05_4571::
+TalkDrawCharOrSpace::  ; A = text code: $01 (space) only advances the column
     dec a
-    jr z, L_05_4590
-L_05_4574::
+    jr z, TalkSkipColumn
+TalkDrawChar::  ; A = text code: convert to a tile (code-1
     dec a
     cp a, $0c
-    jr nc, L_05_457b
+    jr nc, TalkPutTile
     add a, $dc
-L_05_457b::
+TalkPutTile::  ; write tile A to the BG map at DE and advance E; player 1 waits for the VBlank window (LY $91-$99); player 2 draws nothing
     push af
     ld a, [$ce01]
     or a, a
@@ -983,10 +983,10 @@ L_05_457b::
     jr nc, .L_05_4584
     pop af
     ld [de], a
-L_05_4590::
+TalkSkipColumn::  ; advance E by one column
     inc e
     ret
-L_05_4592::
+TalkDrawBuffer::  ; draw the zero-ended text at $d400 into the box at $9cef
     xor a, a
     ld [de], a
     ld de, $9cef
@@ -1039,7 +1039,7 @@ L_05_4592::
     ld a, [hl]
     cp a, $01
     jr nz, .L_05_45d9
-    call L_05_4571
+    call TalkDrawCharOrSpace
     inc hl
 .L_05_45d9:
     ld a, [hl+]
@@ -1051,12 +1051,12 @@ L_05_4592::
     ld b, $02
     cp a, $01
     jr z, .L_05_459e
-    call L_05_4571
+    call TalkDrawCharOrSpace
     jr .L_05_45d9
-D_05_45ea::
-    INCBIN "assets/bank_05/45ea.bin"
-D_05_4616::
-    INCBIN "assets/bank_05/4616.bin"
+TalkMenuYesNo::  ; the text Yes
+    INCBIN "assets/bank_05/45ea_TalkMenuYesNo.bin"
+TalkDictionary::  ; phrase dictionary then the speakers (FORMATS 10)
+    INCBIN "assets/bank_05/4616_TalkDictionary.bin"
     dw L_00_2d2a
     dw L_00_3b2e
     dw L_00_263c

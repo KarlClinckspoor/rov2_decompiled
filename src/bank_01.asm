@@ -5512,7 +5512,7 @@ L_01_6766::
     res 7, e
     bit 7, l
     jr nz, .L_01_67ed
-    farcall L_04_4003
+    farcall SoundPlayIfIdleEntry
 .L_01_67ed:
     pop hl
     pop bc
@@ -5627,7 +5627,7 @@ L_01_6844::
     ld [$cf33], a
     jr .L_01_6885
 .L_01_6885:
-    farcall L_04_4003
+    farcall SoundPlayIfIdleEntry
     pop bc
     pop hl
     ret
@@ -5655,7 +5655,7 @@ L_01_6897::
     and a, $03
     add a, $49
     ld l, a
-    farcall L_04_4003
+    farcall SoundPlayIfIdleEntry
 .L_01_68b6:
     ldh a, [$ffa6]
     and a, $02
@@ -5741,14 +5741,14 @@ L_01_6897::
     res 4, a
     ld [$cf30], a
     ld l, $10
-    farcall L_04_400c
+    farcall SoundStopSfxByMaskEntry
     ret
 .L_01_6939:
     ld a, [$cf30]
     set 4, a
     ld [$cf30], a
     ld l, $2a
-    farcall L_04_4003
+    farcall SoundPlayIfIdleEntry
     ret
 L_01_6948::
     call L_01_6897
@@ -5985,7 +5985,7 @@ L_01_6948::
     and a, $df
     ld [$cf30], a
     ld l, $20
-    farcall L_04_400c
+    farcall SoundStopSfxByMaskEntry
 .L_01_6b16:
     ld a, [$cf31]
     and a, $df
@@ -5999,7 +5999,7 @@ L_01_6948::
     xor a, c
     ret z
     ld l, a
-    farcall L_04_400c
+    farcall SoundStopSfxByMaskEntry
     ret
 L_01_6b2e::
     ld a, [hl]
@@ -6097,7 +6097,7 @@ L_01_6ba4::
     ld hl, $0480
 .L_01_6bab:
     push hl
-    farcall L_04_400c
+    farcall SoundStopSfxByMaskEntry
     pop hl
     rrc l
     dec h
@@ -6964,7 +6964,7 @@ L_01_6f91::
     cp a, $e3
     ret nc
 .L_01_70a3:
-    farcall L_04_4003
+    farcall SoundPlayIfIdleEntry
     ret
 .L_01_70a8:
     cp a, $2e
@@ -9219,7 +9219,7 @@ L_01_7d5b::
     ret
 L_01_7d76::
     push hl
-    farcall L_04_400f
+    farcall SoundFadeOutIfPlayingEntry
     pop hl
     ld a, l
     cp a, $e0

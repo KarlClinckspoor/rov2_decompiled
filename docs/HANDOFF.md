@@ -56,6 +56,12 @@ then this. Update it at the end of every phase.
 
 ## Next steps
 
+0. **Naming campaign** (`docs/PLAN-NAMING.md`, started 2026-12-07): rov1's groundwork is ported (tracer fixes,
+   `xref`/`probe`/`merge_names`/`match_rov1`). Lanes run two at a time and only write `names/proposed-<lane>.csv`
+   and `names/notes-<lane>.md`. Wave 1: C1 (bank-0 core) and C2 (banks 4–5) were started. To integrate a lane that
+   has **finished**: `python3 -I tools/merge_names.py --lanes c1` (report), review ~10% of its rows against the code,
+   `--apply`, then `make disasm && make compare && make check && python3 tools/progress.py`, commit. Then start
+   the next wave (C3 bank 1, C4 banks 2/3/6), then C5/C6.
 1. **The cutscene script** (bank 6, from 6:`$6a3d`, plain ASCII with `&` control codes): command `$08` loads an area
    (`6:$66fa`); reading it should place the 18 areas no warp reaches (5 are known scenes: FORMATS 4).
 2. **Events** are decoded (FORMATS 3, "Event cells and events"; 9, "Actions"): the lists after the entries are

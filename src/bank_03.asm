@@ -824,7 +824,7 @@ L_03_617b::
     xor a, a
     ldh [rBGP], a
     ldh [rOBP0], a
-    farcall L_04_400f
+    farcall SoundFadeOutIfPlayingEntry
     ld hl, D_03_4240
     ld de, $8000
     ld bc, $0c01

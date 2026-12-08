@@ -4,23 +4,23 @@ INCLUDE "src/macros.inc"
 
 SECTION "bank04", ROMX[$4000], BANK[4]
 
-L_04_4000::
-    jp L_04_4560
-L_04_4003::
-    jp L_04_4669
-L_04_4006::
-    jp L_04_41cc
-L_04_4009::
-    jp L_04_466d
-L_04_400c::
-    jp L_04_46c8
-L_04_400f::
-    jp L_04_4634
-L_04_4012::
-    jp L_04_466d
-L_04_4015::
-    jp L_04_463e
-L_04_4018::
+SoundResetEntry::  ; stub: SoundReset (silence every channel and re-init the driver); called by bank 5 talk command $ed $0b and by screens that start fresh
+    jp SoundReset
+SoundPlayIfIdleEntry::  ; stub: SoundPlayIfIdle; PlaySound (0:$0061) calls it with L = sound id
+    jp SoundPlayIfIdle
+SoundUpdateEntry::  ; stub: SoundUpdate (one driver tick); called by the VBlank/main loop in bank 0
+    jp SoundUpdate
+SoundPlayEntry::  ; stub: SoundPlay (play even while a song runs)
+    jp SoundPlay
+SoundStopSfxByMaskEntry::  ; stub: SoundStopSfxByMask; L = mask of looping effects to cut
+    jp SoundStopSfxByMask
+SoundFadeOutIfPlayingEntry::  ; stub: SoundFadeOutIfPlaying
+    jp SoundFadeOutIfPlaying
+SoundPlayEntryB::  ; stub: SoundPlay (second stub for the same routine)
+    jp SoundPlay
+SoundSetMusicFlagEntry::  ; stub: SoundSetMusicFlag (not reached in coverage)
+    jp SoundSetMusicFlag
+SoundScriptPush::  ; push a frame onto the channel's script stack (stack pointer in [D:$a2]): HL (return or loop address)
     push af
     ld e, $a2
     ld a, [de]
@@ -38,9 +38,9 @@ L_04_4018::
     ld e, $a2
     ld [de], a
     ret
-L_04_402b::
+SoundLoadWave::  ; A = wave index; copy 16 bytes from the pointer table SoundWavePointers to wave RAM $ff30 and set NR30 = $80
     push hl
-    ld hl, D_04_73e6
+    ld hl, SoundWavePointers
     add a, a
     add a, l
     ld l, a
@@ -61,7 +61,7 @@ L_04_402b::
     ldh [rNR30], a
     pop hl
     ret
-L_04_4047::
+SoundStepWaveCycle::  ; ping-pong the wave index in $ca5d between $0d and $14 (bit 7 = going down) and load that wave; used for new wave-channel notes while $ca5e is set
     push bc
     ld a, [$ca5d]
     bit 7, a
@@ -79,63 +79,63 @@ L_04_4047::
 .L_04_405e:
     ld [$ca5d], a
     and a, $7f
-    call L_04_402b
+    call SoundLoadWave
     pop bc
     ret
-L_04_4068::
+SoundCmdFadeOut::  ; script command: $ca5a = next byte (fade-out speed)
     ld a, [hl+]
     ld [$ca5a], a
     xor a, a
     ld [$ca59], a
-    jp L_04_414d
-L_04_4073::
+    jp SoundScriptStep
+SoundCmdFadeIn::  ; script command: $ca5c = next byte (fade-in speed)
     ld a, [hl+]
     ld [$ca5c], a
     ld a, $11
     ldh [rNR50], a
-    jp L_04_414d
-L_04_407e::
+    jp SoundScriptStep
+SoundCmdSetEnvelope::  ; script command: envelope-script pointer of the channel ($9b/$b5) = next two bytes
     ld e, $9b
     ld a, [hl+]
     ld [de], a
     ld e, $b5
     ld a, [hl+]
     ld [de], a
-    jr L_04_40f5
-L_04_4088::
+    jr SoundCmdNext
+SoundCmdSetParam::  ; script command: channel byte $a1 (wave length / noise NR43 bits) = next byte
     ld a, [hl+]
     ld e, $a1
     ld [de], a
-    jr L_04_40f5
-L_04_408e::
+    jr SoundCmdNext
+SoundCmdResetIfFlag::  ; script command: if $c9b0 is nonzero reset the whole driver (SoundReset)
     ld a, [$c9b0]
     or a, a
-    jp nz, L_04_4560
-    jr L_04_40f5
-L_04_4097::
+    jp nz, SoundReset
+    jr SoundCmdNext
+SoundLoopStep::  ; loop end with A = count: decrement; still nonzero go back to the loop start
     dec a
-    jp nz, L_04_411f
+    jp nz, SoundLoopBack
     dec e
     dec e
-    jr L_04_4119
-L_04_409f::
+    jr SoundScriptDropFrame
+SoundCmdExtended::  ; script command group 0: next byte selects wave
     ld a, [hl+]
     dec a
-    jr z, .L_04_40c6
+    jr z, .cmdSetWave
     dec a
-    jr z, L_04_4088
+    jr z, SoundCmdSetParam
     dec a
-    jp z, L_04_412e
+    jp z, SoundCmdWriteDuty
     dec a
-    jr z, L_04_40f7
+    jr z, SoundCmdSetWaveVolume
     dec a
-    jr z, .L_04_40b8
+    jr z, .cmdSetArpeggio
     dec a
-    jr z, L_04_408e
+    jr z, SoundCmdResetIfFlag
     dec a
-    jr z, L_04_4068
-    jr L_04_4073
-.L_04_40b8:
+    jr z, SoundCmdFadeOut
+    jr SoundCmdFadeIn
+.cmdSetArpeggio:  ; extended command 5: three bytes into $96
     ld a, [hl+]
     ld e, $96
     ld [de], a
@@ -145,8 +145,8 @@ L_04_409f::
     ld e, $90
     ld a, [hl+]
     ld [de], a
-    jr L_04_40f5
-.L_04_40c6:
+    jr SoundCmdNext
+.cmdSetWave:  ; extended command 1: wave index (bit 7 = cycle waves)
     ld a, [hl+]
     push af
     and a, $80
@@ -154,36 +154,36 @@ L_04_409f::
     pop af
     and a, $7f
     ld [$ca5d], a
-    call L_04_402b
-    jr L_04_40f5
-L_04_40d8::
+    call SoundLoadWave
+    jr SoundCmdNext
+SoundCmdDispatch::  ; a script command ($3d-$3f in the low 6 bits): the high bits and bit 0 select extended
     ld a, [hl+]
     rlca
     rlca
     and a, $07
-    jr z, L_04_409f
+    jr z, SoundCmdExtended
     dec a
-    jr z, L_04_414a
+    jr z, SoundCmdJump
     dec a
-    jr z, L_04_413b
+    jr z, SoundCmdCall
     dec a
-    jr z, L_04_4109
+    jr z, SoundCmdReturn
     dec a
-    jr z, L_04_407e
+    jr z, SoundCmdSetEnvelope
     dec a
-    jr z, L_04_40fc
+    jr z, SoundCmdSetSlide
     dec a
-    jr z, L_04_4128
+    jr z, SoundCmdLoopStart
     ld a, [hl+]
     ld e, $a3
     ld [de], a
-L_04_40f5::
-    jr L_04_414d
-L_04_40f7::
+SoundCmdNext::  ; jump to SoundScriptStep (command finished)
+    jr SoundScriptStep
+SoundCmdSetWaveVolume::  ; script command: NR32 = next byte (wave output level)
     ld a, [hl+]
     ldh [rNR32], a
-    jr L_04_414d
-L_04_40fc::
+    jr SoundScriptStep
+SoundCmdSetSlide::  ; script command: slide/arpeggio mode off ($90 = 0)
     ld e, $90
     xor a, a
     ld [de], a
@@ -193,27 +193,27 @@ L_04_40fc::
     inc e
     ld a, [hl+]
     ld [de], a
-    jr L_04_414d
-L_04_4109::
+    jr SoundScriptStep
+SoundCmdReturn::  ; script command: return from a call (frame count 0) or go to the loop-end code (count nonzero)
     ld e, $a2
     ld a, [de]
     ld e, a
     dec e
     ld a, [de]
     or a, a
-    jp nz, L_04_4097
+    jp nz, SoundLoopStep
     dec e
     ld a, [de]
     ld h, a
     dec e
     ld a, [de]
     ld l, a
-L_04_4119::
+SoundScriptDropFrame::  ; store E as the new script stack pointer ($a2)
     ld a, e
     ld e, $a2
     ld [de], a
-    jr L_04_414d
-L_04_411f::
+    jr SoundScriptStep
+SoundLoopBack::  ; store the decremented loop count and set HL = the loop start from the frame
     ld [de], a
     dec e
     ld a, [de]
@@ -221,12 +221,12 @@ L_04_411f::
     dec e
     ld a, [de]
     ld l, a
-    jr L_04_414d
-L_04_4128::
+    jr SoundScriptStep
+SoundCmdLoopStart::  ; script command: push (HL
     ld a, [hl+]
-    call L_04_4018
-    jr L_04_414d
-L_04_412e::
+    call SoundScriptPush
+    jr SoundScriptStep
+SoundCmdWriteDuty::  ; script command: NR11 (pulse 1) or NR21 (pulse 2) = next byte
     ld a, $ca
     ld c, $11
     cp a, d
@@ -235,30 +235,30 @@ L_04_412e::
 .L_04_4137:
     ld a, [hl+]
     ldh [c], a
-    jr L_04_414d
-L_04_413b::
+    jr SoundScriptStep
+SoundCmdCall::  ; script command: call the subroutine at the next two bytes (frame with count 0)
     ld c, [hl]
     inc hl
     ld b, [hl]
     inc hl
     xor a, a
-    call L_04_4018
+    call SoundScriptPush
     ld l, c
     ld h, b
-    jr L_04_414d
-L_04_4147::
+    jr SoundScriptStep
+SoundScriptTick::  ; HL = channel tick counter ($9d): decrement; on zero read the script pointer and fall into SoundCmdJump / SoundScriptStep
     dec [hl]
     ret nz
     inc l
-L_04_414a::
+SoundCmdJump::  ; script command: HL = word at HL (jump); falls into SoundScriptStep
     ld a, [hl+]
     ld h, [hl]
     ld l, a
-L_04_414d::
+SoundScriptStep::  ; read the channel script at HL: a note (low 6 bits $00-$3b
     ld a, [hl]
     and a, $3f
     cp a, $3d
-    jp nc, L_04_40d8
+    jp nc, SoundCmdDispatch
     push hl
     cp a, $3c
     jr z, .L_04_41ad
@@ -286,11 +286,11 @@ L_04_414d::
     jr nz, .L_04_417f
     ld a, [$ca5e]
     or a, a
-    call nz, L_04_4047
+    call nz, SoundStepWaveCycle
 .L_04_417f:
     ld a, c
     add a, a
-    ld hl, D_04_4738
+    ld hl, SoundFreqTable
     add a, l
     ld l, a
     jr nc, .L_04_4189
@@ -310,7 +310,7 @@ L_04_414d::
     inc e
     ld a, [de]
     ld [hl], a
-    call L_04_4379
+    call SoundNextSlide
 .L_04_419d:
     ld h, d
     ld l, $a0
@@ -349,7 +349,7 @@ L_04_414d::
     ld a, h
     ld [de], a
     ret
-L_04_41cc::
+SoundUpdate::  ; one driver tick: every channel (pages $ca-$cd) steps its pitch slide or arpeggio
     ld a, [$ca50]
     or a, a
     ret nz
@@ -372,13 +372,13 @@ L_04_41cc::
     ld l, $93
     add a, [hl]
     ld [hl], a
-    call c, L_04_434f
+    call c, SoundArpeggioStep
     jr .L_04_4208
 .L_04_41f3:
     ld l, $91
     dec [hl]
     jr nz, .L_04_41fc
-    call L_04_4379
+    call SoundNextSlide
     ld h, d
 .L_04_41fc:
     ld l, $92
@@ -394,11 +394,11 @@ L_04_41cc::
     ld [hl-], a
 .L_04_4208:
     ld l, $9d
-    call L_04_4147
+    call SoundScriptTick
     ld l, $9c
     ld h, d
     dec [hl]
-    call z, L_04_43b6
+    call z, SoundNextEnvelope
     ld l, $a0
     ld b, [hl]
     ld l, $95
@@ -430,7 +430,7 @@ L_04_41cc::
     ld c, $1e
 .L_04_4240:
     ld a, e
-    call L_04_439c
+    call SoundWriteFreq
 .L_04_4244:
     ld e, $a0
     xor a, a
@@ -439,7 +439,7 @@ L_04_41cc::
     ld a, d
     cp a, $ce
     jp c, .L_04_41e3
-    call L_04_442b
+    call SoundServiceQueue
     ld a, [$ca5a]
     or a, a
     jr z, .L_04_4275
@@ -458,7 +458,7 @@ L_04_41cc::
     ldh [rNR50], a
     jr .L_04_4275
 .L_04_4272:
-    call L_04_4560
+    call SoundReset
 .L_04_4275:
     ld a, [$ca5c]
     or a, a
@@ -536,7 +536,7 @@ L_04_41cc::
     inc a
     ld l, a
     push de
-    call L_04_445d
+    call SoundStartSfx
     pop de
 .L_04_42f4:
     inc d
@@ -576,7 +576,7 @@ L_04_41cc::
     ldh [rNR30], a
     ld a, [$ca58]
     add a, c
-    call L_04_402b
+    call SoundLoadWave
     xor a, a
 .L_04_4336:
     ld [$ca57], a
@@ -598,7 +598,7 @@ L_04_41cc::
     or a, b
     ldh [c], a
     jp .L_04_4244
-L_04_434f::
+SoundArpeggioStep::  ; next arpeggio step of the channel: index $91 mod count $92
     ld e, $91
     ld a, [de]
     ld l, $92
@@ -618,7 +618,7 @@ L_04_434f::
     ld a, [de]
     add a, [hl]
     add a, a
-    ld hl, D_04_4738
+    ld hl, SoundFreqTable
     add a, l
     ld l, a
     jr nc, .L_04_4370
@@ -632,7 +632,7 @@ L_04_434f::
     ld [de], a
     ld h, d
     ret
-L_04_4379::
+SoundNextSlide::  ; read the next slide record (count
     ld l, $96
     ld e, $91
     ld a, [hl+]
@@ -664,7 +664,7 @@ L_04_4379::
     inc e
     ld [de], a
     ret
-L_04_439c::
+SoundWriteFreq::  ; A:L = 16-bit pitch: shift right 5 to 11 bits
     srl a
     rr l
     srl a
@@ -681,7 +681,7 @@ L_04_439c::
     dec c
     ldh [c], a
     ret
-L_04_43b6::
+SoundNextEnvelope::  ; read the next envelope record (duration
     ld a, d
     cp a, $cc
     ret z
@@ -733,7 +733,7 @@ L_04_43b6::
     ld l, $a0
     ld [hl], b
     ret
-L_04_43f9::
+SoundQueueSfx::  ; an effect that cannot start now: for ids $26 $29 $2a $30 $3b store (channel page D
     ld a, [$ca5f]
     cp a, $26
     jr z, .L_04_440f
@@ -764,7 +764,7 @@ L_04_43f9::
     inc l
     ld [hl], b
     ret
-L_04_442b::
+SoundServiceQueue::  ; start the oldest queued effect once its channel is free (or has an ended effect)
     ld a, [$ca51]
     ld c, a
     ld a, [$ca52]
@@ -789,14 +789,14 @@ L_04_442b::
 .L_04_444d:
     inc l
     ld l, [hl]
-    call L_04_445d
+    call SoundStartSfx
 .L_04_4452:
     ld a, [$ca52]
     add a, $02
     and a, $1f
     ld [$ca52], a
     ret
-L_04_445d::
+SoundStartSfx::  ; L = effect record index: look it up in SoundSfxRecords (9 bytes each)
     ld a, $77
     ldh [rNR50], a
     ld a, l
@@ -808,7 +808,7 @@ L_04_445d::
     add hl, hl
     add hl, hl
     add hl, de
-    ld de, D_04_7410
+    ld de, SoundSfxRecords
     add hl, de
 .L_04_4471:
     push hl
@@ -848,7 +848,7 @@ L_04_445d::
     ldh [rNR32], a
     ld a, [hl+]
     ld [$ca58], a
-    call L_04_402b
+    call SoundLoadWave
     ld a, [hl]
     and a, $03
     inc a
@@ -866,7 +866,7 @@ L_04_445d::
     jr .L_04_452a
 .L_04_44c1:
     pop hl
-    jp L_04_43f9
+    jp SoundQueueSfx
 .L_04_44c5:
     ld a, [hl+]
     ld c, a
@@ -983,7 +983,7 @@ L_04_445d::
     inc h
 .L_04_455d:
     jp .L_04_4471
-L_04_4560::
+SoundReset::  ; silence everything: NR52 off then on
     ld a, $ff
     ld [$ca50], a
     xor a, a
@@ -1049,12 +1049,12 @@ L_04_4560::
     ld a, $ff
     ldh [rNR51], a
     ret
-L_04_45d8::
+SoundStartSong::  ; A = (song - $80) * 12: reset
     push af
     di
-    call L_04_4560
+    call SoundReset
     pop af
-    ld hl, D_04_4a80
+    ld hl, SoundSongData
     add a, l
     ld l, a
     jr nc, .L_04_45e6
@@ -1113,21 +1113,21 @@ L_04_45d8::
     jr nz, .L_04_4609
     ei
     ret
-L_04_4634::
-    call L_04_464c
+SoundFadeOutIfPlaying::  ; if any song is playing set the fade-out speed ($ca5a = 5)
+    call SoundIsIdle
     ret z
     ld a, $05
     ld [$ca5a], a
     ret
-L_04_463e::
+SoundSetMusicFlag::  ; $c256 = 1 if any song is playing
     xor a, a
     ld [$c256], a
-    call L_04_464c
+    call SoundIsIdle
     ret z
     ld a, $01
     ld [$c256], a
     ret
-L_04_464c::
+SoundIsIdle::  ; Z when all four channels sit on the idle script ($4802/$4804
     ld d, $ca
     ld e, $9e
     ld b, $04
@@ -1150,10 +1150,10 @@ L_04_464c::
     dec b
     jr nz, .L_04_4652
     ret
-L_04_4669::
-    call L_04_464c
+SoundPlayIfIdle::  ; as SoundPlay
+    call SoundIsIdle
     ret nz
-L_04_466d::
+SoundPlay::  ; L = sound id: $80 and up starts song L-$80 (SoundStartSong)
     ld b, l
     ld a, l
     cp a, $80
@@ -1164,11 +1164,11 @@ L_04_466d::
     add a, l
     add a, a
     add a, a
-    jp L_04_45d8
+    jp SoundStartSong
 .L_04_467d:
     ld e, a
     ld d, $00
-    ld hl, D_04_4807
+    ld hl, SoundSfxMap
     add hl, de
     ld l, [hl]
     ld a, b
@@ -1210,13 +1210,13 @@ L_04_466d::
     cp a, $5b
     ret z
 .L_04_46bf:
-    jp L_04_445d
-L_04_46c2::
+    jp SoundStartSfx
+SoundCutSfx::  ; end the channel's effect at the next tick ($b1 = 1); L restored from B
     ld l, $b1
     ld [hl], $01
     ld l, b
     ret
-L_04_46c8::
+SoundStopSfxByMask::  ; L = mask: bit 7 cuts effect $4d on the noise channel
     ld a, l
     ld l, $b3
     or a, a
@@ -1224,16 +1224,16 @@ L_04_46c8::
     ld h, $ca
     ld a, [hl]
     cp a, $4e
-    call z, L_04_46e5
+    call z, SoundClearSfxChain
     cp a, $4f
-    call z, L_04_46e5
+    call z, SoundClearSfxChain
     inc h
     ld a, [hl]
     cp a, $4e
-    call z, L_04_46e5
+    call z, SoundClearSfxChain
     cp a, $4f
     ret nz
-L_04_46e5::
+SoundClearSfxChain::  ; clear the channel's effect flags ($b2) so it does not chain to the next effect
     ld l, $b2
     ld [hl], $00
     ld l, b
@@ -1247,49 +1247,49 @@ L_04_46eb::
     ld a, [hl]
     cp a, $4d
     jr nz, .L_04_46fb
-    call L_04_46c2
+    call SoundCutSfx
 .L_04_46fb:
     rlc c
     jr nc, .L_04_4718
     ld h, $ca
     ld a, [hl]
     cp a, $4e
-    call z, L_04_46c2
+    call z, SoundCutSfx
     cp a, $4f
-    call z, L_04_46c2
+    call z, SoundCutSfx
     inc h
     ld a, [hl]
     cp a, $4e
-    call z, L_04_46c2
+    call z, SoundCutSfx
     cp a, $4f
-    call z, L_04_46c2
+    call z, SoundCutSfx
 .L_04_4718:
     rlc c
     jr nc, .L_04_472b
     ld h, $ca
     ld a, [hl]
     cp a, $5b
-    call z, L_04_46c2
+    call z, SoundCutSfx
     inc h
     ld a, [hl]
     cp a, $5b
-    call z, L_04_46c2
+    call z, SoundCutSfx
 .L_04_472b:
     rlc c
     jr nc, .L_04_4737
     ld h, $cc
     ld a, [hl]
     cp a, $65
-    call z, L_04_46c2
+    call z, SoundCutSfx
 .L_04_4737:
     ret
-D_04_4738::
-    INCBIN "assets/bank_04/4738.bin"
-D_04_4807::
-    INCBIN "assets/bank_04/4807.bin"
-D_04_4a80::
-    INCBIN "assets/bank_04/4a80.bin"
-D_04_73e6::
-    INCBIN "assets/bank_04/73e6.bin"
-D_04_7410::
-    INCBIN "assets/bank_04/7410.bin"
+SoundFreqTable::  ; word per note index: the 11-bit pitch values (103 notes)
+    INCBIN "assets/bank_04/4738_SoundFreqTable.bin"
+SoundSfxMap::  ; first $80 bytes: effect id (L) to record index in SoundSfxRecords; the rest holds envelope scripts (unverified)
+    INCBIN "assets/bank_04/4807_SoundSfxMap.bin"
+SoundSongData::  ; song headers (12 bytes: tempo
+    INCBIN "assets/bank_04/4a80_SoundSongData.bin"
+SoundWavePointers::  ; 21 pointers to 16-byte wave patterns
+    INCBIN "assets/bank_04/73e6_SoundWavePointers.bin"
+SoundSfxRecords::  ; effect records
+    INCBIN "assets/bank_04/7410_SoundSfxRecords.bin"

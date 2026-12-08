@@ -57,7 +57,7 @@ L_00_006e::
     push af
     ld a, $04
     rst $08
-    call L_04_4003
+    call SoundPlayIfIdleEntry
     pop af
     rst $08
 L_00_0079::
@@ -921,7 +921,7 @@ L_00_05bd::
     push bc
     push de
     push hl
-    call L_04_4006
+    call SoundUpdateEntry
     pop hl
     pop de
     pop bc
@@ -2556,19 +2556,19 @@ L_00_0e9a::
     bit 7, a
     jr nz, .L_00_0ed3
     push af
-    call L_04_4006
+    call SoundUpdateEntry
     pop af
     dec a
     jr z, .L_00_0ec4
     push af
-    call L_04_4006
+    call SoundUpdateEntry
     pop af
     dec a
 .L_00_0ec4:
     ld [$ce02], a
     jr .L_00_0ecc
 .L_00_0ec9:
-    call L_04_4006
+    call SoundUpdateEntry
 .L_00_0ecc:
     pop af
     rst $08
@@ -6105,7 +6105,7 @@ L_00_2382::
     push hl
     ld l, $00
     push de
-    farcall L_04_400c
+    farcall SoundStopSfxByMaskEntry
     pop de
     ldh a, [hAreaFlags]
     and a, $10
@@ -9498,7 +9498,7 @@ L_00_3727::
     ld l, c
     call L_00_0a6c
     pop hl
-    farcall L_04_4000
+    farcall SoundResetEntry
     sfx $8f
     ld a, [$c926]
     dec a
@@ -9512,7 +9512,7 @@ L_00_3727::
     ld a, c
     call L_00_1a0e
     call L_00_3676
-    farcall L_04_4000
+    farcall SoundResetEntry
     sfx $8f
     pop hl
     push hl

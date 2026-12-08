@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="315" viewBox="0 0 840 315" font-family="Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Decompilation progress: 43 of 864 routines named">
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="315" viewBox="0 0 840 315" font-family="Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Decompilation progress: 128 of 864 routines named">
 <rect width="840" height="315" rx="14" fill="#0f172a"/>
 <text x="20" y="38" font-size="21" fill="#ffffff">Decompilation progress</text>
 <text x="820" y="38" font-size="15" fill="#ffffff" text-anchor="end">rov2_decompiled</text>
-<text x="20" y="62" font-size="15" fill="#e5e7eb">43 / 864 routines named (5.0%)</text>
+<text x="20" y="62" font-size="15" fill="#e5e7eb">128 / 864 routines named (14.8%)</text>
 <rect x="20" y="74" width="800" height="18" rx="5" fill="#334155"/>
-<rect x="20" y="74" width="39.81" height="18" rx="5" fill="#2a8c3c"/>
+<rect x="20" y="74" width="118.52" height="18" rx="5" fill="#2a8c3c"/>
 <rect x="20" y="104" width="10" height="10" fill="#2a8c3c"/>
-<text x="34" y="113" font-size="12" fill="#e5e7eb">Named: 43</text>
+<text x="34" y="113" font-size="12" fill="#e5e7eb">Named: 128</text>
 <rect x="170" y="104" width="10" height="10" fill="#b8860b"/>
-<text x="184" y="113" font-size="12" fill="#e5e7eb">Unnamed, ran in emulator: 625</text>
+<text x="184" y="113" font-size="12" fill="#e5e7eb">Unnamed, ran in emulator: 561</text>
 <rect x="400" y="104" width="10" height="10" fill="#64748b"/>
-<text x="414" y="113" font-size="12" fill="#e5e7eb">Unnamed, not reached: 196</text>
+<text x="414" y="113" font-size="12" fill="#e5e7eb">Unnamed, not reached: 175</text>
 <rect x="628" y="104" width="10" height="10" fill="#3b5b8a"/>
 <text x="642" y="113" font-size="12" fill="#e5e7eb">Aside: 0</text>
 <text x="20" y="140" font-size="11" fill="#e5e7eb">Function map: 1 routine per tile, banks 0 to 15, by address</text>
@@ -755,92 +755,92 @@
 <rect x="220.00" y="271.11" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 3 79B6 L_03_79b6 (open)</title></rect>
 <rect x="231.11" y="271.11" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 3 79BA L_03_79ba (open)</title></rect>
 <rect x="242.22" y="271.11" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 3 79CD L_03_79cd (open)</title></rect>
-<rect x="253.33" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4000 L_04_4000 (attempt)</title></rect>
-<rect x="264.44" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4003 L_04_4003 (attempt)</title></rect>
-<rect x="275.56" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4006 L_04_4006 (attempt)</title></rect>
-<rect x="286.67" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4009 L_04_4009 (attempt)</title></rect>
-<rect x="297.78" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 400C L_04_400c (attempt)</title></rect>
-<rect x="308.89" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 400F L_04_400f (attempt)</title></rect>
-<rect x="320.00" y="271.11" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 4 4012 L_04_4012 (open)</title></rect>
-<rect x="331.11" y="271.11" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 4 4015 L_04_4015 (open)</title></rect>
-<rect x="342.22" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4018 L_04_4018 (attempt)</title></rect>
-<rect x="353.33" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 402B L_04_402b (attempt)</title></rect>
-<rect x="364.44" y="271.11" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 4 4047 L_04_4047 (open)</title></rect>
-<rect x="375.56" y="271.11" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 4 4068 L_04_4068 (open)</title></rect>
-<rect x="386.67" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4073 L_04_4073 (attempt)</title></rect>
-<rect x="397.78" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 407E L_04_407e (attempt)</title></rect>
-<rect x="408.89" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4088 L_04_4088 (attempt)</title></rect>
-<rect x="420.00" y="271.11" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 4 408E L_04_408e (open)</title></rect>
-<rect x="431.11" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4097 L_04_4097 (attempt)</title></rect>
-<rect x="442.22" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 409F L_04_409f (attempt)</title></rect>
-<rect x="453.33" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 40D8 L_04_40d8 (attempt)</title></rect>
-<rect x="464.44" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 40F5 L_04_40f5 (attempt)</title></rect>
-<rect x="475.56" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 40F7 L_04_40f7 (attempt)</title></rect>
-<rect x="486.67" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 40FC L_04_40fc (attempt)</title></rect>
-<rect x="497.78" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4109 L_04_4109 (attempt)</title></rect>
-<rect x="508.89" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4119 L_04_4119 (attempt)</title></rect>
-<rect x="520.00" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 411F L_04_411f (attempt)</title></rect>
-<rect x="531.11" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4128 L_04_4128 (attempt)</title></rect>
-<rect x="542.22" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 412E L_04_412e (attempt)</title></rect>
-<rect x="553.33" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 413B L_04_413b (attempt)</title></rect>
-<rect x="564.44" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4147 L_04_4147 (attempt)</title></rect>
-<rect x="575.56" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 414A L_04_414a (attempt)</title></rect>
-<rect x="586.67" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 414D L_04_414d (attempt)</title></rect>
-<rect x="597.78" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 41CC L_04_41cc (attempt)</title></rect>
-<rect x="608.89" y="271.11" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 4 434F L_04_434f (open)</title></rect>
-<rect x="620.00" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4379 L_04_4379 (attempt)</title></rect>
-<rect x="631.11" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 439C L_04_439c (attempt)</title></rect>
-<rect x="642.22" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 43B6 L_04_43b6 (attempt)</title></rect>
-<rect x="653.33" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 43F9 L_04_43f9 (attempt)</title></rect>
-<rect x="664.44" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 442B L_04_442b (attempt)</title></rect>
-<rect x="675.56" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 445D L_04_445d (attempt)</title></rect>
-<rect x="686.67" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4560 L_04_4560 (attempt)</title></rect>
-<rect x="697.78" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 45D8 L_04_45d8 (attempt)</title></rect>
-<rect x="708.89" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4634 L_04_4634 (attempt)</title></rect>
-<rect x="720.00" y="271.11" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 4 463E L_04_463e (open)</title></rect>
-<rect x="731.11" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 464C L_04_464c (attempt)</title></rect>
-<rect x="742.22" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 4669 L_04_4669 (attempt)</title></rect>
-<rect x="753.33" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 466D L_04_466d (attempt)</title></rect>
-<rect x="764.44" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 46C2 L_04_46c2 (attempt)</title></rect>
-<rect x="775.56" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 46C8 L_04_46c8 (attempt)</title></rect>
-<rect x="786.67" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 46E5 L_04_46e5 (attempt)</title></rect>
+<rect x="253.33" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4000 SoundResetEntry (matched)</title></rect>
+<rect x="264.44" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4003 SoundPlayIfIdleEntry (matched)</title></rect>
+<rect x="275.56" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4006 SoundUpdateEntry (matched)</title></rect>
+<rect x="286.67" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4009 SoundPlayEntry (matched)</title></rect>
+<rect x="297.78" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 400C SoundStopSfxByMaskEntry (matched)</title></rect>
+<rect x="308.89" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 400F SoundFadeOutIfPlayingEntry (matched)</title></rect>
+<rect x="320.00" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4012 SoundPlayEntryB (matched)</title></rect>
+<rect x="331.11" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4015 SoundSetMusicFlagEntry (matched)</title></rect>
+<rect x="342.22" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4018 SoundScriptPush (matched)</title></rect>
+<rect x="353.33" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 402B SoundLoadWave (matched)</title></rect>
+<rect x="364.44" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4047 SoundStepWaveCycle (matched)</title></rect>
+<rect x="375.56" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4068 SoundCmdFadeOut (matched)</title></rect>
+<rect x="386.67" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4073 SoundCmdFadeIn (matched)</title></rect>
+<rect x="397.78" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 407E SoundCmdSetEnvelope (matched)</title></rect>
+<rect x="408.89" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4088 SoundCmdSetParam (matched)</title></rect>
+<rect x="420.00" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 408E SoundCmdResetIfFlag (matched)</title></rect>
+<rect x="431.11" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4097 SoundLoopStep (matched)</title></rect>
+<rect x="442.22" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 409F SoundCmdExtended (matched)</title></rect>
+<rect x="453.33" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 40D8 SoundCmdDispatch (matched)</title></rect>
+<rect x="464.44" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 40F5 SoundCmdNext (matched)</title></rect>
+<rect x="475.56" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 40F7 SoundCmdSetWaveVolume (matched)</title></rect>
+<rect x="486.67" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 40FC SoundCmdSetSlide (matched)</title></rect>
+<rect x="497.78" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4109 SoundCmdReturn (matched)</title></rect>
+<rect x="508.89" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4119 SoundScriptDropFrame (matched)</title></rect>
+<rect x="520.00" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 411F SoundLoopBack (matched)</title></rect>
+<rect x="531.11" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4128 SoundCmdLoopStart (matched)</title></rect>
+<rect x="542.22" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 412E SoundCmdWriteDuty (matched)</title></rect>
+<rect x="553.33" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 413B SoundCmdCall (matched)</title></rect>
+<rect x="564.44" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4147 SoundScriptTick (matched)</title></rect>
+<rect x="575.56" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 414A SoundCmdJump (matched)</title></rect>
+<rect x="586.67" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 414D SoundScriptStep (matched)</title></rect>
+<rect x="597.78" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 41CC SoundUpdate (matched)</title></rect>
+<rect x="608.89" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 434F SoundArpeggioStep (matched)</title></rect>
+<rect x="620.00" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4379 SoundNextSlide (matched)</title></rect>
+<rect x="631.11" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 439C SoundWriteFreq (matched)</title></rect>
+<rect x="642.22" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 43B6 SoundNextEnvelope (matched)</title></rect>
+<rect x="653.33" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 43F9 SoundQueueSfx (matched)</title></rect>
+<rect x="664.44" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 442B SoundServiceQueue (matched)</title></rect>
+<rect x="675.56" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 445D SoundStartSfx (matched)</title></rect>
+<rect x="686.67" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4560 SoundReset (matched)</title></rect>
+<rect x="697.78" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 45D8 SoundStartSong (matched)</title></rect>
+<rect x="708.89" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4634 SoundFadeOutIfPlaying (matched)</title></rect>
+<rect x="720.00" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 463E SoundSetMusicFlag (matched)</title></rect>
+<rect x="731.11" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 464C SoundIsIdle (matched)</title></rect>
+<rect x="742.22" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 4669 SoundPlayIfIdle (matched)</title></rect>
+<rect x="753.33" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 466D SoundPlay (matched)</title></rect>
+<rect x="764.44" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 46C2 SoundCutSfx (matched)</title></rect>
+<rect x="775.56" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 46C8 SoundStopSfxByMask (matched)</title></rect>
+<rect x="786.67" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 4 46E5 SoundClearSfxChain (matched)</title></rect>
 <rect x="797.78" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 4 46EB L_04_46eb (attempt)</title></rect>
-<rect x="808.89" y="271.11" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4000 L_05_4000 (attempt)</title></rect>
-<rect x="20.00" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4003 L_05_4003 (attempt)</title></rect>
-<rect x="31.11" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4006 L_05_4006 (attempt)</title></rect>
-<rect x="42.22" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 402B L_05_402b (attempt)</title></rect>
-<rect x="53.33" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4032 L_05_4032 (attempt)</title></rect>
-<rect x="64.44" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4034 L_05_4034 (attempt)</title></rect>
-<rect x="75.56" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 407A L_05_407a (attempt)</title></rect>
-<rect x="86.67" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 41B6 L_05_41b6 (open)</title></rect>
-<rect x="97.78" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 41BB L_05_41bb (open)</title></rect>
-<rect x="108.89" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 41BE L_05_41be (open)</title></rect>
-<rect x="120.00" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 41C0 L_05_41c0 (open)</title></rect>
-<rect x="131.11" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 41C3 L_05_41c3 (open)</title></rect>
-<rect x="142.22" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 41D5 L_05_41d5 (open)</title></rect>
-<rect x="153.33" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4200 L_05_4200 (attempt)</title></rect>
-<rect x="164.44" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 421A L_05_421a (attempt)</title></rect>
-<rect x="175.56" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 425A L_05_425a (attempt)</title></rect>
-<rect x="186.67" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 4262 L_05_4262 (open)</title></rect>
-<rect x="197.78" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 4276 L_05_4276 (open)</title></rect>
-<rect x="208.89" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4311 L_05_4311 (attempt)</title></rect>
-<rect x="220.00" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 4333 L_05_4333 (open)</title></rect>
-<rect x="231.11" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 435A L_05_435a (open)</title></rect>
-<rect x="242.22" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 435D L_05_435d (open)</title></rect>
-<rect x="253.33" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 43F3 L_05_43f3 (open)</title></rect>
-<rect x="264.44" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 440B L_05_440b (open)</title></rect>
-<rect x="275.56" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4416 L_05_4416 (attempt)</title></rect>
-<rect x="286.67" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 44B0 L_05_44b0 (attempt)</title></rect>
-<rect x="297.78" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 44CA L_05_44ca (attempt)</title></rect>
-<rect x="308.89" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4527 L_05_4527 (attempt)</title></rect>
-<rect x="320.00" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4531 L_05_4531 (attempt)</title></rect>
-<rect x="331.11" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 5 453C L_05_453c (open)</title></rect>
-<rect x="342.22" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4550 L_05_4550 (attempt)</title></rect>
-<rect x="353.33" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4571 L_05_4571 (attempt)</title></rect>
-<rect x="364.44" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4574 L_05_4574 (attempt)</title></rect>
-<rect x="375.56" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 457B L_05_457b (attempt)</title></rect>
-<rect x="386.67" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4590 L_05_4590 (attempt)</title></rect>
-<rect x="397.78" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 5 4592 L_05_4592 (attempt)</title></rect>
+<rect x="808.89" y="271.11" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4000 TalkRunSpeakerEntry (matched)</title></rect>
+<rect x="20.00" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4003 TalkRunScriptEntry (matched)</title></rect>
+<rect x="31.11" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4006 TalkSkipBranch (matched)</title></rect>
+<rect x="42.22" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 402B TalkRunSpeaker (matched)</title></rect>
+<rect x="53.33" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4032 TalkRunScript (matched)</title></rect>
+<rect x="64.44" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4034 TalkBegin (matched)</title></rect>
+<rect x="75.56" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 407A TalkInterpret (matched)</title></rect>
+<rect x="86.67" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 41B6 TalkGiveItemLoop (matched)</title></rect>
+<rect x="97.78" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 41BB TalkAddItemCount (matched)</title></rect>
+<rect x="108.89" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 41BE TalkCmdDone (matched)</title></rect>
+<rect x="120.00" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 41C0 TalkContinue (matched)</title></rect>
+<rect x="131.11" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 41C3 TalkGiveItemSlotUsed (matched)</title></rect>
+<rect x="142.22" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 41D5 TalkCmdTakeItem (matched)</title></rect>
+<rect x="153.33" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4200 TalkCmdDispatchEdToF1 (matched)</title></rect>
+<rect x="164.44" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 421A TalkDrawMenuOptions (matched)</title></rect>
+<rect x="175.56" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 425A TalkCmdMenuInline (matched)</title></rect>
+<rect x="186.67" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4262 TalkCmdRunTrigger (matched)</title></rect>
+<rect x="197.78" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4276 TalkCmdAction (matched)</title></rect>
+<rect x="208.89" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4311 TalkPause (matched)</title></rect>
+<rect x="220.00" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4333 TalkCmdIfAt (matched)</title></rect>
+<rect x="231.11" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 435A TalkContinueB (matched)</title></rect>
+<rect x="242.22" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 435D TalkCmdActionExt (matched)</title></rect>
+<rect x="253.33" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 43F3 TalkFindSpeakerObject (matched)</title></rect>
+<rect x="264.44" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 440B TalkRefreshObject (matched)</title></rect>
+<rect x="275.56" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4416 TalkDrawSpeakerName (matched)</title></rect>
+<rect x="286.67" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 44B0 TalkFlagAddress (matched)</title></rect>
+<rect x="297.78" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 44CA TalkEscortHook (matched)</title></rect>
+<rect x="308.89" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4527 TalkReadBcd (matched)</title></rect>
+<rect x="320.00" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4531 TalkSelectPlayer (matched)</title></rect>
+<rect x="331.11" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 453C TalkStatAddress (matched)</title></rect>
+<rect x="342.22" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4550 TalkEnd (matched)</title></rect>
+<rect x="353.33" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4571 TalkDrawCharOrSpace (matched)</title></rect>
+<rect x="364.44" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4574 TalkDrawChar (matched)</title></rect>
+<rect x="375.56" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 457B TalkPutTile (matched)</title></rect>
+<rect x="386.67" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4590 TalkSkipColumn (matched)</title></rect>
+<rect x="397.78" y="282.22" width="11.11" height="11.11" fill="#2a8c3c" stroke="#0f172a" stroke-width="1"><title>bank 5 4592 TalkDrawBuffer (matched)</title></rect>
 <rect x="408.89" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 6 6000 L_06_6000 (attempt)</title></rect>
 <rect x="420.00" y="282.22" width="11.11" height="11.11" fill="#64748b" stroke="#0f172a" stroke-width="1"><title>bank 6 6003 L_06_6003 (open)</title></rect>
 <rect x="431.11" y="282.22" width="11.11" height="11.11" fill="#b8860b" stroke="#0f172a" stroke-width="1"><title>bank 6 6006 L_06_6006 (attempt)</title></rect>
