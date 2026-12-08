@@ -614,7 +614,7 @@ bank,addr,name,comment
 2,74d7,MonitorWaitKeyPress,clear hHeld/hPressed, wait for a new button press, then for release
 2,74f1,MonitorWaitPadIdle,poll MonitorReadPad until no button is held
 2,74f9,MonitorReadPad,read the joypad into hHeld/hPressed (a private copy of ReadJoypad); C = buttons held
-2,7845,MonitorEditMemory,hex memory editor of the debug monitor: D-pad moves between address/byte fields and changes them, SELECT writes the byte, Start leaves
+2,7845,MonitorEditMemory,"hex memory editor of the debug monitor: Right/Left pick one of seven fields (address high, address low, byte), Up/Down add/subtract 16 or 1 and a byte edit is written to memory at once; Start complements the first SRAM byte [$a000], Select leaves"
 3,4003,PickInitialsAndDifficultyEntry,stub: jp PickInitialsAndDifficulty (TitleScreen, new game)
 3,4006,LinkStartTwoPlayerGameEntry,stub: jp LinkStartTwoPlayerGame (UpdateGameFrame when $c263 is set)
 3,4009,HideObjectsInOtherRoomsEntry,stub: jp HideObjectsInOtherRooms (UpdateGameFrame while $cf4c is set)
@@ -785,3 +785,29 @@ bank,addr,name,comment
 0,3e34,CheckStoryEvents,UpdateGameFrame: plays scene 0 (celebration) when the quest flag of the current area is set in $d638; opens the talk panel for the speaker of player 1 ($c9ba) and player 2 ($c9bb); speaker $58 with $d63a = $ff plays scene 0 once more
 0,3eed,ReenterAreaOnFlag,UpdateGameFrame: when $d639 bit 5 is set (bank 2 sets it): clear it, close panels, revive players and re-enter the area (rooms and overworld put the players back at their saved squares), redraw
 0,3fd9,FollowerActorTypes,8 actor types for the quest flags of $d638 (first set bit from bit 7): $5c $5f $69 $73 $62 $6a $6e $65; read by SpawnFollowerAtPlayer
+1,48c0,ActorSwapFireStateWithPart,swap the $c9xx/$caxx pair (pending-fire state read by ActorCannotAttack/ActorFireMissileToward) of the current actor with that of the part linked at $cfxx; BehaviorLargeBody calls it before and after firing from the part
+1,48d5,ActorTryMoveChain,A = vector: start the head's move (hCurObject) then every linked part's (ActorMovePartsChain); NZ when all moved, otherwise ActorCancelChainMove (Z)
+1,48e3,ActorMovePartsChain,A = vector: ActorTryMove for each part linked after the current actor (head already moved) until the ring returns to the head; NZ when all started, a failure cancels the whole chain (Z)
+1,48f7,ActorCancelChainMove,clear the movement vector ($c3xx) of every actor in the head + parts ring, restore hCurObject from $ffaf; returns Z
+1,492c,ActorRotateChainVector,B = signed turn (+-1, +-2 directions), C = vector: copies the head's flags to the parts and returns A = C turned by B (VectorToDirection, add, DirectionToVector)
+1,4940,ActorMoveChainRetryRotated,A = vector of a head move just started: move the parts the same way, else cancel and retry the whole chain turned by -1, +1, -2, +2 directions; Z when all fail
+1,4d72,ActorTargetPositionOrLure,L = target slot: DE = target (x, y), except when a lure position is set in $cf09/$cf0a ($cf0a = $80 means none) within 7 half-cells of the current actor: DE = the lure; BC = 0
+1,5b46,FrogSetFramesAndPlaySound,sound $2e near the current actor, then ActorSetFrameFlip for the head and for its linked part (B bit 7 = frame, C = OAM attribute); frog behaviour only
+1,5b56,ActorSetFrameFlip,L = slot, B bit 7 = animation frame (sets or clears $c5xx bit 2), C = OAM attribute: then ActorToggleFrameFlip rewrites the two OAM tiles
+1,613c,ActorTryDirectionGetState,A = direction 0-7: DirectionToVector, ActorTryMove (NZ when moving); returns A = the actor's $cfxx state byte (as ActorTryDirection but clobbers BC); used by behaviour 39
+1,6818,ToggleMetatileSlotAmbient,HL = metatile slot, D/E = the two keys, swapped every 16 frames: if the slot holds D it is set to E (SetMetatileSlotKey), then starts ambient sound class $20 when the new key is not in $c9-$d4
+1,6e7b,PushBlocksBesideWallHeads,D = wall-head cell ($c2 faces right, $c4 faces left): for every wMap cell equal to D run TryPushBlock on the cell in front of it as object $ff
+1,6eec,FireWallHeads,A = kind-2 action $22 ($c2 heads) or $23 ($c4 heads), once per area ($c9b4 bit 1/0): show the heads' alternate tile, push blocks in front of them, fire missile $1e from each (sound $27), then restore the tile
+2,4029,QuakeStunActorsEntry,stub: jp QuakeStunActors (behaviour 32 and kind-2 action $24 farcall it)
+2,4035,FreeUnownedItemIconSlotsEntry,stub: jp FreeUnownedItemIconSlots (called from 0:$1288 while the inventory is open)
+2,4902,FreeUnownedItemIconSlots,fill the 40-byte table at $c150 with $7f (slot kept), then zero the entry of every metatile slot whose key is an item cell ($20-$28, $2d-$48) the player does not own, so the inventory can reuse that slot
+2,4b20,CelebrationEmptyHook,empty routine (a bare ret) called once per step of scene 0, the celebration
+2,4c0a,CelebrationMoveSprites,per step of scene 0: moves the twelve OAM entries from $c070 down (Y+1), clears them once Y reaches $50 and, every 16 steps, spawns three 16x16 sprites (PutSprite16Free); read, never reached
+2,4c9c,SwapFigureFrame,A = figure index (tile / 4), B/C = two frame indices: if A = B the sprite pair at [HL] gets tiles C*4, C*4+2, if A = C it gets B's; returns A = $ff when changed
+2,4cbe,CelebrationAnimateFigures,for every used OAM entry pair of the crowd toggle its figure frame between the frame pairs (0,$0b) ... ($17, [D]) with SwapFigureFrame; called from ShowScene scene 0
+2,5875,DrawPanelEdgeTiles,after a VBlank wait write tiles $05/$07 at BG window cells $9d2e/$9d3f and $9dce/$9ddf, the edge pieces of the two-row panel (talk, inventory, map, link wait)
+2,6c17,QuakeStunActors,start a screen shake (wShakeStep = 1, sound $36), then set $cb |= $0f and $ce |= 2 on every object of slots $e0-$ff in use whose $ce bit 7 is clear (stunned); stub 2:$4029
+2,7372,MonitorRestoreRegsAndRestart,debug monitor: reload SP, AF, BC, DE, HL from the $df00 save area and jp EntryTable; never reached
+3,66df,WallHeadArrowOverride,A = $c9b4 bits 1/0 (wall heads showing), DE = half-cell position, HL = map cell: when a $c2 (A=2) or $c4 head is the neighbouring cell on the row and not at the map edge, C = $d3 / $cd (arrow cell) and DE bit 0 cleared, so PushObjectsOnArrowCells pushes the object away
+6,6036,ClearObjectOamIfTileInRange,A = OAM offset + 2 of an object ([DE] = its tile): if the tile is $41-$5f clear its OAM pair and the offset byte at [HL]; PauseGame frees sprite space with it
+6,65a4,CutsceneEmptyHook,empty routine (a bare ret) called by CutscenePictureTick

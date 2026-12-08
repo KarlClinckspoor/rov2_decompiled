@@ -1634,7 +1634,7 @@ ConfirmEraseSave::  ; Erase Existing Saved Game? Yes / No menu with a blinking c
     ldh [rBGP], a
     ldh [rOBP0], a
     ret
-L_03_66df::
+WallHeadArrowOverride::  ; A = $c9b4 bits 1/0 (wall heads showing)
     rrca
     jr c, .L_03_66f7
     ld a, e
@@ -1723,7 +1723,7 @@ PushObjectsOnArrowCells::  ; each frame
     ld c, a
     ld a, [$c9b4]
     and a, $03
-    call nz, L_03_66df
+    call nz, WallHeadArrowOverride
     ld a, c
     cp a, $c9
     jr c, .L_03_67da

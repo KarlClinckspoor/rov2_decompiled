@@ -3126,7 +3126,7 @@ ProtectVisibleMetatiles::  ; BG metatile cache is full: mark the slots of the 10
     ld a, [wPanelFlags]
     bit 0, a
     jr z, .L_00_1294
-    farcall L_02_4035
+    farcall FreeUnownedItemIconSlotsEntry
     ret
 .L_00_1294:
     ld d, h
@@ -3251,7 +3251,7 @@ GetMetatileSlot::  ; A = cell value: find it (with variant wC202) in the metatil
     call ProtectVisibleMetatiles
     pop bc
 .L_00_1345:
-    ld hl, $c150
+    ld hl, wMetatileKeep
     ld c, $28
 .L_00_134a:
     ld a, [hl+]
@@ -3482,7 +3482,7 @@ RedrawScreenBlank::  ; blank BGP and OBP0
     ldh [rOBP0], a
     ret
 RedrawScreen::  ; redraw the whole visible map: every metatile row from the scroll position (DrawRowAt
-    ld hl, $c150
+    ld hl, wMetatileKeep
     ld bc, $0028
     call FillBytes
     xor a, a
@@ -4552,7 +4552,7 @@ DrawScrollEdges::  ; after a scroll step (hFF8F dy
     and a, $a1
     ret nz
     call SwitchOverworldSection
-    ld de, $c150
+    ld de, wMetatileKeep
     ld c, $28
     xor a, a
 .L_00_1a50:

@@ -178,7 +178,7 @@ DeflectVectorRandomly::  ; B = straight vector: A = B with a random perpendicula
     or a, $07
     or a, b
     ret
-L_01_48c0::
+ActorSwapFireStateWithPart::  ; swap the $c9xx/$caxx pair (pending-fire state read by ActorCannotAttack/ActorFireMissileToward) of the current actor with that of the part linked at $cfxx; BehaviorLargeBody calls it before and after firing from the part
     ldh a, [hCurObject]
     ld l, a
     ld e, a
@@ -196,7 +196,7 @@ SwapHlDeBytes::  ; swap the bytes at [HL] and [DE]
     ld a, c
     ld [de], a
     ret
-L_01_48d5::
+ActorTryMoveChain::  ; A = vector: start the head's move (hCurObject) then every linked part's (ActorMovePartsChain); NZ when all moved
     ld c, a
     ldh a, [hCurObject]
     ld l, a
@@ -205,8 +205,8 @@ L_01_48d5::
     call ActorTryMove
     pop hl
     jr nz, L_01_48e7
-    jr L_01_48f7
-L_01_48e3::
+    jr ActorCancelChainMove
+ActorMovePartsChain::  ; A = vector: ActorTryMove for each part linked after the current actor (head already moved) until the ring returns to the head; NZ when all started
     ld c, a
     ldh a, [hCurObject]
     ld l, a
@@ -222,7 +222,7 @@ L_01_48e7::
     call ActorTryMove
     pop hl
     jr nz, L_01_48e7
-L_01_48f7::
+ActorCancelChainMove::  ; clear the movement vector ($c3xx) of every actor in the head + parts ring
     ld d, $cf
     ld e, $cd
     ld b, $c3
@@ -266,7 +266,7 @@ ActorCopyFlagsToParts::  ; copy this actor's $c5xx flags into every linked part 
     ld h, b
     ld [hl], c
     jr .L_01_4922
-L_01_492c::
+ActorRotateChainVector::  ; B = signed turn (+-1
     push bc
     call ActorCopyFlagsToParts
     pop bc
@@ -281,36 +281,36 @@ L_01_492c::
     ld a, c
     pop bc
     ret
-L_01_4940::
+ActorMoveChainRetryRotated::  ; A = vector of a head move just started: move the parts the same way
     ld c, a
     ldh a, [hCurObject]
     ldh [$ffaf], a
     ld a, c
     push bc
-    call L_01_48e3
+    call ActorMovePartsChain
     pop bc
     ret nz
     ld b, $ff
-    call L_01_492c
+    call ActorRotateChainVector
     push bc
-    call L_01_48d5
+    call ActorTryMoveChain
     pop bc
     ret nz
     ld b, $01
-    call L_01_492c
+    call ActorRotateChainVector
     push bc
-    call L_01_48d5
+    call ActorTryMoveChain
     pop bc
     ret nz
     ld b, $fe
-    call L_01_492c
+    call ActorRotateChainVector
     push bc
-    call L_01_48d5
+    call ActorTryMoveChain
     pop bc
     ret nz
     ld b, $02
-    call L_01_492c
-    jp L_01_48d5
+    call ActorRotateChainVector
+    jp ActorTryMoveChain
 CountClearSteps::  ; C = direction 0-7
     ldh a, [hCurObject]
     ld l, a
@@ -1091,7 +1091,7 @@ ActorFindAlignedTarget::  ; runs FindTargetInColumn: A = slot of an opposing obj
     rlca
     jr c, .L_01_4d52
     jr .L_01_4d45
-L_01_4d72::
+ActorTargetPositionOrLure::  ; L = target slot: DE = target (x
     ld h, $c1
     ld e, [hl]
     inc h
@@ -1119,7 +1119,7 @@ L_01_4d72::
     ld d, a
     ret
 ActorVectorToward::  ; L = target slot: A = movement vector toward its position (an axis counts as 0 when within 1 half-cell; BC = the parts)
-    call L_01_4d72
+    call ActorTargetPositionOrLure
     ld a, [hl]
     sub a, d
     inc a
@@ -1189,7 +1189,7 @@ ActorVectorMajorAxis::  ; vector toward the target along the axis with the large
     ld a, $ff
 ActorVectorAxis::  ; hScrollStepX = 0 minor axis / $ff major axis: shared body of ActorVectorMinorAxis/MajorAxis
     ldh [hScrollStepX], a
-    call L_01_4d72
+    call ActorTargetPositionOrLure
     ldh a, [hCurObject]
     ld l, a
     ld bc, $0000
@@ -3180,7 +3180,7 @@ ActorBehavior29LargeBody::  ; behaviour 29 (type 24
     call ActorCannotAttack
     pop bc
     jr nz, .L_01_5a4c
-    call L_01_48c0
+    call ActorSwapFireStateWithPart
     ld l, e
     ld h, $c1
     inc [hl]
@@ -3200,7 +3200,7 @@ ActorBehavior29LargeBody::  ; behaviour 29 (type 24
     ld h, $c1
     dec [hl]
     dec [hl]
-    call L_01_48c0
+    call ActorSwapFireStateWithPart
 .L_01_5a4c:
     ldh a, [hFrameRandom]
     and a, $c0
@@ -3215,7 +3215,7 @@ ActorBehavior29LargeBody::  ; behaviour 29 (type 24
     ret z
 .L_01_5a5e:
     ldh a, [hActorMoveVector]
-    call L_01_4940
+    call ActorMoveChainRetryRotated
     ret z
     jp ActorToggleFramesAllParts
 ActorCountClearSteps::  ; C = direction
@@ -3359,7 +3359,7 @@ ActorBehavior30Gazer::  ; behaviour 30 (gazer): keeps 4 to 8 half-cells from an 
     or a, a
     jr nz, .L_01_5b11
     jr .L_01_5b37
-L_01_5b46::
+FrogSetFramesAndPlaySound::  ; sound $2e near the current actor
     ldh a, [hCurObject]
     ld l, a
     ld h, $c1
@@ -3367,10 +3367,10 @@ L_01_5b46::
     inc h
     ld d, [hl]
     sfx_near $2e
-    call L_01_5b56
+    call ActorSetFrameFlip
     ld h, $cf
     ld l, [hl]
-L_01_5b56::
+ActorSetFrameFlip::  ; L = slot
     ld h, $c5
     res 2, [hl]
     bit 7, b
@@ -3416,7 +3416,7 @@ ActorBehavior31Frog::  ; behaviour 31 (frog 30
     dec a
     call DirectionToVector
     ld a, c
-    jp L_01_48d5
+    jp ActorTryMoveChain
 .L_01_5b9b:
     ld b, l
     ld l, e
@@ -3447,7 +3447,7 @@ ActorBehavior31Frog::  ; behaviour 31 (frog 30
     ld h, $c0
     set 3, [hl]
     ld b, $80
-    jp L_01_5b46
+    jp FrogSetFramesAndPlaySound
 .L_01_5bc7:
     call ActorCannotAttack
     jp nz, .L_01_5c60
@@ -3493,7 +3493,7 @@ ActorBehavior31Frog::  ; behaviour 31 (frog 30
     ld h, e
     res 5, [hl]
     ld bc, $8000
-    call L_01_5b46
+    call FrogSetFramesAndPlaySound
     pop hl
     ld h, $c1
     inc [hl]
@@ -3533,7 +3533,7 @@ ActorBehavior31Frog::  ; behaviour 31 (frog 30
     ld h, e
     set 5, [hl]
     ld bc, $8020
-    call L_01_5b46
+    call FrogSetFramesAndPlaySound
     pop hl
     ld h, $c9
     ld b, $66
@@ -3565,7 +3565,7 @@ ActorBehavior31Frog::  ; behaviour 31 (frog 30
     call DeflectVectorRandomly
     ld c, a
     push bc
-    call L_01_48d5
+    call ActorTryMoveChain
     ldh a, [$ffaf]
     ldh [hCurObject], a
     pop bc
@@ -3612,7 +3612,7 @@ ActorBehavior31Frog::  ; behaviour 31 (frog 30
     ld l, [hl]
     ld h, d
     ld [hl], a
-    jp L_01_5b46
+    jp FrogSetFramesAndPlaySound
 .L_01_5cd0:
     bit 5, [hl]
     jr z, .L_01_5cc4
@@ -3627,7 +3627,7 @@ ActorBehavior31Frog::  ; behaviour 31 (frog 30
     ld b, $08
 .L_01_5ce2:
     push bc
-    call L_01_48d5
+    call ActorTryMoveChain
     ldh a, [$ffaf]
     ldh [hCurObject], a
     pop bc
@@ -3635,7 +3635,7 @@ ActorBehavior31Frog::  ; behaviour 31 (frog 30
     ld a, c
     xor a, b
     push bc
-    call L_01_48d5
+    call ActorTryMoveChain
     pop bc
     jr nz, .L_01_5c92
     ldh a, [$ffaf]
@@ -3643,7 +3643,7 @@ ActorBehavior31Frog::  ; behaviour 31 (frog 30
     ld a, c
     xor a, $88
     push bc
-    call L_01_48d5
+    call ActorTryMoveChain
     pop bc
     jr nz, .L_01_5c92
     ret
@@ -3671,7 +3671,7 @@ ActorBehavior32LargeMonster::  ; behaviour 32 (top of a large monster 23): walks
     and a, $7e
     cp a, $18
     jr nz, .L_01_5d29
-    farcall L_02_4029
+    farcall QuakeStunActorsEntry
 .L_01_5d29:
     call ActorCopyFlagsToParts
     ld a, $0c
@@ -3698,7 +3698,7 @@ ActorBehavior32LargeMonster::  ; behaviour 32 (top of a large monster 23): walks
     ret z
 .L_01_5d53:
     ldh a, [hActorMoveVector]
-    call L_01_4940
+    call ActorMoveChainRetryRotated
     ret z
     ldh a, [$ffaf]
     ldh [hCurObject], a
@@ -4370,20 +4370,20 @@ ActorBehavior39::  ; behaviour 39 (type 39): moves along a chosen heading in $cf
     ld a, [hl]
     swap a
     dec a
-    call L_01_613c
+    call ActorTryDirectionGetState
     ret nz
     swap a
     inc a
-    jr L_01_613c
+    jr ActorTryDirectionGetState
 .L_01_6131:
     ld a, [hl]
     swap a
     inc a
-    call L_01_613c
+    call ActorTryDirectionGetState
     ret nz
     swap a
     dec a
-L_01_613c::
+ActorTryDirectionGetState::  ; A = direction 0-7: DirectionToVector
     call DirectionToVector
     ld a, c
     call ActorTryMove
@@ -5551,7 +5551,7 @@ SetMetatileSlotKey::  ; HL = wMetatileKeys slot
 .L_01_6816:
     xor a, a
     ret
-L_01_6818::
+ToggleMetatileSlotAmbient::  ; HL = metatile slot
     ldh a, [hFrameCount]
     and a, $10
     jr z, .L_01_6821
@@ -5845,11 +5845,11 @@ UpdateAreaAnimation::  ; per frame (EndFrame): ambient sounds
     call ToggleMetatileSlot
 .L_01_69f2:
     ld de, $cdf1
-    call L_01_6818
+    call ToggleMetatileSlotAmbient
     ld de, $cef2
-    call L_01_6818
+    call ToggleMetatileSlotAmbient
     ld de, $cff3
-    call L_01_6818
+    call ToggleMetatileSlotAmbient
     jp .L_01_6af2
 .L_01_6a07:
     cp a, $06
@@ -5860,11 +5860,11 @@ UpdateAreaAnimation::  ; per frame (EndFrame): ambient sounds
     call ToggleMetatileSlot
 .L_01_6a15:
     ld de, $d0f4
-    call L_01_6818
+    call ToggleMetatileSlotAmbient
     ld de, $d1f5
-    call L_01_6818
+    call ToggleMetatileSlotAmbient
     ld de, $d2f6
-    call L_01_6818
+    call ToggleMetatileSlotAmbient
     jp .L_01_6af2
 .L_01_6a2a:
     cp a, $08
@@ -5875,11 +5875,11 @@ UpdateAreaAnimation::  ; per frame (EndFrame): ambient sounds
     call ToggleMetatileSlot
 .L_01_6a38:
     ld de, $d3f7
-    call L_01_6818
+    call ToggleMetatileSlotAmbient
     ld de, $d4f8
-    call L_01_6818
+    call ToggleMetatileSlotAmbient
     ld de, $c9de
-    call L_01_6818
+    call ToggleMetatileSlotAmbient
     jp .L_01_6af2
 .L_01_6a4d:
     cp a, $0a
@@ -5908,11 +5908,11 @@ UpdateAreaAnimation::  ; per frame (EndFrame): ambient sounds
     call PlaySoundIfCellNear
 .L_01_6a78:
     ld de, $cadf
-    call L_01_6818
+    call ToggleMetatileSlotAmbient
     ld de, $cbf9
-    call L_01_6818
+    call ToggleMetatileSlotAmbient
     ld de, $ccb8
-    call L_01_6818
+    call ToggleMetatileSlotAmbient
     jr .L_01_6af2
 .L_01_6a8c:
     cp a, $0c
@@ -6577,7 +6577,7 @@ ChangeMetatileSlots::  ; D = cell
     jr nz, .L_01_6e65
     pop bc
     ret
-L_01_6e7b::
+PushBlocksBesideWallHeads::  ; D = wall-head cell ($c2 faces right
     ldh a, [hCurObject]
     ld l, a
     ldh a, [$ff9d]
@@ -6657,7 +6657,7 @@ L_01_6e7b::
     ld a, l
     ldh [hCurObject], a
     ret
-L_01_6eec::
+FireWallHeads::  ; A = kind-2 action $22 ($c2 heads) or $23 ($c4 heads)
     sub a, $22
     ld c, a
     ld hl, $c9b4
@@ -6674,7 +6674,7 @@ L_01_6eec::
     ld de, $c4dd
 .L_01_6f06:
     call ChangeMetatileSlots
-    call L_01_6e7b
+    call PushBlocksBesideWallHeads
     ld hl, wMap
     ld b, $00
 .L_01_6f11:
@@ -6855,11 +6855,11 @@ RunEntryAction::  ; B = arrival bits
     cp a, $23
     jr nz, .L_01_7007
 .L_01_7004:
-    jp L_01_6eec
+    jp FireWallHeads
 .L_01_7007:
     cp a, $24
     jr nz, .L_01_7010
-    farcall L_02_4029
+    farcall QuakeStunActorsEntry
     ret
 .L_01_7010:
     cp a, $25

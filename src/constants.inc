@@ -97,6 +97,9 @@ DEF wInitials       EQU $d61d ; 3 bytes, 0-25 = A-Z, 26 = blank
 DEF wStoryPending   EQU $d63c ; bits 6..1: cutscenes 0-5 not yet played (starts $7f; CheckStoryProgress)
 DEF wDifficulty     EQU $d63d ; 3 Easy, 1 Medium, 0 Hard
 DEF wSavedPos       EQU $d63e ; x, y of the saved position (half-cells)
+; Naming lane C6 (leftovers; names/notes-c6.md)
+DEF wMetatileKeep   EQU $c150 ; 40 bytes, one per metatile slot: 0 = free to reuse, non-zero = in use ($7f)
+
 ; Naming lane C5 (bank-0 game logic; names/notes-c5.md)
 DEF wPlayerFacing   EQU $c266 ; last move vector of player 1, player 2 at $c267
 DEF wAttackPose     EQU $c269 ; attack-pose timers (player 1, player 2 at $c26a): set to 32 by ShowAttackPose

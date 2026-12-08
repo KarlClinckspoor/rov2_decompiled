@@ -61,7 +61,7 @@ AddPausedLetterPair::  ; HL = OAM from $c000: skip used entries
     inc l
     inc l
     ret
-L_06_6036::
+ClearObjectOamIfTileInRange::  ; A = OAM offset + 2 of an object ([DE] = its tile): if the tile is $41-$5f clear its OAM pair and the offset byte at [HL]; PauseGame frees sprite space with it
     sub a, $02
     ld e, a
     ld a, [de]
@@ -144,14 +144,14 @@ PauseGame::  ; Select pressed: show "PAUSED" with sprites after freeing sprite s
 .L_06_60b3:
     ld a, [hl]
     or a, a
-    call nz, L_06_6036
+    call nz, ClearObjectOamIfTileInRange
     inc l
     jr nz, .L_06_60b3
     ld hl, $d7c6
 .L_06_60be:
     ld a, [hl]
     or a, a
-    call nz, L_06_6036
+    call nz, ClearObjectOamIfTileInRange
     ld a, l
     add a, $0a
     ld l, a
@@ -189,7 +189,7 @@ PauseGame::  ; Select pressed: show "PAUSED" with sprites after freeing sprite s
     ld a, [hl]
     or a, a
     jr z, .L_06_6106
-    call L_06_6036
+    call ClearObjectOamIfTileInRange
     inc b
     ld a, b
     cp a, $04
@@ -755,7 +755,7 @@ CutscenePictureTick::  ; per-frame step of the picture mode: delay
     ld a, h
     or a, l
     jr nz, .L_06_651f
-    call L_06_65a4
+    call CutsceneEmptyHook
     ldh a, [$ff91]
     add a, $fd
     ldh [$ff91], a
@@ -834,7 +834,7 @@ CutscenePictureNextFrame::  ; copy the next of the 3 picture animation frames (b
     xor a, a
     ldh [rSCY], a
     ret
-L_06_65a4::
+CutsceneEmptyHook::  ; empty routine (a bare ret) called by CutscenePictureTick
     ret
     INCBIN "assets/bank_06/65a5.bin"
 TogglePictureSpriteFrame::  ; xor bit 1 of the tile of 12 OAM sprites at $c000

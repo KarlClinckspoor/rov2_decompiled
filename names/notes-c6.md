@@ -70,9 +70,7 @@ Read only; the c3 probe did not return cleanly through the far call. `unverified
 
 Code: `SpawnActorParts` is called with C = type + 1 (= `$cd`); C = `$18` (type 23) takes `jr z, .L_01_740a`, the same path as C = `$19`
 (type 24): head + 3 parts (offsets +2, +4, +6), two columns and two rows. Probe (`build/c6/t23.py`, teleport to areas `$56`, `$66`,
-`$7b`, `$99`, which have a type 23 entry): the head `$e3` has ring `$e3 $e4 $e5 $e6` at (26,6), (28,6), (26,8), (28,8): 2x2. Type 20 (C = `$15`) also
-gave 4 slots in the area tried (`$56`: `$e6-$e9` at (20,16) ... a 2x2 group of a different type that sits in that area, not a 3x2) so
-I did not use it as a control; the 3x2 case is read only. Screenshot `build/c6/t23_56.png` shows a monster about 16 px wide.
+`$7b`, `$99`, which have a type 23 entry): the head `$e3` has ring `$e3 $e4 $e5 $e6` at (26,6), (28,6), (26,8), (28,8): 2x2. Controls: type 24 (area `$72`) gives a 2x2 ring, type 20 (area `$a1`) a 3x2 ring of six slots (3 columns, 2 rows), as read. Screenshot `build/c6/t23_56.png` shows a monster about 16 px wide.
 **The code is right: type 23 is 2x2** (and behaviour 32's comment "top of a large monster 23" fits). FORMATS 8 should say 2x2.
 
 ## 2. Audit of 40 names (lanes c1-c4)

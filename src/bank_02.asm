@@ -32,16 +32,16 @@ SaveGameEntry::  ; stub: jp SaveGame (L_00_0a33)
     jp SaveGame
 DrawModalFrameEntry::  ; stub: jp DrawModalFrame (called from the end of PlayCutscene)
     jp DrawModalFrame
-L_02_4029::
-    jp L_02_6c17
+QuakeStunActorsEntry::  ; stub: jp QuakeStunActors (behaviour 32 and kind-2 action $24 farcall it)
+    jp QuakeStunActors
 LeaveModalScreenClearEntry::  ; stub: jp LeaveModalScreenClear
     jp LeaveModalScreenClear
 UpdateEmittersEntry::  ; stub: jp UpdateEmitters
     jp UpdateEmitters
 TickEffectTimersEntry::  ; stub: jp TickEffectTimers
     jp TickEffectTimers
-L_02_4035::
-    jp L_02_4902
+FreeUnownedItemIconSlotsEntry::  ; stub: jp FreeUnownedItemIconSlots (called from 0:$1288 while the inventory is open)
+    jp FreeUnownedItemIconSlots
 BootGame::  ; LCD off (waits for LY $91)
     ldh a, [rLCDC]
     or a, a
@@ -1387,8 +1387,8 @@ InventoryHandleInput::  ; H = pad
     rla
     jp c, .L_02_4801
     ret
-L_02_4902::
-    ld hl, $c150
+FreeUnownedItemIconSlots::  ; fill the 40-byte table at $c150 with $7f (slot kept)
+    ld hl, wMetatileKeep
     ld bc, $7f28
     call FillBytes
     ld c, $21
@@ -1702,7 +1702,7 @@ LeaveModalScreen::  ; close a talk/inventory/scene panel: reset caches and sprit
 .L_02_4b1b:
     ldh [hOamDmaPending], a
     jp EnableLcd
-L_02_4b20::
+CelebrationEmptyHook::  ; empty routine (a bare ret) called once per step of scene 0
     ret
 CelebrationBlinkSpot::  ; cycle hScrollStepX 0-5 over six BG spots and toggle the 2 x 2 block there between tiles $bc-$bf and $fc-$ff
     ldh a, [hScrollStepX]
@@ -1761,7 +1761,7 @@ CelebrationBlinkSpot::  ; cycle hScrollStepX 0-5 over six BG spots and toggle th
     ld [hl], $bf
     ret
 CelebrationScrollStep::  ; one step of the celebration scene: move the crowd sprites (4c0a) and stream the next 64-byte block (bank 11) to VRAM
-    call L_02_4c0a
+    call CelebrationMoveSprites
     ldh a, [hScrollStepY]
     ld c, a
     inc a
@@ -1868,7 +1868,7 @@ ShiftSpritesUpLeft::  ; move the 28 used OAM sprites (Y != 0) up and left by one
     dec d
     jr nz, .L_02_4bfa
     ret
-L_02_4c0a::
+CelebrationMoveSprites::  ; per step of scene 0: moves the twelve OAM entries from $c070 down (Y+1)
     ldh a, [rSCX]
     cp a, $40
     jr c, .L_02_4c70
@@ -1968,7 +1968,7 @@ PutSprite16Free::  ; D = Y
 .L_02_4c97:
     ld c, $70
     jp PutSprite16
-L_02_4c9c::
+SwapFigureFrame::  ; A = figure index (tile / 4)
     cp a, b
     jr nz, .L_02_4cb3
     cp a, $17
@@ -2000,7 +2000,7 @@ L_02_4c9c::
 .L_02_4cbb:
     ld a, b
     jr .L_02_4ca5
-L_02_4cbe::
+CelebrationAnimateFigures::  ; for every used OAM entry pair of the crowd toggle its figure frame between the frame pairs (0
     ld hl, $c000
     ld de, $150d
 .L_02_4cc4:
@@ -2013,41 +2013,41 @@ L_02_4cbe::
     rrca
     and a, $3f
     ld bc, $000b
-    call L_02_4c9c
+    call SwapFigureFrame
     inc c
     inc b
-    call L_02_4c9c
+    call SwapFigureFrame
     inc c
     inc b
     inc b
-    call L_02_4c9c
+    call SwapFigureFrame
     inc c
     inc b
-    call L_02_4c9c
+    call SwapFigureFrame
     inc c
     inc b
-    call L_02_4c9c
+    call SwapFigureFrame
     inc c
     inc b
-    call L_02_4c9c
+    call SwapFigureFrame
     inc c
     inc b
-    call L_02_4c9c
+    call SwapFigureFrame
     inc c
     inc b
-    call L_02_4c9c
+    call SwapFigureFrame
     inc c
     inc b
-    call L_02_4c9c
+    call SwapFigureFrame
     inc c
     inc b
-    call L_02_4c9c
+    call SwapFigureFrame
     ld b, $17
     ld c, d
-    call L_02_4c9c
+    call SwapFigureFrame
     ld b, $17
     ld c, d
-    call L_02_4c9c
+    call SwapFigureFrame
 .L_02_4d0e:
     inc l
     inc l
@@ -2144,7 +2144,7 @@ CelebrationLoadPicture::  ; HL = 0 or a bank-11 tile address ($6600
     push hl
     push de
     call CelebrationScrollStep
-    call L_02_4b20
+    call CelebrationEmptyHook
     pop de
     pop hl
     push de
@@ -2182,7 +2182,7 @@ CelebrationLoadPicture::  ; HL = 0 or a bank-11 tile address ($6600
     call WaitForVBlank
     call SoundUpdateIfPending
     call CelebrationScrollStep
-    call L_02_4b20
+    call CelebrationEmptyHook
     pop de
     pop hl
     ld bc, $0902
@@ -2198,7 +2198,7 @@ CelebrationLoadPicture::  ; HL = 0 or a bank-11 tile address ($6600
     push hl
     push de
     call CelebrationScrollStep
-    call L_02_4b20
+    call CelebrationEmptyHook
     pop de
     pop hl
     ld bc, $0902
@@ -2221,7 +2221,7 @@ CelebrationLoadPicture::  ; HL = 0 or a bank-11 tile address ($6600
     push hl
     push de
     call CelebrationScrollStep
-    call L_02_4b20
+    call CelebrationEmptyHook
     pop de
     pop hl
     pop bc
@@ -2252,7 +2252,7 @@ CelebrationLoadPicture::  ; HL = 0 or a bank-11 tile address ($6600
     call CelebrationScrollStep
     call CelebrationScrollStep
     call CelebrationScrollStep
-    call L_02_4b20
+    call CelebrationEmptyHook
     pop bc
     call ShiftSpritesDownLeft
     dec b
@@ -2440,7 +2440,7 @@ ShowScene::  ; H = player (0/1)
     and a, $0f
     ld c, a
     push bc
-    call L_02_4cbe
+    call CelebrationAnimateFigures
     ld hl, $c062
     ld a, [hl]
     cp a, $58
@@ -2473,7 +2473,7 @@ ShowScene::  ; H = player (0/1)
     call CelebrationScrollStep
     call CelebrationScrollStep
     call CelebrationScrollStep
-    call L_02_4b20
+    call CelebrationEmptyHook
     call ShiftSpritesUpLeft
     pop bc
     inc b
@@ -2510,7 +2510,7 @@ ShowScene::  ; H = player (0/1)
     call $ff80
     call CelebrationScrollStep
     call CelebrationScrollStep
-    call L_02_4b20
+    call CelebrationEmptyHook
     pop bc
     dec b
     jr nz, .L_02_5058
@@ -3002,7 +3002,7 @@ ShowBritanniaMap::  ; area $5f: draw the picture of Britannia and one marker spr
     call WaitVideoIdle
     xor a, a
     ld [$c226], a
-    call L_02_5875
+    call DrawPanelEdgeTiles
     jp FinishMapScene
 SceneAreaMap::  ; scene 2: the area map panel; in area $5f the world map (ShowBritanniaMap)
     ld a, $80
@@ -3834,7 +3834,7 @@ SetDeathSparkleFrame::  ; A = frame (0-2): write the 9 tile numbers of a 3 x 3 s
     dec c
     jr nz, .L_02_586b
     ret
-L_02_5875::
+DrawPanelEdgeTiles::  ; after a VBlank wait write tiles $05/$07 at BG window cells $9d2e/$9d3f and $9dce/$9ddf
     call WaitForVBlank
     ld hl, $9dce
     ld [hl], $05
@@ -3908,7 +3908,7 @@ TalkOpenPanel::  ; L = player: draw the talk panel (speaker portrait from wTalkS
     inc c
     dec b
     jr nz, .L_02_58f0
-    call L_02_5875
+    call DrawPanelEdgeTiles
     pop bc
     ld a, c
     push af
@@ -7049,7 +7049,7 @@ SceneCavernTitle::  ; scene 4: cave mouth picture with a running silhouette and 
     ld hl, $d639
     res 5, [hl]
     ret
-L_02_6c17::
+QuakeStunActors::  ; start a screen shake (wShakeStep = 1
     ld hl, wShakeStep
     ld a, [hl]
     or a, a
@@ -7230,7 +7230,7 @@ UpdateEmitters::  ; each frame: open the map scene (4e9e
     ldh a, [hAreaFlags]
     and a, $10
     jr nz, .L_02_6d48
-    call L_02_6c17
+    call QuakeStunActors
 .L_02_6d48:
     pop hl
 .L_02_6d49:
@@ -7370,7 +7370,7 @@ ShowLinkWaitScreen::  ; link game
     ldh [rSCY], a
     ld a, $01
     ld [wPanelFlags], a
-    call L_02_5875
+    call DrawPanelEdgeTiles
     ld a, $07
 .L_02_6e17:
     push af
@@ -7529,7 +7529,7 @@ DebugMonitor::  ; GAMEBOY MONITOR crash screen: saves registers at $df00
     call MonitorEditMemory
     call MonitorWaitPadIdle
     jp EntryTable
-L_02_7372::
+MonitorRestoreRegsAndRestart::  ; debug monitor: reload SP
     ld sp, $df00
     pop hl
     pop de
@@ -7794,7 +7794,7 @@ D_02_7545::
     INCBIN "assets/bank_02/7545.bin"
 D_02_75e5::
     INCBIN "assets/bank_02/75e5.bin"
-MonitorEditMemory::  ; hex memory editor of the debug monitor: D-pad moves between address/byte fields and changes them
+MonitorEditMemory::  ; hex memory editor of the debug monitor: Right/Left pick one of seven fields (address high, address low, byte), Up/Down add/subtract 16 or 1 and a byte edit is written to memory at once; Start complements the first SRAM byte [$a000], Select leaves
     xor a, a
     ld [$df10], a
 .L_02_7849:

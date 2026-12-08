@@ -288,8 +288,11 @@ Tholden, made only once flag 1 is set (a condition, §9).
   start): 5 of 5 measured (bat 4; snake, rat, slime 8; tiger 12; spider 20). Below `$80` it equals byte 5 and
   probably names an attack (skeleton, troll, gazer 8, mage 16 measured; **open**).
 - byte 11 (`$cexx`): bits 5–7 mark **large** monsters, drawn from several sprites, every second one (the odd ones are
-  the next frame), row by row: type 20 is 3×2 sprites (`$e4`, `$e6`, `$e8` / `$ea`, `$ec`, `$ee`), 23 is 1×2, 24 is
-  2×2, the frog (30) 2×1 (seen in the emulator from the sprite tiles in VRAM). The shape is not in the record.
+  the next frame), row by row: type 20 is 3×2 sprites (`$e4`, `$e6`, `$e8` / `$ea`, `$ec`, `$ee`), 23 is 2×2, 24 is
+  2×2, the frog (30) 2×1 (seen in the emulator from the sprite tiles in VRAM). The record does not hold the shape;
+  `SpawnActorParts` makes the extra part objects, joined in a ring through `$cfxx`. (Type 23 was first written as 1×2.
+  Lane C6 found in the code that it takes the same path as 24, and in areas `$56`, `$66`, `$7b`, `$99` each one forms
+  a ring of 4 slots in a 2×2 layout.)
 - bytes 2, 3, 6 (`$c5xx`, `$c8xx`, `$cbxx`), 8–10: **open**.
 
 Actor names (from the sprites, by eye) are in `actors.csv`; three type numbers there were corrected from the list
