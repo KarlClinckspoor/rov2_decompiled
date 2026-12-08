@@ -97,4 +97,17 @@ DEF wInitials       EQU $d61d ; 3 bytes, 0-25 = A-Z, 26 = blank
 DEF wStoryPending   EQU $d63c ; bits 6..1: cutscenes 0-5 not yet played (starts $7f; CheckStoryProgress)
 DEF wDifficulty     EQU $d63d ; 3 Easy, 1 Medium, 0 Hard
 DEF wSavedPos       EQU $d63e ; x, y of the saved position (half-cells)
+; Naming lane C5 (bank-0 game logic; names/notes-c5.md)
+DEF wPlayerFacing   EQU $c266 ; last move vector of player 1, player 2 at $c267
+DEF wAttackPose     EQU $c269 ; attack-pose timers (player 1, player 2 at $c26a): set to 32 by ShowAttackPose
+DEF wHitFlashList   EQU $c900 ; 16 x (object slot, timer): objects flashing after a hit
+DEF wItemCooldowns  EQU $c927 ; 4 bytes: use cooldown per item slot (p1 B, p1 A, p2 B, p2 A), set to 20 by EndItemUse
+DEF wWarpGrace      EQU $c9b2 ; 2 bytes (per player): steps left where warps are ignored (LoadArea sets 5)
+DEF wLiveMissile    EQU $c9e0 ; missile record player 1's B item has in flight ($cae0 the A item; +1 player 2)
+DEF wSoundExtraTicks EQU $ce02 ; bit 7: a foreground loop runs the sound updates itself; low 7 bits: extra ticks owed
+DEF wContactSlot    EQU $ce0f ; object a contact wants handled (HandleWhirlpool)
+DEF wMaxHealth      EQU $d634 ; maximum hit points of player 1 (current in $cce0; player 2 $cce1 / $d6b4)
+DEF wMagic          EQU $d635 ; current magic of player 1 (player 2 +$80)
+DEF wMaxMagic       EQU $d636 ; maximum magic of player 1
+DEF hDamage         EQU $ffa3 ; damage handed to DamageObject
 DEF wVisitedAreas   EQU $d640 ; 32 bytes, one bit per area (area >> 3, bit 7 - area & 7); $d6c0 is player 2's copy and also where SaveGame keeps the high scores (10 x 6 bytes): not resolved

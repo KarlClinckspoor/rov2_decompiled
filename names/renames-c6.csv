@@ -1,0 +1,4 @@
+bank,addr,old_name,new_name,new_comment
+0,0336,WaitVideoIdle,WaitVideoIdle,"spin until the video queues are drained: no metatile load pending (wMetatileCount), BG queue empty, OAM DMA done, $c20e = 0"
+1,6948,UpdateAreaAnimation,UpdateAreaAnimation,"per frame (EndFrame): ambient sounds, then animates the cached metatile slots (water, lava, torches...) by cycling their keys with ToggleMetatileSlot, CycleMetatileSlot3 and ToggleMetatileSlotAmbient"
+2,7845,MonitorEditMemory,MonitorEditMemory,"hex memory editor of the debug monitor: Right/Left pick one of seven fields (address high, address low, byte), Up/Down add/subtract 16 or 1 and a byte edit is written to memory at once; Start complements the first SRAM byte [$a000], Select leaves"

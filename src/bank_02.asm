@@ -107,7 +107,7 @@ BootInitAndTitle::  ; clear WRAM/HRAM/VRAM keeping hLinked and $c213
     xor a, a
     ldh [rIF], a
     ld a, $80
-    ld [$ce02], a
+    ld [wSoundExtraTicks], a
     ei
     ld a, $09
     ldh [rIE], a
@@ -206,10 +206,10 @@ StartLinkSession::  ; hLinked = $ff
     ldh [rSTAT], a
     ld a, $0b
     ldh [rIE], a
-    ld de, $0c93
+    ld de, LinkSerialHandlerLyc
     jr .L_02_41d3
 .L_02_41d0:
-    ld de, $0d1e
+    ld de, LinkSerialHandlerLcdSync
 .L_02_41d3:
     ld hl, $c211
     ld [hl], e
@@ -316,11 +316,11 @@ GiveAllItems::  ; fill the inventory with 14 items
     ld a, $99
     ld [$d632], a
     ld a, $48
-    ld [$d634], a
+    ld [wMaxHealth], a
     ld [$d633], a
     ld [$cce0], a
-    ld [$d636], a
-    ld [$d635], a
+    ld [wMaxMagic], a
+    ld [wMagic], a
     ld a, $01
     ld [wChampion], a
     ld a, $ff
@@ -351,7 +351,7 @@ ContinueSavedGame::  ; after LoadSaveRam: restore the champion from the saved bl
     ld [hl], a
     ld h, $c4
     ld a, [wChampion]
-    call L_00_04f4
+    call SetChampionSprite
     ld [hl], a
     inc h
     ld [hl], $0b
@@ -361,7 +361,7 @@ ContinueSavedGame::  ; after LoadSaveRam: restore the champion from the saved bl
     ld [$c8e0], a
     ld a, [wDifficulty]
     ld [wActorAggression], a
-    farcall L_00_0b6a, 1
+    farcall SpawnFollowerAtPlayer, 1
     call StoreLinkedFlag
     jp SavePlayerPositions
 InitNewGameState::  ; new game for champion $d619: copy the 26-entry actor table from 3:$5c2b to $c950
@@ -438,12 +438,12 @@ InitNewGameState::  ; new game for champion $d619: copy the 26-entry actor table
     ld a, e
     ld [$d616], a
     ld a, b
-    ld [$d634], a
+    ld [wMaxHealth], a
     ld [$d633], a
     ld [$cce0], a
     ld a, c
-    ld [$d636], a
-    ld [$d635], a
+    ld [wMaxMagic], a
+    ld [wMagic], a
     pop hl
     ld a, l
     ld [$d637], a
@@ -463,7 +463,7 @@ InitNewGameState::  ; new game for champion $d619: copy the 26-entry actor table
     ld [hl], $12
     ld h, $c4
     ld a, [wChampion]
-    call L_00_04f4
+    call SetChampionSprite
     ld [hl], a
     inc h
     ld [hl], $0b
@@ -972,7 +972,7 @@ UseConsumable::  ; A = item id
     cp a, $21
     ret nz
 .L_02_46b8:
-    ld de, $d634
+    ld de, wMaxHealth
     bit 7, l
     jr z, .L_02_46c1
     set 7, e
@@ -1313,7 +1313,7 @@ InventoryHandleInput::  ; H = pad
     ret
 .L_02_489e:
     ld [hl], b
-    call L_00_09dc
+    call IncItemCount
     ld b, l
     pop hl
     ld a, [hl]
@@ -1352,7 +1352,7 @@ InventoryHandleInput::  ; H = pad
     inc l
     jr .L_02_48e1
 .L_02_48d3:
-    call L_00_09dc
+    call IncItemCount
     pop hl
     ld [hl], $00
     set 5, l
@@ -1368,7 +1368,7 @@ InventoryHandleInput::  ; H = pad
 .L_02_48e6:
     ld a, b
     or a, a
-    call nz, L_00_09dc
+    call nz, IncItemCount
 .L_02_48eb:
     ld a, l
     rlca
@@ -1685,7 +1685,7 @@ LeaveModalScreen::  ; close a talk/inventory/scene panel: reset caches and sprit
     ldh [rSCY], a
     farcall RedrawScreenEntry, 1
     call WaitVideoIdle
-    farcall L_00_0386, 1
+    farcall EnsurePlayerSprite, 1
     ld a, [$c262]
     or a, a
     jr nz, .L_02_4b17
@@ -2314,7 +2314,7 @@ ShowScene::  ; H = player (0/1)
     jp z, SceneCavernTitle
     dec a
     jp z, SceneTeleportFlash
-    jp L_00_0538
+    jp CallDebugMonitor
 .L_02_4edf:
     farcall SoundResetEntry
     sfx $4f
@@ -3990,7 +3990,7 @@ TalkHandleInput::  ; H = pad
     ret
 .L_02_597e:
     dec hl
-    call L_00_09e6
+    call ReadBank5Byte
     cp a, $06
     jr z, TalkClearAndResume
     ld a, b
@@ -7351,7 +7351,7 @@ TickEffectTimers::  ; each frame: magic regen for both players
 .L_02_6dea:
     ld a, l
     ldh [hCurObject], a
-    call L_00_0be2
+    call ApplyArrivalEffects
 .L_02_6df0:
     pop hl
     jr .L_02_6dd8

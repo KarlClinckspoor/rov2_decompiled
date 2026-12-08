@@ -1000,7 +1000,7 @@ SoundReset::  ; silence everything: NR52 off then on
     ldh [c], a
     ld c, $23
     ldh [c], a
-    ld [$ce02], a
+    ld [wSoundExtraTicks], a
     ld [wSoundFadeOutSpeed], a
     ld [wSoundFadeInSpeed], a
     ld c, $12

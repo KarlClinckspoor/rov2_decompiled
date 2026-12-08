@@ -121,20 +121,20 @@ GetMetatileSlotEntry::  ; entry-table stub: jp GetMetatileSlot
     jp GetMetatileSlot
 StartObjectMoveEntry::  ; entry-table stub: jp StartObjectMove
     jp StartObjectMove
-L_00_0162::
-    jp L_00_2c59
-L_00_0165::
-    jp L_00_39c2
+FireWeaponIfStillEntry::  ; entry-table stub: jp FireWeaponIfStill (bank 1 actors fire a missile; B = weapon kind
+    jp FireWeaponIfStill
+DamageObjectEntry::  ; entry-table stub: jp DamageObject
+    jp DamageObject
 IsBlockedEntry::  ; entry-table stub: jp IsBlocked
     jp IsBlocked
-L_00_016b::
-    jp L_00_35dd
-L_00_016e::
-    jp L_00_3727
+RollLootDropEntry::  ; entry-table stub: jp RollLootDrop
+    jp RollLootDrop
+DestroyObjectEntry::  ; entry-table stub: jp DestroyObject
+    jp DestroyObject
 RunEventRecordsEntry::  ; entry-table stub: jp RunEventRecords
     jp RunEventRecords
-L_00_0174::
-    jp L_00_1019
+WaitFrameAndLinkExchangeEntry::  ; entry-table stub: jp WaitFrameAndLinkExchange
+    jp WaitFrameAndLinkExchange
 ReadJoypad::  ; buttons held to hHeld ($ff8c) and new presses to hPressed ($ff8d) (as RoV1's); skipped when $c260 is set
     ld a, [$c260]
     or a, a
@@ -252,7 +252,7 @@ L_00_0208::
 L_00_022d::
     ld [$c218], a
     ret
-L_00_0231::
+LinkDecodeReceivedInput::  ; link play: takes the byte received by serial ($c216)
     ld a, [$c216]
     ld c, a
     ld a, $ff
@@ -321,15 +321,15 @@ WaitForVBlank::  ; wait for the start of VBlank (LY $91-$93) running the sound u
     or a, a
     ret z
 .L_00_0291:
-    ld a, [$ce02]
+    ld a, [wSoundExtraTicks]
     or a, a
     jr nz, .L_00_0291
     push bc
     call WaitVideoIdle
     pop bc
-    ld a, [$ce02]
+    ld a, [wSoundExtraTicks]
     or a, $80
-    ld [$ce02], a
+    ld [wSoundExtraTicks], a
 .L_00_02a4:
     ldh a, [rLY]
     sub a, $91
@@ -338,14 +338,14 @@ WaitForVBlank::  ; wait for the start of VBlank (LY $91-$93) running the sound u
     ldh a, [rLY]
     cp a, $87
     jr nc, .L_00_02a4
-    ld a, [$ce02]
+    ld a, [wSoundExtraTicks]
     and a, $7f
     call nz, CallSoundUpdate
     jr .L_00_02a4
 .L_00_02bc:
-    ld a, [$ce02]
+    ld a, [wSoundExtraTicks]
     and a, $7f
-    ld [$ce02], a
+    ld [wSoundExtraTicks], a
     ret
 WaitForButtonPress::  ; wait until no button is held
     call ReadJoypad
@@ -485,7 +485,7 @@ ResetSpritesAndMissiles::  ; clear the sprite-index page $c6xx
     ld bc, $00a0
     call FillBytes
     jp RequestOamDma
-L_00_0386::
+EnsurePlayerSprite::  ; if player 1 has no OAM pair ($c6e0 = 0) and $c21d is not $e0: allocate one and write it at the fixed screen position (y $50
     ld hl, $c6e0
     ld a, [hl]
     or a, a
@@ -742,7 +742,7 @@ ReplaceMapCell::  ; store cell A at wMap address HL and
     ret z
     ld [hl], a
     jp QueueBgCellDraw
-L_00_04f4::
+SetChampionSprite::  ; A = champion id ($d619): store sprite 9 * A + $40 in [HL] (the player's object sprite
     ld c, a
     rlca
     rlca
@@ -801,7 +801,7 @@ NextRandom::  ; advance the 32-bit shift-register generator at $ff9f-$ffa2 (xor 
     pop bc
     pop hl
     ret
-L_00_0538::
+CallDebugMonitor::  ; trampoline: map bank 2 and jp DebugMonitor (the impossible-state trap)
     push af
     ld a, $02
     rst $08
@@ -820,10 +820,10 @@ ClearObjectOam::  ; A = an object's OAM index + 2 ($c6xx): zero its two OAM entr
     jr nz, .L_00_0549
     pop hl
     jp RequestOamDma
-L_00_0551::
+ClearObjectFlash::  ; L = object slot: remove it from the hit-flash list at $c900 (16 x (slot
     push hl
     ld b, l
-    ld hl, $c900
+    ld hl, wHitFlashList
     ld c, $10
 .L_00_0558:
     ld a, [hl+]
@@ -849,7 +849,7 @@ RemoveObject::  ; remove object slot L: clear its OAM sprites
     or a, a
     call nz, ClearObjectOam
     pop hl
-    call L_00_0551
+    call ClearObjectFlash
     call ClearObjectSlot
     pop hl
     pop bc
@@ -901,7 +901,7 @@ ClearObjectSlot::  ; zero byte L of pages $c0-$cf; when the object had $c5xx bit
     pop hl
     ret
 SoundUpdateIfPending::  ; when $ce02 is non-zero and its bit 7 clear
-    ld a, [$ce02]
+    ld a, [wSoundExtraTicks]
     or a, a
     ret z
     rlca
@@ -912,11 +912,11 @@ CallSoundUpdate::  ; map bank 4
     ld a, $04
     rst $08
     di
-    ld a, [$ce02]
+    ld a, [wSoundExtraTicks]
     or a, a
     jr z, .L_00_05d8
     dec a
-    ld [$ce02], a
+    ld [wSoundExtraTicks], a
     ei
     push bc
     push de
@@ -990,7 +990,7 @@ RunGameEvent::  ; run the event records whose trigger is $f0 + B (game events
     pop bc
     pop hl
     ret
-L_00_0626::
+RunEventRecordsFar::  ; B = trigger: map bank 1
     ld a, $01
     rst $08
     call RunEventRecords
@@ -1048,7 +1048,7 @@ SpawnMissile::  ; create a missile record in a free slot (FindFreeMissile) from 
     ld a, $01
     ld [$c268], a
     xor a, a
-    call L_00_2eae
+    call TestMissileStep
     jr nz, .L_00_0695
     ld l, b
     inc l
@@ -1064,7 +1064,7 @@ SpawnMissile::  ; create a missile record in a free slot (FindFreeMissile) from 
     inc l
     inc l
     xor a, a
-    call L_00_2eae
+    call TestMissileStep
     jr nz, .L_00_0695
     dec l
     dec l
@@ -1106,7 +1106,7 @@ SpawnMissile::  ; create a missile record in a free slot (FindFreeMissile) from 
     ret
 L_00_06bc::
     ld a, c
-L_00_06bd::
+SetMissileStartByDirection8::  ; A = direction 0-7 (clockwise from up): C = direction * 8 + 4 and the start position DE / B nudged one step in that direction; the 8-direction twin of L_00_283a
     push af
     rlca
     rlca
@@ -1295,7 +1295,7 @@ GetActorRecordAddr::  ; A = actor type
 .L_00_0797:
     add a, $f5
     jr .L_00_077f
-L_00_079b::
+ReadBank3Byte::  ; A + HL + $49c9: read that byte of bank 3 into B (bank restored); used by IsTerrainBlocked (bank 1)
     add a, $c9
     ld l, a
     ld a, h
@@ -1448,9 +1448,9 @@ SetObjectSprite::  ; object L
     ld c, [hl]
     dec l
     bit 5, c
-    jr z, L_00_08c6
+    jr z, WriteObjectOamPair
     ld de, $0200
-    jr L_00_08c6
+    jr WriteObjectOamPair
 .L_00_0883:
     ld d, h
     ld h, $ce
@@ -1482,7 +1482,7 @@ SetObjectSprite::  ; object L
     ld de, $1200
 .L_00_08b3:
     dec h
-L_00_08b4::
+FlipObjectFrameAndDraw::  ; object L (not sprite 1): toggle the animation-frame bit 2 of $c5xx and write the OAM pair tiles; tail of SetObjectSprite
     ld a, [hl]
     ld b, a
     dec a
@@ -1499,7 +1499,7 @@ L_00_08b4::
     or a, a
     ret z
     ld l, a
-L_00_08c6::
+WriteObjectOamPair::  ; B = sprite number
     ld a, d
     and a, $fc
     rrca
@@ -1756,7 +1756,7 @@ SpawnMissileRing::  ; play sound $02 near the player and spawn 8 missiles from t
     cp a, $08
     jr nz, .L_00_09b6
     ret
-L_00_09dc::
+IncItemCount::  ; HL = inventory slot ($d6xx): add 1 (BCD) to the count 32 bytes further on (+$20)
     set 5, l
     ld a, [hl]
     add a, $01
@@ -1764,7 +1764,7 @@ L_00_09dc::
     ld [hl], a
     res 5, l
     ret
-L_00_09e6::
+ReadBank5Byte::  ; map bank 5
     ld a, $05
     rst $08
     ld a, [hl+]
@@ -1773,7 +1773,7 @@ L_00_09e6::
     rst $08
     pop af
     ret
-L_00_09f0::
+ReadBank1ByteToD::  ; map bank 1
     ld a, $01
     rst $08
     ld a, [de]
@@ -1781,7 +1781,7 @@ L_00_09f0::
     ld a, h
     rst $08
     ret
-L_00_09f8::
+ReloadObjectFromType::  ; object L: clear its AI byte ($cf) and load its timer byte $c8 from byte 3 of its actor type record (bank 1); used by RunEntryAction and the talk's object refresh
     ld h, $cf
     ld [hl], $00
     ld h, $cd
@@ -1792,7 +1792,7 @@ L_00_09f8::
     ld c, $03
     call GetActorRecordAddr
     ld h, $01
-    call L_00_09f0
+    call ReadBank1ByteToD
     ld h, $c8
     ld [hl], d
     pop bc
@@ -1823,7 +1823,7 @@ BcdAddByte::  ; [HL] += E + carry (BCD)
     daa
     ld [hl-], a
     ret
-L_00_0a33::
+CallSaveGame::  ; far call 2:SaveGame (4:$4023 stub); called after area changes and warps
     farcall SaveGameEntry
 SavePlayerPositions::  ; copy both players' x and y (c1e0
     ld hl, $cf00
@@ -1852,18 +1852,18 @@ EnterAreaKeepBank::  ; A = area: EnterArea with the caller's ROM bank restored a
     pop af
     rst $08
     ret
-L_00_0a58::
+RunOneFrame::  ; map bank 1
     ld a, $01
     rst $08
     call UpdateGameFrame
     call EndFrame
     ld a, [$cf45]
     or a, a
-    call nz, L_00_0fa4
+    call nz, LinkExchangeInput
     ld a, $06
     rst $08
     ret
-L_00_0a6c::
+RestorePlayerHealthAndMagic::  ; L = player slot: set its hit points ($cce0/$cce1) to the maximum ($d634) and its magic ($d635) to the maximum ($d636); asks for a bar redraw for player 1 (probe-checked)
     push hl
     ld h, $cc
     ld a, l
@@ -2039,11 +2039,11 @@ FindAreaRecord::  ; find area D's record (FORMATS 1); copy it to RAM ending at $
     rst $08
     or a, $ff
     ret
-L_00_0b6a::
+SpawnFollowerAtPlayer::  ; after a revive: from the first set bit of quest flags $d638 (D_00_3fd9 list of 8 actor types) spawn that follower at slot $e2 at player 1's square
     ld a, [$d638]
     or a, a
     ret z
-    ld hl, D_00_3fd9
+    ld hl, FollowerActorTypes
 .L_00_0b72:
     rlca
     jr c, .L_00_0b78
@@ -2056,7 +2056,7 @@ L_00_0b6a::
     inc h
     ld d, [hl]
     jp SpawnActorAtSlotE2Entry
-L_00_0b82::
+ProtectVisibleSpriteTiles::  ; OBJ tile cache is full: mark the tiles of every OAM pair currently used ($c002 + 8n
     ld d, $c4
     ld hl, $c002
     ld c, $14
@@ -2115,7 +2115,7 @@ FreeNonPlayerSprites::  ; clear the OAM sprites and sprite indexes of objects $e
     cp a, $fc
     jr nz, .L_00_0bc3
     ret
-L_00_0bd6::
+StartObjectMoveFromBank3::  ; map bank 1
     push af
     ld a, $01
     rst $08
@@ -2124,13 +2124,13 @@ L_00_0bd6::
     ld a, $03
     rst $08
     ret
-L_00_0be2::
+ApplyArrivalEffects::  ; called from bank 2: for the object in hCurObject kill the monsters on its square (DestroyObjectsAtObject)
     ld a, $01
     rst $08
     ldh a, [hCurObject]
     ld l, a
     ld h, $c1
-    call L_00_3d15
+    call DestroyObjectsAtObject
     call HalfCellsToMapAddrAligned
     push hl
     call ApplyCellEffects
@@ -2189,40 +2189,40 @@ L_00_0c52::
     ld a, b
     and a, $c0
     cp a, $80
-    jr nz, L_00_0c85
+    jr nz, LinkResetHandshake
     jr L_00_0c62
 L_00_0c5b::
     ld a, b
     and a, $c0
     cp a, $40
-    jr nz, L_00_0c85
+    jr nz, LinkResetHandshake
 L_00_0c62::
     ld a, [$c215]
     cp a, $3e
-    jr z, L_00_0c85
+    jr z, LinkResetHandshake
     cp a, $3f
-    jr z, L_00_0c85
+    jr z, LinkResetHandshake
     ld a, [$c223]
     inc a
-    jr nz, L_00_0c85
+    jr nz, LinkResetHandshake
     ld a, b
     and a, $3f
     ld b, a
     ld a, [$c21b]
     and a, $3f
     cp a, b
-    jr nz, L_00_0c85
+    jr nz, LinkResetHandshake
     ld a, $c0
     ld [$c214], a
     ret
-L_00_0c85::
+LinkResetHandshake::  ; link play: $c21b = $c215 = $ff and $c214 = $cc (restart the handshake state); unverified
     ld a, $ff
     ld [$c21b], a
     ld [$c215], a
     ld a, $cc
     ld [$c214], a
     ret
-L_00_0c93::
+LinkSerialHandlerLyc::  ; serial interrupt body installed when $c213 is not $80 (3-phase exchange counted in $c219
     push af
     push bc
     ldh a, [rSB]
@@ -2309,7 +2309,7 @@ L_00_0d18::
     pop bc
     pop af
     reti
-L_00_0d1e::
+LinkSerialHandlerLcdSync::  ; serial interrupt body installed when $c213 = $80; 3-phase exchange that also blanks the LCD to resynchronise (checks LY $69-$79); unverified
     push af
     push bc
     ldh a, [rSB]
@@ -2488,7 +2488,7 @@ StatHandler::
     ldh [rSC], a
     pop af
     reti
-L_00_0e49::
+VBlankLinkLcdResync::  ; VBlank when $ffa4 is set (link): LCD off and on again with LY cleared
     ldh a, [rLCDC]
     ld c, a
     xor a, a
@@ -2503,10 +2503,10 @@ VBlankHandler::
     push bc
     ldh a, [$ffa4]
     or a, a
-    jr nz, L_00_0e49
+    jr nz, VBlankLinkLcdResync
     ldh a, [$ffa5]
     or a, a
-    jr nz, L_00_0ed8
+    jr nz, VBlankClearLinkFlag
     ld a, [$c25f]
     or a, a
     jr nz, VBlankFinish
@@ -2550,7 +2550,7 @@ VBlankFinish::  ; end of the VBlank handler: count frames (hFFA6
     push af
     ld a, $04
     rst $08
-    ld a, [$ce02]
+    ld a, [wSoundExtraTicks]
     or a, a
     jr z, .L_00_0ec9
     bit 7, a
@@ -2565,7 +2565,7 @@ VBlankFinish::  ; end of the VBlank handler: count frames (hFFA6
     pop af
     dec a
 .L_00_0ec4:
-    ld [$ce02], a
+    ld [wSoundExtraTicks], a
     jr .L_00_0ecc
 .L_00_0ec9:
     call SoundUpdateEntry
@@ -2581,7 +2581,7 @@ VBlankFinish::  ; end of the VBlank handler: count frames (hFFA6
     inc a
     jr nz, .L_00_0ec4
     jr .L_00_0ecc
-L_00_0ed8::
+VBlankClearLinkFlag::  ; VBlank when $ffa5 is set (link): clear it and return without doing the frame's work; unverified
     xor a, a
     ldh [$ffa5], a
     pop bc
@@ -2629,7 +2629,7 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     ldh [rLCDC], a
     ld a, [wSaveArea]
     call EnterArea
-    call L_00_3cfc
+    call DestroyObjectsAtPlayers
     ld a, $1b
     ld [wScenesEnabled], a
     call RequestVBlankUpdate
@@ -2638,8 +2638,8 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     ldh a, [rSCY]
     ldh [hScrollY], a
     call GetPlayerMapAddr
-    call L_00_1f90
-    call L_00_3e34
+    call ClearRoomForPlayer
+    call CheckStoryEvents
     ldh a, [rLCDC]
     cp a, $80
     jr nz, .L_00_0f5e
@@ -2659,7 +2659,7 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     inc l
     bit 1, [hl]
     jr nz, .L_00_0f7b
-    call L_00_3eed
+    call ReenterAreaOnFlag
     jr .L_00_0f7e
 .L_00_0f7b:
     call UpdateGameFrame
@@ -2674,15 +2674,15 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     call HandleInput
     call HandlePlayer2Input
 .L_00_0f93:
-    call L_00_101f
+    call EndFrameUnlessLinkBlocked
 .L_00_0f96:
-    call L_00_0fa4
-    call L_00_1053
+    call LinkExchangeInput
+    call LinkCheckSync
     ldh a, [hFrameRandom]
     ld [$c273], a
     ld a, a
     jr .mainLoop
-L_00_0fa4::
+LinkExchangeInput::  ; link play (hLinked set): publish the received pad bytes ($c223/$c224 -> $c216/$c217)
     ldh a, [hLinked]
     or a, a
     ret z
@@ -2750,10 +2750,10 @@ L_00_0fa4::
     and a, $3f
     cp a, $3f
     ret nz
-L_00_1019::
+WaitFrameAndLinkExchange::  ; IdleLoop (wait for the next frame) then LinkExchangeInput
     call IdleLoop
-    jp L_00_0fa4
-L_00_101f::
+    jp LinkExchangeInput
+EndFrameUnlessLinkBlocked::  ; main loop: while $c260 is set only IdleLoop
     ld a, [$c260]
     or a, a
     jr nz, IdleLoop
@@ -2785,7 +2785,7 @@ IdleLoop::  ; halt until VBlankHandler sets hFFA7 (the main loop waits here once
     and a, $04
     jr nz, IdleLoop
     ret
-L_00_1053::
+LinkCheckSync::  ; link play (never reached in single play): desync check on the received byte; soft-resets (RstReset) when its low 2 bits differ from $c27e; every 16th call it derives $c27e from hFrameRandom and the object list; unverified
     ld a, [$c260]
     or a, a
     ret nz
@@ -2901,22 +2901,22 @@ UpdateGameFrame::  ; per-frame game update
     and a, $a1
     call z, RedrawScreen
 .L_00_1111:
-    call L_00_3359
-    call L_00_34e2
+    call UpdateMissiles
+    call TickItemCooldowns
     call CheckMissileHits
     call TickTriggerTimers
     call UpdateEventTimersEntry
     farcall TickEffectTimersEntry
     call UpdateActors
-    call L_00_3844
-    call L_00_3d4f
+    call TickHitFlashes
+    call HandleWhirlpool
     call UpdateScreenShakeEntry
-    call L_00_3e34
-    call L_00_3eed
+    call CheckStoryEvents
+    call ReenterAreaOnFlag
     farcall UpdateEmittersEntry
     ld a, [$c262]
     or a, a
-    call nz, L_00_276b
+    call nz, ReturnToCastle
     ld a, [$cf4c]
     or a, a
     jr z, .L_00_114b
@@ -3000,14 +3000,14 @@ StartObjectMoveSliding::  ; object L
 .L_00_11b8:
     pop bc
     jp SetObjectSprite
-L_00_11bc::
+CallPauseGame::  ; far call 6:PauseGame (Select bit of HandlePlayerInput)
     farcall PauseGameEntry
     ret
 HandleInput::  ; read the pad (or the link partner's)
     ldh a, [hLinked]
     or a, a
     jr z, .L_00_11db
-    call L_00_0231
+    call LinkDecodeReceivedInput
     ld b, a
     ld a, [$c21d]
     cp a, $e0
@@ -3046,8 +3046,8 @@ L_00_1200::
     farcall SceneHandleInputEntry
     ret
 HandlePlayerInput::  ; player 1 (slot $e0): turn the pad into a move (StartObjectMoveSliding)
-    ld de, $c269
-    ld hl, $c9e0
+    ld de, wAttackPose
+    ld hl, wLiveMissile
     call L_00_3549
     ld a, [$c259]
     or a, a
@@ -3080,7 +3080,7 @@ HandlePlayerInput::  ; player 1 (slot $e0): turn the pad into a move (StartObjec
     jr nc, .L_00_1265
     ld a, $07
 .L_00_1240:
-    ld [$c266], a
+    ld [wPlayerFacing], a
     ld c, a
     ld a, b
     and a, $03
@@ -3109,20 +3109,20 @@ HandlePlayerInput::  ; player 1 (slot $e0): turn the pad into a move (StartObjec
     ret
 L_00_126d::
     rla
-    jp c, L_00_11bc
+    jp c, CallPauseGame
 L_00_1271::
     ld de, wBItem
-    ld hl, $c9e0
+    ld hl, wLiveMissile
     rla
     push af
-    call c, L_00_2b89
+    call c, UseEquippedItem
     pop af
     ld de, $d618
     ld hl, $cae0
     rla
     ret nc
-    jp L_00_2b89
-L_00_1288::
+    jp UseEquippedItem
+ProtectVisibleMetatiles::  ; BG metatile cache is full: mark the slots of the 10 x 10 visible BG cells as freshly used (age $7f at $c150 + slot
     ld a, [wPanelFlags]
     bit 0, a
     jr z, .L_00_1294
@@ -3248,7 +3248,7 @@ GetMetatileSlot::  ; A = cell value: find it (with variant wC202) in the metatil
     or a, a
     jr nz, .L_00_1345
     push bc
-    call L_00_1288
+    call ProtectVisibleMetatiles
     pop bc
 .L_00_1345:
     ld hl, $c150
@@ -3259,7 +3259,7 @@ GetMetatileSlot::  ; A = cell value: find it (with variant wC202) in the metatil
     jr z, .L_00_1354
     dec c
     jr nz, .L_00_134a
-    jp L_00_0538
+    jp CallDebugMonitor
 .L_00_1354:
     dec l
     ld a, $7f
@@ -3322,7 +3322,7 @@ GetSpriteTileSlot::  ; A = sprite number: find it in the OBJ tile cache ($c180
     jr nz, .L_00_139c
     push de
     push bc
-    call L_00_0b82
+    call ProtectVisibleSpriteTiles
     ld b, $08
 .L_00_13aa:
     ld hl, $c480
@@ -4507,7 +4507,7 @@ WrapToEdge::  ; arrival 15: wrap the player's position to the opposite edge of t
 .L_00_1a0c:
     ld [hl], a
     ret
-L_00_1a0e::
+RemoveObjectFromArea::  ; A = object slot: remember it in $c21d
     ld [$c21d], a
     ldh [hOamDmaPending], a
     push hl
@@ -4734,7 +4734,7 @@ DrawScrollEdges::  ; after a scroll step (hFF8F dy
     ret z
     ld [hl], a
     jp QueueBgCellDraw
-L_00_1b6f::
+CheckGhostContact::  ; StartObjectMove
     ld l, a
     ld h, $cb
     bit 6, [hl]
@@ -4842,7 +4842,7 @@ L_00_1b6f::
     ld de, $0002
     ld c, $00
     push hl
-    call L_00_08b4
+    call FlipObjectFrameAndDraw
     pop hl
     ldh a, [hLinked]
     or a, a
@@ -4872,14 +4872,14 @@ L_00_1b6f::
     or a, a
     call nz, ClearObjectOam
     ld [hl], $00
-    call L_00_0551
+    call ClearObjectFlash
 .L_00_1c3f:
     pop hl
     ld h, $c6
     ld a, [hl]
     or a, a
     call nz, ClearObjectOam
-    call L_00_0551
+    call ClearObjectFlash
     call ClearObjectSlot
     ld hl, $c5e2
     bit 1, [hl]
@@ -5091,7 +5091,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     ld a, [wBlockedCell]
     cp a, $40
     jr z, .L_00_1d9a
-    call L_00_2e70
+    call CanPassBlockedCell
     jr z, .L_00_1d60
 .L_00_1d9a:
     ldh a, [hCurObject]
@@ -5104,7 +5104,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     ldh a, [hCurObject]
     cp a, $e3
     jr nc, .L_00_1db3
-    call L_00_1b6f
+    call CheckGhostContact
     jr z, .L_00_1d60
 .L_00_1db3:
     pop hl
@@ -5121,7 +5121,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     cp a, $e2
     ret nc
     ld l, a
-    call L_00_23da
+    call IsWarpSuppressed
     ret nz
     ld a, [wCurArea]
     push af
@@ -5148,7 +5148,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     jr nz, L_00_1e14
     ldh a, [hCurObject]
     ldh [$ffb2], a
-    call L_00_1a0e
+    call RemoveObjectFromArea
     ld a, [hl]
     ld [$c21c], a
     ld a, $01
@@ -5182,7 +5182,7 @@ L_00_1e1f::
     ldh a, [hCurObject]
     ld l, a
     call PlaceOnArrival
-    call L_00_230c
+    call PlaceCompanionsNearObject
     ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_1e40
@@ -5191,8 +5191,8 @@ L_00_1e1f::
     ldh [hScrollStepX], a
     call SwitchOverworldSection
 .L_00_1e40:
-    call L_00_0a33
-    call L_00_3cfc
+    call CallSaveGame
+    call DestroyObjectsAtPlayers
     jp RedrawScreenBlank
 WrapOverworldCoord::  ; A = overworld half-cell coordinate: $ff becomes $89 and $8a becomes 0 (the 69-cell torus
     cp a, $ff
@@ -5274,9 +5274,9 @@ ShiftObjectSprites::  ; add (-D
     ret
 TickTriggerTimers::  ; count down the two 16-entry trigger lists $c710 and $c730; an entry that reaches 0 frees its slot in $c700/$c720 (set to $ff)
     ld hl, $c710
-    call L_00_1eb0
+    call TickTimerRow
     ld l, $30
-L_00_1eb0::
+TickTimerRow::  ; HL = 16 timers: decrement every non-zero one and when it reaches 0 clear the paired entry 16 bytes before it (writes $ff); body of TickTriggerTimers
     ld c, $10
 .L_00_1eb2:
     ld a, [hl]
@@ -5432,14 +5432,14 @@ RunEventRecords::  ; B = trigger: run every event record of lists 5a ($c400) and
 .L_00_1f8d:
     or a, $ff
     ret
-L_00_1f90::
+ClearRoomForPlayer::  ; if the area has rooms (hAreaFlags bit 5 clear) and hCurObject is a player: falls into ClearRoomAndRequestRedraw
     ldh a, [hAreaFlags]
     and a, $20
     ret nz
     ldh a, [hCurObject]
     cp a, $e2
     ret nc
-L_00_1f9a::
+ClearRoomAndRequestRedraw::  ; far call 2:ClearRoomAround; when it changed something ($c26e) set $cf4c and $c9b1 so the screen is redrawn
     push hl
     farcall ClearRoomAroundEntry
     ld a, [wRoomChanged]
@@ -5450,7 +5450,7 @@ L_00_1f9a::
 .L_00_1fab:
     pop hl
     ret
-L_00_1fad::
+DecrementItemCountDE::  ; DE = inventory slot ($d6xx): subtract 1 (BCD) from its count (+$20); clear the slot when the count reaches 0; BumpCell uses it
     set 5, e
     ld a, [de]
     or a, a
@@ -5584,13 +5584,13 @@ BumpCell::  ; called from IsBlocked for the cell HL an object runs into: doors $
     or a, $ff
     ret
 .L_00_207c:
-    call L_00_1fad
+    call DecrementItemCountDE
     ld a, $41
     push hl
     call ReplaceMapCell
     pop hl
     push hl
-    call L_00_1f90
+    call ClearRoomForPlayer
     pop hl
     call MapAddrToHalfCells
     sfx_near $18
@@ -5622,8 +5622,8 @@ ApplyCellEffects::  ; HL = map cell an object (hFFAB) has entered: special cells
     ret nz
     ld a, [$c257]
     or a, a
-    call nz, L_00_3c75
-    call L_00_3bfb
+    call nz, UseTeleportCells
+    call UseArrowCells
     ld a, [$c257]
     ld c, a
     xor a, a
@@ -5677,7 +5677,7 @@ ApplyCellEffects::  ; HL = map cell an object (hFFAB) has entered: special cells
     ret
 .L_00_2111:
     cp a, $b0
-    jr nz, L_00_2157
+    jr nz, PressCell42
     push hl
     ldh a, [hCurObject]
     ld l, a
@@ -5714,16 +5714,16 @@ ApplyCellEffects::  ; HL = map cell an object (hFFAB) has entered: special cells
 .L_00_2146:
     ld a, $08
 .L_00_2148:
-    ldh [$ffa3], a
+    ldh [hDamage], a
     ld h, $c5
     bit 1, [hl]
     jr z, .L_00_2155
     ld b, $81
-    call L_00_39c2
+    call DamageObject
 .L_00_2155:
     pop hl
     ret
-L_00_2157::
+PressCell42::  ; ApplyCellEffects (and TestMissileStep) on cell $42: replace it with $41 (cell - 1)
     cp a, $42
     ret nz
     ld a, h
@@ -5772,7 +5772,7 @@ RunCellEffectsUnderObject::  ; after object L moves: ApplyCellEffects and FireCe
     call HalfCellsToMapAddr
     call FireCellTrigger
     call ApplyCellEffects
-    call L_00_1f90
+    call ClearRoomForPlayer
     pop de
     bit 0, e
     jr z, .L_00_21ba
@@ -5787,7 +5787,7 @@ RunCellEffectsUnderObject::  ; after object L moves: ApplyCellEffects and FireCe
     ld h, a
     ld a, [$c25d]
     ld l, a
-    call L_00_1f90
+    call ClearRoomForPlayer
 .L_00_21c8:
     pop hl
     ret
@@ -5974,7 +5974,7 @@ StepObject::  ; object L: advance its move by one tick (sub-step counters $c7xx)
     ld a, l
     ldh [hCurObject], a
     cp a, $e2
-    call c, L_00_23e7
+    call c, CheckWarpUnderPlayer
     ld h, $c0
     bit 6, [hl]
     jr z, .L_00_22e0
@@ -6015,7 +6015,7 @@ PlaceOnArrival::  ; put object L on the entry at DE: its cell doubled, or on the
     inc h
     ld [hl], a
     ret
-L_00_230c::
+PlaceCompanionsNearObject::  ; after a warp: partner player (link) and the follower at slot $e2 are put on the nearest free square to the object in hCurObject (NudgeToFree)
     ldh a, [hCurObject]
     ld l, a
     ld h, $c1
@@ -6027,11 +6027,11 @@ L_00_230c::
     ld l, a
     ldh a, [hLinked]
     or a, a
-    jr z, L_00_2322
+    jr z, PlaceFollowerNearPlayer
     push de
     call NudgeToFree
     pop de
-L_00_2322::
+PlaceFollowerNearPlayer::  ; if slot $e2 is in use
     ld hl, $c5e2
     bit 1, [hl]
     ret z
@@ -6101,7 +6101,7 @@ NudgeToFree::  ; move object L to the nearest free half-cell, trying the offsets
     dec h
     ld [hl], e
     ret
-L_00_2382::
+PlayWarpCellSound::  ; stop looping sounds
     push hl
     ld l, $00
     push de
@@ -6153,7 +6153,7 @@ L_00_2382::
 .L_00_23d8:
     pop hl
     ret
-L_00_23da::
+IsWarpSuppressed::  ; L = player slot: NZ while its grace counter ($c9b2 + L&1
     push hl
     ld a, l
     and a, $01
@@ -6164,8 +6164,8 @@ L_00_23da::
     pop hl
     or a, a
     ret
-L_00_23e7::
-    call L_00_23da
+CheckWarpUnderPlayer::  ; after a player's step: when it stands on a whole cell that matches an entry of the area list (kind-3 warp or an overworld entrance in $c500) take the warp (link play: tell the partner first); body of StepObject's end
+    call IsWarpSuppressed
     ret nz
     push hl
     dec h
@@ -6251,7 +6251,7 @@ L_00_23e7::
 .L_00_245c:
     ldh a, [hLinked]
     or a, a
-    jr z, L_00_24cb
+    jr z, TakeWarpWithSound
     inc l
     ld a, [hl-]
     ld b, a
@@ -6270,12 +6270,12 @@ L_00_23e7::
     ld [$cf5b], a
     pop hl
     ld a, l
-    call L_00_1a0e
+    call RemoveObjectFromArea
     ld a, b
     ld [$c21c], a
     ld a, $02
     ld [$c926], a
-    jp L_00_2382
+    jp PlayWarpCellSound
 L_00_248d::
     ld a, $ff
     ld [$cf5a], a
@@ -6293,12 +6293,12 @@ L_00_24a1::
 L_00_24a5::
     ld a, [$c21c]
     cp a, $ff
-    jr z, L_00_24cb
+    jr z, TakeWarpWithSound
     cp a, b
     jp nz, L_00_2562
     ld a, [$cf5a]
     cp a, $ff
-    jr z, L_00_24cb
+    jr z, TakeWarpWithSound
     push hl
     ldh a, [hCurObject]
     ld l, a
@@ -6311,8 +6311,8 @@ L_00_24a5::
     cp a, [hl]
     jr nz, L_00_24a1
     pop hl
-L_00_24cb::
-    call L_00_2382
+TakeWarpWithSound::  ; PlayWarpCellSound
+    call PlayWarpCellSound
 TakeWarp::  ; warp through the entry at HL-1: load area byte 2, place the player by its arrival field (FORMATS 6)
     dec l
     ld a, [hl+]
@@ -6378,7 +6378,7 @@ TakeWarp::  ; warp through the entry at HL-1: load area byte 2, place the player
 .L_00_252f:
     call PlaceOnArrival
 .L_00_2532:
-    call L_00_230c
+    call PlaceCompanionsNearObject
     call SnapScrollToCell
     ldh a, [hAreaFlags]
     and a, $10
@@ -6388,11 +6388,11 @@ TakeWarp::  ; warp through the entry at HL-1: load area byte 2, place the player
     ldh [hScrollStepX], a
     call SwitchOverworldSection
 .L_00_2546:
-    call L_00_3cfc
+    call DestroyObjectsAtPlayers
     call GetPlayerMapAddr
     farcall ClearRoomIfInsideEntry
-    call L_00_0a33
-    call L_00_3e34
+    call CallSaveGame
+    call CheckStoryEvents
     ldh a, [rLCDC]
     cp a, $80
     jr nz, L_00_2562
@@ -6438,16 +6438,16 @@ ApplyVBlankUpdates::  ; VBlank: do the HUD work requested in hFF9A (see RequestV
 .L_00_2598:
     rrca
     jr nc, .L_00_25ee
-    ld a, [$d634]
+    ld a, [wMaxHealth]
     call BarLengthFromValue
     ld d, a
-    ld a, [$d636]
+    ld a, [wMaxMagic]
     call BarLengthFromValue
     ld e, a
     ld a, [$cce0]
     call BarLengthFromValue
     ld b, a
-    ld a, [$d635]
+    ld a, [wMagic]
     call BarLengthFromValue
     ld c, a
     ld hl, $9d00
@@ -6719,14 +6719,14 @@ HandlePlayer2Input::  ; player 2 (slot $e1
     ld hl, $c9e1
     push af
     and a, $02
-    call nz, L_00_2b89
+    call nz, UseEquippedItem
     pop af
     ld de, $d698
     ld hl, $cae1
     rrca
-    jp c, L_00_2b89
+    jp c, UseEquippedItem
     ret
-L_00_276b::
+ReturnToCastle::  ; UpdateGameFrame when $c262 is set (bank 2 inventory writes 1 or 2 after selecting cell $5f): revives dead players; value 1 only sets $d639 bit 5; otherwise loads area $5e (Lord British's Castle) with both players at (30
     ld hl, $cbe0
     bit 6, [hl]
     call nz, RevivePlayerEntry
@@ -6772,8 +6772,8 @@ L_00_276b::
     xor a, a
     ld [hl], a
     ld [de], a
-    call L_00_0a33
-    call L_00_2322
+    call CallSaveGame
+    call PlaceFollowerNearPlayer
 .L_00_27c3:
     ld a, $c4
     ldh [rOBP0], a
@@ -6818,7 +6818,7 @@ FreeMissile::  ; HL = missile record: clear its OAM sprites
     dec l
     push hl
     ld a, l
-    ld hl, $c9e0
+    ld hl, wLiveMissile
 .L_00_2807:
     cp a, [hl]
     jr z, .L_00_2818
@@ -6863,7 +6863,7 @@ MissileSlotFromRecord::  ; A = missile record's low byte - 3: A = $80 + 2 * reco
     rlca
     add a, $80
     ret
-L_00_283a::
+SetMissileStartByDirection4::  ; C = direction (0 up
     ld a, c
     push af
     and a, $06
@@ -6897,7 +6897,7 @@ L_00_283a::
     dec e
     dec e
     ret
-L_00_285e::
+GetFacingStart::  ; L = player slot: DE = the square one step in the direction the player faces ($c266 + L&1 through VectorToDirection) via SetMissileStartByDirection4
     ld a, l
     and a, $01
     add a, $66
@@ -6916,8 +6916,8 @@ L_00_285e::
     jr z, .L_00_287a
     inc d
 .L_00_287a:
-    jp L_00_283a
-L_00_287d::
+    jp SetMissileStartByDirection4
+SpawnActorAtEntryKeepType::  ; SpawnActorAtEntry with $ffa8 saved and restored
     ldh a, [$ffa8]
     ld b, a
     push bc
@@ -6926,12 +6926,12 @@ L_00_287d::
     ld a, b
     ldh [$ffa8], a
     ret
-L_00_2889::
+UseItem48ToggleActor4b::  ; item $48: costs 32 magic; toggles actor type $4b on the free square ahead (removes it when it is already there
     ld a, $20
-    call L_00_2955
+    call HasMagicForCost
     jr nz, .L_00_28ed
     push bc
-    call L_00_285e
+    call GetFacingStart
     res 0, e
     res 0, d
     ldh a, [hAreaFlags]
@@ -6976,21 +6976,21 @@ L_00_2889::
     set 0, d
 .L_00_28dc:
     ld c, $4b
-    call L_00_287d
+    call SpawnActorAtEntryKeepType
     jr nz, .L_00_28ec
 .L_00_28e3:
     pop de
     push de
     ld b, $20
-    call L_00_296e
+    call SpendMagic
     sfx $1b
 .L_00_28ec:
     pop de
 .L_00_28ed:
-    jp L_00_2c2a
-L_00_28f0::
+    jp EndItemUse
+UseItem3dOnCell4d::  ; item $3d: when the square ahead is cell $4d replace it by a floor cell (FindFloorCellNear)
     push de
-    call L_00_285e
+    call GetFacingStart
     call HalfCellsToMapAddr
     pop bc
     ld a, [hl]
@@ -7005,13 +7005,13 @@ L_00_28f0::
     pop hl
     call MapAddrToHalfCells
     sfx_near $40
-    call L_00_367b
+    call SpawnExplosion
     pop de
     ld a, $3d
-    call L_00_291c
+    call ConsumeInventoryItem
 .L_00_2919:
-    jp L_00_2c2a
-L_00_291c::
+    jp EndItemUse
+ConsumeInventoryItem::  ; A = item id
     push de
     ld b, a
     ld a, e
@@ -7054,9 +7054,9 @@ L_00_291c::
     rlca
 .L_00_2950:
     jp RequestVBlankUpdate
-L_00_2953::
+HasMagicFor8::  ; HasMagicForCost with cost 8 (one bar segment)
     ld a, $08
-L_00_2955::
+HasMagicForCost::  ; L = player
     push de
     ld e, a
     ld a, l
@@ -7075,9 +7075,9 @@ L_00_2955::
 .L_00_2969:
     or a, $ff
     ret
-L_00_296c::
+SpendMagic8::  ; SpendMagic with B = 8
     ld b, $08
-L_00_296e::
+SpendMagic::  ; DE = address of the magic byte
     ld a, [de]
     sub a, b
     cp a, $c0
@@ -7098,8 +7098,8 @@ L_00_296e::
     bit 7, e
     ret nz
     jp RequestVBlankUpdate
-L_00_298b::
-    call L_00_2953
+UseItem40SummonActor31::  ; item $40: costs 8 magic; if the square ahead is free and no object blocks it
+    call HasMagicFor8
     jr nz, .L_00_2a07
     push bc
     push hl
@@ -7124,7 +7124,7 @@ L_00_298b::
     dec d
     jr .L_00_29b4
 .L_00_29b1:
-    call L_00_283a
+    call SetMissileStartByDirection4
 .L_00_29b4:
     pop bc
     call IsTerrainBlockedEntry
@@ -7140,7 +7140,7 @@ L_00_298b::
     jr nz, .L_00_29c8
     inc d
 .L_00_29c8:
-    call L_00_283a
+    call SetMissileStartByDirection4
     push de
     call HalfCellsToMapAddr
     pop de
@@ -7169,7 +7169,7 @@ L_00_298b::
     jr nz, .L_00_29e3
     ld c, $31
     sfx_near $41
-    call L_00_287d
+    call SpawnActorAtEntryKeepType
     jr nz, .L_00_2a05
     ld h, $cf
     pop bc
@@ -7177,23 +7177,23 @@ L_00_298b::
     push de
     push bc
     ld [hl], c
-    call L_00_296c
+    call SpendMagic8
 .L_00_2a05:
     pop hl
     pop bc
 .L_00_2a07:
-    jp L_00_2c2a
-L_00_2a0a::
-    call L_00_2953
+    jp EndItemUse
+UseItem41::  ; item $41: costs 8 magic
+    call HasMagicFor8
     jr nz, L_00_2a2a
     push de
     ld e, c
     ld d, b
-    call L_00_296c
+    call SpendMagic8
     pop de
     push de
     ld a, $41
-    call L_00_291c
+    call ConsumeInventoryItem
     pop de
     ld a, e
     and a, $80
@@ -7204,9 +7204,9 @@ L_00_2a0a::
     set 5, [hl]
     sfx $42
 L_00_2a2a::
-    jp L_00_2c2a
-L_00_2a2d::
-    call L_00_2953
+    jp EndItemUse
+UseItem3bHeal::  ; item $3b: costs 8 magic
+    call HasMagicFor8
     jr nz, L_00_2a2a
     ld e, c
     ld d, b
@@ -7227,14 +7227,14 @@ L_00_2a2d::
     ld a, c
 .L_00_2a48:
     ld [hl], a
-    call L_00_296c
+    call SpendMagic8
     ld h, $c1
     ld e, [hl]
     inc h
     ld d, [hl]
     sfx_near $3e
     jr L_00_2a2a
-L_00_2a55::
+UseItemSummonActor::  ; items $3a
     ld bc, $3508
     cp a, $43
     jr z, .L_00_2a66
@@ -7246,7 +7246,7 @@ L_00_2a55::
     push bc
     ld a, c
     push af
-    call L_00_2955
+    call HasMagicForCost
     jr nz, .L_00_2aaa
     pop af
     push af
@@ -7254,7 +7254,7 @@ L_00_2a55::
     ld e, c
     ld d, b
     ld b, a
-    call L_00_296e
+    call SpendMagic
     pop de
     pop af
     ld b, $43
@@ -7266,7 +7266,7 @@ L_00_2a55::
     ld b, $44
 .L_00_2a87:
     ld a, b
-    call L_00_291c
+    call ConsumeInventoryItem
     pop bc
     ld c, b
     ld h, $c1
@@ -7292,15 +7292,15 @@ L_00_2a55::
     pop af
     pop bc
 .L_00_2aac:
-    jp L_00_2c2a
-L_00_2aaf::
+    jp EndItemUse
+UseItem39FreezeObjects::  ; item $39: costs 24 magic; every other object in use gets $ce |= $1e (the actor dispatcher skips it) and $cb bit 0
     ld a, $18
-    call L_00_2955
+    call HasMagicForCost
     jr nz, .L_00_2ada
     ld e, c
     ld d, b
     ld b, $18
-    call L_00_296e
+    call SpendMagic
     ld b, l
     ld hl, $c5e0
     ld c, h
@@ -7322,19 +7322,19 @@ L_00_2aaf::
     jr nz, .L_00_2ac2
     sfx $3c
 .L_00_2ada:
-    jp L_00_2c2a
-L_00_2add::
+    jp EndItemUse
+UseItem3c::  ; item $3c: costs 32 magic
     ld a, $20
-    call L_00_2955
+    call HasMagicForCost
     jr nz, .L_00_2b0c
     push de
     ld e, c
     ld d, b
     ld b, $20
-    call L_00_296e
+    call SpendMagic
     pop de
     ld a, $3c
-    call L_00_291c
+    call ConsumeInventoryItem
     ld b, l
     ld hl, $c5e0
 .L_00_2af6:
@@ -7352,8 +7352,8 @@ L_00_2add::
     pop af
     ldh [$ffa8], a
 .L_00_2b0c:
-    jp L_00_2c2a
-L_00_2b0f::
+    jp EndItemUse
+UseItem46::  ; item $46: costs 24 magic when $cf0b+L&1 is clear; stores the object's $c8 byte + 1 there and sets $c8 to $ff
     ld a, l
     and a, $01
     add a, $0b
@@ -7363,13 +7363,13 @@ L_00_2b0f::
     or a, a
     jr nz, .L_00_2b37
     ld a, $18
-    call L_00_2955
+    call HasMagicForCost
     jr nz, .L_00_2b37
     push de
     ld e, c
     ld d, b
     ld b, $18
-    call L_00_296e
+    call SpendMagic
     pop de
     ld h, $c8
     ld a, [hl]
@@ -7381,8 +7381,8 @@ L_00_2b0f::
     ld [hl], $ff
     sfx $45
 .L_00_2b37:
-    jp L_00_2c2a
-L_00_2b3a::
+    jp EndItemUse
+UseItem3fDropItem3e::  ; item $3f: when $cf09 bit 7 is set and the area is not the overworld
     ld a, [$cf09]
     rlca
     jr nc, .L_00_2b86
@@ -7426,13 +7426,13 @@ L_00_2b3a::
     pop de
     push de
     ld a, $3f
-    call L_00_291c
+    call ConsumeInventoryItem
     sfx $91
 .L_00_2b85:
     pop de
 .L_00_2b86:
-    jp L_00_2c2a
-L_00_2b89::
+    jp EndItemUse
+UseEquippedItem::  ; DE = $d617 (B item) or $d618 (A item) of player L
     ld a, [hl]
     or a, a
     ret nz
@@ -7459,7 +7459,7 @@ L_00_2b89::
     ld a, [de]
     ldh [hScrollStepY], a
     cp a, $3e
-    call z, L_00_291c
+    call z, ConsumeInventoryItem
     ld a, l
     and a, $01
     add a, $66
@@ -7502,31 +7502,31 @@ L_00_2b89::
     push de
     push af
     cp a, $3d
-    jp z, L_00_28f0
+    jp z, UseItem3dOnCell4d
     cp a, $40
-    jp z, L_00_298b
+    jp z, UseItem40SummonActor31
     cp a, $41
-    jp z, L_00_2a0a
+    jp z, UseItem41
     cp a, $3b
-    jp z, L_00_2a2d
+    jp z, UseItem3bHeal
     cp a, $43
-    jp z, L_00_2a55
+    jp z, UseItemSummonActor
     cp a, $44
-    jp z, L_00_2a55
+    jp z, UseItemSummonActor
     cp a, $3a
-    jp z, L_00_2a55
+    jp z, UseItemSummonActor
     cp a, $39
-    jp z, L_00_2aaf
+    jp z, UseItem39FreezeObjects
     cp a, $3c
-    jp z, L_00_2add
+    jp z, UseItem3c
     cp a, $3f
-    jp z, L_00_2b3a
+    jp z, UseItem3fDropItem3e
     cp a, $46
-    jp z, L_00_2b0f
+    jp z, UseItem46
     cp a, $48
-    jp z, L_00_2889
-    call L_00_2c5d
-L_00_2c2a::
+    jp z, UseItem48ToggleActor4b
+    call FireWeapon
+EndItemUse::  ; after UseEquippedItem: set the use cooldown ($c927 + slot) to $14; items $36/$37 cost 1 magic here
     ldh a, [$ffa8]
     ld l, a
     ld h, $c9
@@ -7559,12 +7559,12 @@ L_00_2c2a::
     ret nz
     ld a, $02
     jp RequestVBlankUpdate
-L_00_2c59::
+FireWeaponIfStill::  ; HL = object's move vector ($c3xx): nothing when it is moving; else A = B = weapon kind: FireWeapon (bank 1 actors use it through FireWeaponIfStillEntry)
     ld a, [hl]
     or a, a
     ret nz
     ld a, b
-L_00_2c5d::
+FireWeapon::  ; A = weapon / item kind
     push hl
     cp a, $2d
     jr z, .L_00_2c72
@@ -7611,7 +7611,7 @@ L_00_2c9b::
     ld [hl], a
     xor a, a
     ld [$c268], a
-    jp L_00_3482
+    jp ShowAttackPose
 L_00_2ca7::
     cp a, $37
     jr nz, .L_00_2cc0
@@ -7697,7 +7697,7 @@ L_00_2d2a::
     sfx_near $0a
     ld l, $28
     ld b, $15
-    call L_00_283a
+    call SetMissileStartByDirection4
     set 3, c
     jr .L_00_2d84
 .L_00_2d3f:
@@ -7712,7 +7712,7 @@ L_00_2d2a::
     ld b, $11
     sfx_near $06
 .L_00_2d51:
-    call L_00_283a
+    call SetMissileStartByDirection4
     jr .L_00_2d84
 .L_00_2d56:
     cp a, $3e
@@ -7798,7 +7798,7 @@ L_00_2d2a::
     ld b, $28
     push af
     sfx_near $39
-    call L_00_283a
+    call SetMissileStartByDirection4
     pop af
     sub a, $2d
 .L_00_2de9:
@@ -7845,7 +7845,7 @@ L_00_2d2a::
 .L_00_2e2f:
     pop hl
     ret
-L_00_2e31::
+MissileNextPosition::  ; HL = missile record (+1 = kind)
     inc l
     ld b, a
     ld a, [hl-]
@@ -7896,7 +7896,7 @@ L_00_2e31::
     ret nz
     inc e
     ret
-L_00_2e70::
+CanPassBlockedCell::  ; wBlockedCell found by IsBlocked: Z when a flying object / missile may cross it (overworld: terrain test; rooms: cells $af $ae $bb; else a bit table at 1:$4080 indexed by cell); NZ otherwise
     ldh a, [hAreaFlags]
     bit 4, a
     jp nz, IsTerrainBlockedEntry
@@ -7939,10 +7939,10 @@ L_00_2e70::
 .L_00_2eab:
     or a, $ff
     ret
-L_00_2eae::
+TestMissileStep::  ; HL = missile record: Z when its next square is free; reacts to the cells it hits (breakable $94/$95 become $95/$52
     push bc
     push hl
-    call L_00_2e31
+    call MissileNextPosition
     ldh a, [hMapWidthHalf]
     ld b, a
     ld a, [wMapHeight]
@@ -7998,7 +7998,7 @@ L_00_2eae::
     ld a, [hl]
     cp a, $d5
     call nc, ResolveEventCell
-    call L_00_2157
+    call PressCell42
     xor a, a
     jr .L_00_2f2a
 .L_00_2f0f:
@@ -8014,7 +8014,7 @@ L_00_2eae::
     jr z, .L_00_2f31
     cp a, $5e
     jr z, .L_00_2f3d
-    call L_00_2e70
+    call CanPassBlockedCell
 .L_00_2f2a:
     pop hl
     pop bc
@@ -8035,7 +8035,7 @@ L_00_2eae::
     pop hl
     push hl
     ld a, [hl]
-    call L_00_2e31
+    call MissileNextPosition
     call HalfCellsToMapAddr
     push hl
     call FindFloorCellNearEntry
@@ -8063,7 +8063,7 @@ L_00_2eae::
     ld c, a
     push bc
     ld a, [hl]
-    call L_00_2e31
+    call MissileNextPosition
     sfx_near $38
     call HalfCellsToMapAddr
     pop bc
@@ -8079,7 +8079,7 @@ L_00_2eae::
     ldh a, [hAreaFlags]
     and a, $20
     jr nz, .L_00_2f2d
-    call L_00_1f9a
+    call ClearRoomAndRequestRedraw
     jr .L_00_2f2d
 L_00_2f94::
     push de
@@ -8115,7 +8115,7 @@ L_00_2f94::
     inc l
     ld h, [hl]
     ld l, b
-    call L_00_283a
+    call SetMissileStartByDirection4
     ld b, l
     ld l, $18
     xor a, a
@@ -8125,7 +8125,7 @@ L_00_2f94::
     pop bc
     pop de
     ret
-L_00_2fc7::
+SpawnMissileRingFixed::  ; play sound 2 and spawn 8 missiles (one per direction) of kind $1a
     ld c, $00
     sfx_near $02
 .L_00_2fcb:
@@ -8411,7 +8411,7 @@ L_00_2fe9::
     ld a, $18
     ld [hl], a
     ld d, $07
-L_00_3139::
+SetMissileOamTiles::  ; D = sprite number
     ld a, e
     or a, a
     ret z
@@ -8461,7 +8461,7 @@ L_00_316e::
     dec l
     ld e, [hl]
     ld h, c
-    call L_00_2fc7
+    call SpawnMissileRingFixed
     pop bc
     jr L_00_316a
 L_00_3181::
@@ -8517,7 +8517,7 @@ L_00_3181::
     ld a, [hl+]
     ld e, a
     inc l
-    call L_00_3139
+    call SetMissileOamTiles
     jr .L_00_31d9
 .L_00_31cd:
     pop hl
@@ -8548,7 +8548,7 @@ L_00_3181::
     ld a, [hl+]
     ld e, a
     inc l
-    jp L_00_3139
+    jp SetMissileOamTiles
 .L_00_31f1:
     cp a, $fb
     jp nz, L_00_316a
@@ -8682,7 +8682,7 @@ L_00_326d::
     ldh [hOamDmaPending], a
     pop bc
     ret
-L_00_32a6::
+AnimateMissile::  ; HL = missile record flags byte: advance its direction / animation bits and rewrite the tiles and attributes of its OAM pair
     ld a, [hl]
     ld d, a
     and a, $e3
@@ -8813,7 +8813,7 @@ L_00_32a6::
     ld a, $01
     ldh [hOamDmaPending], a
     ret
-L_00_3359::
+UpdateMissiles::  ; every frame (UpdateGameFrame): walk the missile records from wMissiles
     ld a, $01
     ld [$c268], a
     ld hl, wMissiles
@@ -8889,7 +8889,7 @@ L_00_3359::
     ld a, [hl+]
     rlca
     jr nc, .L_00_3375
-    call L_00_32a6
+    call AnimateMissile
     jr .L_00_3375
 .L_00_33be:
     ld b, a
@@ -8911,7 +8911,7 @@ L_00_3359::
 .L_00_33d3:
     ld a, [de]
     ld [hl], a
-    call L_00_2eae
+    call TestMissileStep
     jr nz, .L_00_33dd
     ld a, [hl]
     jr .L_00_33e5
@@ -9040,7 +9040,7 @@ PreloadPlayerSpriteTiles::  ; GetSpriteTileSlot for the 5 sprites that follow th
     dec c
     jr nz, .L_00_3479
     ret
-L_00_3482::
+ShowAttackPose::  ; after a weapon use by player L (< $e2
     ld a, l
     cp a, $e2
     ret nc
@@ -9106,8 +9106,8 @@ L_00_3482::
     ld a, c
     ld [hl], a
     jp RequestOamDma
-L_00_34e2::
-    ld hl, $c927
+TickItemCooldowns::  ; every frame: decrement the four item cooldowns $c927-$c92a
+    ld hl, wItemCooldowns
     ld c, $04
 .L_00_34e7:
     ld a, [hl]
@@ -9118,10 +9118,10 @@ L_00_34e2::
     inc l
     dec c
     jr nz, .L_00_34e7
-    ld hl, $c269
-    call L_00_34f9
+    ld hl, wAttackPose
+    call TickAttackPose
     ld hl, $c26a
-L_00_34f9::
+TickAttackPose::  ; HL = $c269 / $c26a: count it down; at 0 redraw the player (SetObjectSprite) with its facing vector ($c266 / $c267)
     ld a, [hl]
     or a, a
     ret z
@@ -9200,7 +9200,7 @@ L_00_3549::
     ret nz
     ld b, $00
     ret
-L_00_3560::
+GetMissileResistMask::  ; B = missile kind
     ld c, $80
     ld a, b
     ld b, e
@@ -9277,7 +9277,7 @@ L_00_3560::
 .L_00_35db:
     inc de
     ret
-L_00_35dd::
+RollLootDrop::  ; B = drop code: high nibble = chance (compared with a random nibble)
     ld b, a
     ldh a, [hAreaFlags]
     and a, $18
@@ -9379,12 +9379,12 @@ L_00_35dd::
     call ReplaceMapCell
     pop hl
     ret
-L_00_3676::
+SpawnExplosionAtObject::  ; L = object: SpawnExplosion at its square
     ld h, $c1
     ld e, [hl]
     inc h
     ld d, [hl]
-L_00_367b::
+SpawnExplosion::  ; DE = square: sound 2 and a missile of kind 6 (speed $10
     sfx_near $02
     ld bc, $0600
     ld hl, $1f10
@@ -9394,7 +9394,7 @@ L_00_367b::
     xor a, a
     ld [$c268], a
     ret
-L_00_368f::
+CountVisitedAreas::  ; count the set bits of the visited-areas bitmap ($d640
     ld hl, wVisitedAreas
     ldh a, [hLinked]
     or a, a
@@ -9416,7 +9416,7 @@ L_00_368f::
     jr nz, .L_00_369c
     ld a, b
     ret
-L_00_36ab::
+HandlePlayerDeath::  ; player L died: revive ghosts first
     push hl
     ld hl, $cbe0
     bit 6, [hl]
@@ -9427,7 +9427,7 @@ L_00_36ab::
     ldh a, [hLinked]
     or a, a
     jr nz, .L_00_36d5
-    call L_00_368f
+    call CountVisitedAreas
     cp a, $32
     jr nc, .L_00_36d5
     ld a, [wActorAggression]
@@ -9470,14 +9470,14 @@ L_00_36ab::
     or a, a
     jr z, .L_00_3723
     ld l, a
-    call L_00_0a6c
+    call RestorePlayerHealthAndMagic
     xor a, a
     ld [$c21c], a
     ld [$c21d], a
 .L_00_3723:
     pop hl
-    jp L_00_0a6c
-L_00_3727::
+    jp RestorePlayerHealthAndMagic
+DestroyObject::  ; L = object: players go through HandlePlayerDeath (link play: partner and area bookkeeping first); monsters lose OAM and flash
     push hl
     ld a, l
     cp a, $e2
@@ -9485,18 +9485,18 @@ L_00_3727::
     ld c, a
     ldh a, [hLinked]
     or a, a
-    jp z, L_00_36ab
+    jp z, HandlePlayerDeath
     ld a, [$c21d]
     or a, a
     jr z, .L_00_3762
     ld a, [$c21c]
     cp a, $ff
-    jp z, L_00_36ab
+    jp z, HandlePlayerDeath
     ld a, [$cf57]
     or a, a
-    jp nz, L_00_36ab
+    jp nz, HandlePlayerDeath
     ld l, c
-    call L_00_0a6c
+    call RestorePlayerHealthAndMagic
     pop hl
     farcall SoundResetEntry
     sfx $8f
@@ -9505,13 +9505,13 @@ L_00_3727::
     jp z, L_00_1e06
     dec a
     jp z, L_00_248d
-    jp L_00_0538
+    jp CallDebugMonitor
 .L_00_3762:
     ld a, $ff
     ld [$c21c], a
     ld a, c
-    call L_00_1a0e
-    call L_00_3676
+    call RemoveObjectFromArea
+    call SpawnExplosionAtObject
     farcall SoundResetEntry
     sfx $8f
     pop hl
@@ -9533,7 +9533,7 @@ L_00_3727::
     ld [wPanelFlags], a
 .L_00_3795:
     pop hl
-    jp L_00_0551
+    jp ClearObjectFlash
 .L_00_3799:
     ld h, $cd
     ld a, [hl]
@@ -9570,9 +9570,9 @@ L_00_37c8::
     ld a, [hl]
     or a, a
     call nz, ClearObjectOam
-    call L_00_3676
+    call SpawnExplosionAtObject
     pop hl
-    call L_00_0551
+    call ClearObjectFlash
     ld a, [$cf0d]
     cp a, $ff
     jr z, .L_00_3803
@@ -9600,11 +9600,11 @@ L_00_37c8::
     ld [$cf0d], a
 .L_00_3803:
     jp ClearObjectSlot
-L_00_3806::
+StartHitFlashChain::  ; L = object: StartHitFlash for it and for every other part of a big monster (link in $cf) until a live one
     push hl
     ld h, $ce
     bit 7, [hl]
-    jr z, L_00_381c
+    jr z, StartHitFlash
 .L_00_380d:
     call L_00_381b
     ld h, $cf
@@ -9617,9 +9617,9 @@ L_00_3806::
     ret
 L_00_381b::
     push hl
-L_00_381c::
+StartHitFlash::  ; L = object: put it in the hit-flash list $c900 with timer 10 (reuse its entry or take a free one)
     ld b, l
-    ld hl, $c900
+    ld hl, wHitFlashList
     ld c, $10
 .L_00_3822:
     ld a, [hl+]
@@ -9633,7 +9633,7 @@ L_00_381c::
     inc l
     dec c
     jr nz, .L_00_3822
-    ld hl, $c900
+    ld hl, wHitFlashList
     ld c, $10
 .L_00_3834:
     ld a, [hl+]
@@ -9650,13 +9650,13 @@ L_00_381c::
     jr nz, .L_00_3834
     pop hl
     ret
-L_00_3844::
+TickHitFlashes::  ; every 2nd frame: for each flashing object toggle the palette bit $10 of both OAM halves and count the timer down; at 0 restore the palette and drop the entry
     ld a, [$c254]
     inc a
     ld [$c254], a
     rrca
     ret c
-    ld hl, $c900
+    ld hl, wHitFlashList
     ld c, $10
 .L_00_3852:
     ld a, [hl+]
@@ -9710,7 +9710,7 @@ L_00_3844::
     dec c
     jr nz, .L_00_3852
     ret
-L_00_388f::
+ReduceDamageByArmor::  ; A = armor id
     push de
     sub a, $27
     ld e, a
@@ -9739,7 +9739,7 @@ L_00_388f::
     ld c, a
     pop de
     ret
-L_00_38ad::
+TryBlockWithShield::  ; HL = the player's shield missile record pointer ($c9xx)
     ld a, c
     or a, a
     jr nz, .L_00_38b9
@@ -9907,24 +9907,24 @@ L_00_38ad::
     pop hl
     ldh a, [$ff9d]
     ld c, a
-    call L_00_2c59
+    call FireWeaponIfStill
     pop bc
     pop hl
     xor a, a
     pop de
     ret
-L_00_39b2::
+TryBlockWithShields::  ; TryBlockWithShield for the player's two shield slots ($c9xx
     push hl
     ld h, $c9
-    call L_00_38ad
+    call TryBlockWithShield
     pop hl
     ret z
     push hl
     ld h, $ca
-    call L_00_38ad
+    call TryBlockWithShield
     pop hl
     ret
-L_00_39c2::
+DamageObject::  ; L = target object
     ld h, $c4
     ld a, [hl]
     dec a
@@ -9934,7 +9934,7 @@ L_00_39c2::
     dec a
     cp a, $ff
     jr nz, .L_00_39e8
-    ld de, $c900
+    ld de, wHitFlashList
     ld c, $10
 .L_00_39d4:
     ld a, [de]
@@ -9962,14 +9962,14 @@ L_00_39c2::
 .L_00_39f4:
     ld a, d
     ld [$cf06], a
-    call L_00_3560
+    call GetMissileResistMask
     ld a, [de]
     and a, c
     ret nz
-    call L_00_39b2
+    call TryBlockWithShields
     ret z
     dec h
-    ldh a, [$ffa3]
+    ldh a, [hDamage]
     ld c, a
     ld a, l
     cp a, $e2
@@ -9983,7 +9983,7 @@ L_00_39c2::
     ld a, [hl]
     pop hl
     or a, a
-    call nz, L_00_388f
+    call nz, ReduceDamageByArmor
 .L_00_3a1a:
     ld a, [hl]
     sub a, c
@@ -9998,15 +9998,15 @@ L_00_39c2::
     inc de
     ld a, [de]
     or a, a
-    call nz, L_00_35dd
+    call nz, RollLootDrop
     ldh a, [hCurObject]
     push af
-    call L_00_3727
+    call DestroyObject
     pop af
     ldh [hCurObject], a
     jr .L_00_3a6a
 .L_00_3a38:
-    call L_00_3806
+    call StartHitFlashChain
     ld h, $c1
     ld e, [hl]
     inc h
@@ -10047,7 +10047,7 @@ L_00_39c2::
     ret nz
     ld a, $02
     jp RequestVBlankUpdate
-L_00_3a73::
+FindLiveSegment::  ; L = a part of a big monster ($ce bit 7): follow the $cf links until a part with a type ($cd) is found
     ld h, $ce
     bit 7, [hl]
     ret z
@@ -10110,7 +10110,7 @@ L_00_3aab::
     jr nc, L_00_3aa4
     ld a, l
     ldh [hCurObject], a
-    call L_00_3a73
+    call FindLiveSegment
     ld c, l
     pop hl
     push hl
@@ -10153,7 +10153,7 @@ L_00_3aab::
     jr z, L_00_3b34
     rrca
     rrca
-    ldh [$ffa3], a
+    ldh [hDamage], a
     ld b, l
     ld a, l
     sub a, $05
@@ -10187,7 +10187,7 @@ L_00_3aab::
     call L_00_2fe9
     pop bc
     ld l, c
-    call L_00_39c2
+    call DamageObject
 .L_00_3b2d:
     pop de
 L_00_3b2e::
@@ -10207,7 +10207,7 @@ L_00_3b34::
 .L_00_3b43:
     ldh a, [hCurObject]
     ld l, a
-    call L_00_3a73
+    call FindLiveSegment
     ld h, $cb
     ld a, [hl]
     or a, $0f
@@ -10263,7 +10263,7 @@ L_00_3b6b::
 .L_00_3b91:
     or a, $ff
     ret
-L_00_3b94::
+ClearRoomAroundHalfCells::  ; DE = square (x
     ldh a, [hAreaFlags]
     and a, $20
     ret nz
@@ -10274,10 +10274,10 @@ L_00_3b94::
     ret z
     ld [$cf4c], a
     ret
-L_00_3ba9::
+RedrawAfterRelocate::  ; A = object slot that was just moved by a jump / teleport: player 1 redraws the whole screen
     cp a, $e0
     jr nz, .L_00_3bbf
-    call L_00_3b94
+    call ClearRoomAroundHalfCells
     ld a, [wPanelFlags]
     and a, $a1
     ret nz
@@ -10288,7 +10288,7 @@ L_00_3ba9::
     cp a, $e1
     jr nz, .L_00_3bd8
     push hl
-    call z, L_00_3b94
+    call z, ClearRoomAroundHalfCells
     ld a, [wPanelFlags]
     and a, $52
     jr nz, .L_00_3bd7
@@ -10324,7 +10324,7 @@ L_00_3be3::
     and a, $0c
     pop hl
     ret
-L_00_3bfb::
+UseArrowCells::  ; ApplyCellEffects
     ld a, [hl]
     cp a, $d5
     call nc, ResolveEventCell
@@ -10397,12 +10397,12 @@ L_00_3bfb::
     ld [hl], d
     sfx_near $22
     ld a, l
-    call L_00_3ba9
+    call RedrawAfterRelocate
 .L_00_3c72:
     pop hl
     pop hl
     ret
-L_00_3c75::
+UseTeleportCells::  ; ApplyCellEffects
     ld a, [hl]
     cp a, $d5
     call nc, ResolveEventCell
@@ -10501,15 +10501,15 @@ L_00_3c75::
     ld [hl], d
     sfx_near $21
     ld a, l
-    call L_00_3ba9
+    call RedrawAfterRelocate
 .L_00_3cfa:
     pop hl
     ret
-L_00_3cfc::
+DestroyObjectsAtPlayers::  ; DestroyObjectsAtObject for player 1 (and the partner when linked)
     ld hl, $c1e0
     ldh a, [hLinked]
     or a, a
-    jr z, L_00_3d15
+    jr z, DestroyObjectsAtObject
     ld e, l
     ld d, h
     inc e
@@ -10520,9 +10520,9 @@ L_00_3cfc::
     inc l
 .L_00_3d10:
     push de
-    call L_00_3d15
+    call DestroyObjectsAtObject
     pop hl
-L_00_3d15::
+DestroyObjectsAtObject::  ; HL = the object's $c1xx byte: DestroyObject every in-use slot $e3+ within one cell of its square (monsters standing where a player arrives)
     ld e, [hl]
     inc h
     ld d, [hl]
@@ -10555,7 +10555,7 @@ L_00_3d15::
     push hl
     push de
     push bc
-    call L_00_3727
+    call DestroyObject
     pop bc
     pop de
     pop hl
@@ -10566,16 +10566,16 @@ L_00_3d15::
     inc l
     jr nz, .L_00_3d23
     ret
-L_00_3d4f::
-    ld a, [$ce0f]
+HandleWhirlpool::  ; UpdateGameFrame: $ce0f (set by ObjectContact) = object that touched something: >= $e3 DestroyObject
+    ld a, [wContactSlot]
     or a, a
     jr z, .L_00_3d8a
     ld l, a
     xor a, a
-    ld [$ce0f], a
+    ld [wContactSlot], a
     ld a, l
     cp a, $e3
-    jp nc, L_00_3727
+    jp nc, DestroyObject
     ld h, $c4
     ld a, [hl]
     cp a, $1c
@@ -10591,7 +10591,7 @@ L_00_3d4f::
     inc h
     ld [hl], $00
     push hl
-    call L_00_3cfc
+    call DestroyObjectsAtPlayers
     pop hl
     call SnapScrollToCell
     call SwitchOverworldSection
@@ -10686,9 +10686,9 @@ L_00_3d4f::
     ld de, wEntries
     call PlaceOnArrival
 .L_00_3e2e:
-    call L_00_0a33
+    call CallSaveGame
     jp RedrawScreenBlank
-L_00_3e34::
+CheckStoryEvents::  ; UpdateGameFrame: plays scene 0 (celebration) when the quest flag of the current area is set in $d638; opens the talk panel for the speaker of player 1 ($c9ba) and player 2 ($c9bb); speaker $58 with $d63a = $ff plays scene 0 once more
     ld a, [$d638]
     ld c, a
     or a, a
@@ -10789,7 +10789,7 @@ L_00_3e34::
     ld l, $01
     farcall TalkOpenPanelEntry
     ret
-L_00_3eed::
+ReenterAreaOnFlag::  ; UpdateGameFrame: when $d639 bit 5 is set (bank 2 sets it): clear it
     ld hl, $d639
     bit 5, [hl]
     ret z
@@ -10827,7 +10827,7 @@ L_00_3eed::
     jr nz, .L_00_3f35
     push de
     push hl
-    call L_00_3727
+    call DestroyObject
     pop hl
     pop de
 .L_00_3f35:
@@ -10853,8 +10853,8 @@ L_00_3eed::
     ld a, b
     call EnterArea
     call SnapScrollToCell
-    call L_00_3cfc
-    call L_00_2322
+    call DestroyObjectsAtPlayers
+    call PlaceFollowerNearPlayer
     call GetPlayerMapAddr
     farcall ClearRoomIfInsideEntry
     call RedrawScreenBlank
@@ -10884,5 +10884,5 @@ L_00_3eed::
     ld [$cf04], a
     jr .L_00_3f4d
     INCBIN "assets/bank_00/3f8f.bin"
-D_00_3fd9::
-    INCBIN "assets/bank_00/3fd9.bin"
+FollowerActorTypes::  ; 8 actor types for the quest flags of $d638 (first set bit from bit 7): $5c $5f $69 $73 $62 $6a $6e $65; read by SpawnFollowerAtPlayer
+    INCBIN "assets/bank_00/3fd9_FollowerActorTypes.bin"

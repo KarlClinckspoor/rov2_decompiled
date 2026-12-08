@@ -1305,7 +1305,7 @@ ActorFireMissileToward::  ; L = target slot: direction toward it; spawns the mis
     ld c, $04
 .L_01_4e93:
     or a, a
-    call nz, L_00_0162
+    call nz, FireWeaponIfStillEntry
 ActorStartCooldown::  ; L = actor slot: adds (slot
     ld de, wCooldownList
     ld c, $10
@@ -1480,8 +1480,8 @@ ActorMeleeAttackWith::  ; A or B = record byte 4
     inc a
     rlca
     rlca
-    ldh [$ffa3], a
-    call L_00_0165
+    ldh [hDamage], a
+    call DamageObjectEntry
     ldh a, [hCurObject]
     ld l, a
     call ActorStartCooldown
@@ -2287,9 +2287,9 @@ ActorBehavior15::  ; behaviour 15 (type 10
     ldh a, [hCurObject]
     ld l, a
     ld a, $40
-    ldh [$ffa3], a
+    ldh [hDamage], a
     ld b, $80
-    jp L_00_0165
+    jp DamageObjectEntry
 ActorBehavior16DodgeAndShoot::  ; behaviour 16 (mage): like behaviour 4: dodges missiles (FindMissileToDodge)
     call ActorIsMoving
     ret nz
@@ -2785,7 +2785,7 @@ ActorBehavior25::  ; behaviour 25 (horned rabbit): complex heading state in $cfx
     ret nz
 .L_01_57ba:
     ld b, $62
-    jp L_00_0162
+    jp FireWeaponIfStillEntry
 .L_01_57bf:
     cp a, $10
     jr c, .L_01_57dd
@@ -3048,10 +3048,10 @@ ActorBehavior27::  ; behaviour 27 (lich): two-phase state machine on $cfxx and h
     ld [hl], a
     ld h, $c9
     ld b, $63
-    call L_00_0162
-    call L_00_0551
+    call FireWeaponIfStillEntry
+    call ClearObjectFlash
     ld a, $f4
-    call L_00_016b
+    call RollLootDropEntry
     ld b, $01
     ld h, $cb
     res 4, [hl]
@@ -3502,7 +3502,7 @@ ActorBehavior31Frog::  ; behaviour 31 (frog 30
     ld h, $c9
     ld b, $66
     ld c, $02
-    call L_00_0162
+    call FireWeaponIfStillEntry
     call ActorStartCooldown
     pop hl
     dec [hl]
@@ -3538,7 +3538,7 @@ ActorBehavior31Frog::  ; behaviour 31 (frog 30
     ld h, $c9
     ld b, $66
     ld c, $06
-    call L_00_0162
+    call FireWeaponIfStillEntry
     call ActorStartCooldown
     jr .L_01_5c2a
 .L_01_5c60:
@@ -4237,12 +4237,12 @@ ActorBehavior37RouteScript::  ; behaviour 37 (townsfolk
     add a, $2f
     ld b, a
     ld h, $c9
-    call L_00_0162
+    call FireWeaponIfStillEntry
     pop hl
     pop de
     jr .L_01_6036
 .L_01_6067:
-    jp L_00_0538
+    jp CallDebugMonitor
 .L_01_606a:
     ld h, $cd
     ld a, [hl]
@@ -4714,7 +4714,7 @@ ActorBehavior49::  ; behaviour 49 (types 77 78): when no player is adjacent and 
     ld c, $00
 .L_01_6373:
     ld h, $c9
-    call L_00_0162
+    call FireWeaponIfStillEntry
     call ActorStartCooldown
 .L_01_637b:
     ld h, $ce
@@ -6127,7 +6127,7 @@ SetUpAreaEntries::  ; area-entry set-up (stub 1:$410c): stops sounds
     res 5, [hl]
     inc l
     res 5, [hl]
-    ld hl, $c9e0
+    ld hl, wLiveMissile
     xor a, a
     ld [hl+], a
     ld [hl+], a
@@ -6208,7 +6208,7 @@ SetUpAreaEntries::  ; area-entry set-up (stub 1:$410c): stops sounds
     ret
 .L_01_6c76:
     ld b, $77
-    jp L_00_0538
+    jp CallDebugMonitor
 .L_01_6c7b:
     ld a, [wEntryCount]
     ld c, a
@@ -6911,7 +6911,7 @@ RunEntryAction::  ; B = arrival bits
     and a, $fe
     or a, b
     ld [hl], a
-    jp L_00_09f8
+    jp ReloadObjectFromType
 .L_01_7056:
     cp a, $2a
     jr nz, .L_01_7061
@@ -7096,11 +7096,11 @@ RunEntryAction::  ; B = arrival bits
     jr nz, .L_01_716b
     inc e
 .L_01_716b:
-    call L_00_06bd
+    call SetMissileStartByDirection8
 .L_01_716e:
     push de
     ld a, $80
-    ldh [$ffa3], a
+    ldh [hDamage], a
     ld a, [hl]
     and a, $7f
     cp a, $1a
@@ -7129,14 +7129,14 @@ RunEntryAction::  ; B = arrival bits
     call NextRandom
     and a, $38
     add a, $18
-    ldh [$ffa3], a
+    ldh [hDamage], a
     ld a, b
 .L_01_71a5:
     cp a, $07
     jr nz, .L_01_71b6
     ld b, a
     ld a, $18
-    ldh [$ffa3], a
+    ldh [hDamage], a
     ld a, $80
     ld [$c26b], a
     res 2, c
@@ -7146,7 +7146,7 @@ RunEntryAction::  ; B = arrival bits
     jr nz, .L_01_71c8
     ld b, a
     xor a, a
-    ldh [$ffa3], a
+    ldh [hDamage], a
     ld a, $80
     ld [$c26b], a
     res 2, c
@@ -7157,7 +7157,7 @@ RunEntryAction::  ; B = arrival bits
     jr nz, .L_01_71d5
     set 6, c
     ld a, $f0
-    ldh [$ffa3], a
+    ldh [hDamage], a
     ld a, $04
     ld b, a
 .L_01_71d5:
@@ -7191,7 +7191,7 @@ RunEntryAction::  ; B = arrival bits
     ld h, a
     ldh [$ff9e], a
 .L_01_7202:
-    ldh a, [$ffa3]
+    ldh a, [hDamage]
     ld l, a
     push bc
     xor a, a
@@ -7626,7 +7626,7 @@ SpawnActors::  ; B = entry arrival field
     ld a, d
     ldh [$ff9e], a
     ld a, e
-    ldh [$ffa3], a
+    ldh [hDamage], a
     ld a, c
     and a, $7f
     ldh [$ffa8], a
@@ -7680,7 +7680,7 @@ SpawnActors::  ; B = entry arrival field
     ld d, a
     cp a, b
     jr nc, .L_01_7510
-    ldh a, [$ffa3]
+    ldh a, [hDamage]
     add a, e
     ld e, a
     cp a, c
@@ -7858,7 +7858,7 @@ ClearNonPlayerObjects::  ; every object from slot $e3 up: clears its OAM and lis
     ld a, [hl]
     or a, a
     call nz, ClearObjectOam
-    call L_00_0551
+    call ClearObjectFlash
     ld h, $c5
 .L_01_75c4:
     inc l
@@ -8013,7 +8013,7 @@ IsTerrainBlocked::  ; D
     rr a
     srl h
     rr a
-    call L_00_079b
+    call ReadBank3Byte
     ld a, e
     and a, $07
     add a, $45
@@ -8289,7 +8289,7 @@ ObjectContact::  ; B = mover
     cp a, $dc
     jr nz, .L_01_7845
     ld a, b
-    ld [$ce0f], a
+    ld [wContactSlot], a
 .L_01_7842:
     or a, $ff
     ret
@@ -8349,7 +8349,7 @@ ObjectContact::  ; B = mover
     cp a, $dc
     ret nz
     ld a, c
-    ld [$ce0f], a
+    ld [wContactSlot], a
     or a, $ff
     ret
 .L_01_7899:
@@ -9236,13 +9236,13 @@ RevivePlayer::  ; L = slot ($e0 or $e1): after death ($cb bit 6 = ghost
     ld d, $d6
     ld a, [de]
     ld h, $c4
-    call L_00_04f4
+    call SetChampionSprite
     ldh [$ffb2], a
     push de
     push hl
     ld de, $0002
     ld c, $00
-    call L_00_08b4
+    call FlipObjectFrameAndDraw
     pop hl
     pop de
     ld a, e
@@ -9317,9 +9317,9 @@ RevivePlayer::  ; L = slot ($e0 or $e1): after death ($cb bit 6 = ghost
     ldh [hScrollStepX], a
     call SwitchOverworldSection
     call RedrawScreenEntry
-    call L_00_0386
+    call EnsurePlayerSprite
 .L_01_7e23:
-    jp L_00_0b6a
+    jp SpawnFollowerAtPlayer
 TryPushBlock::  ; called by StartObjectMove (stub 1:$413c): when the cell in front ($cf4d: $35 $36 $46 $4d) can be pushed two cells on (floor beyond
     ldh a, [hAreaFlags]
     and a, $10

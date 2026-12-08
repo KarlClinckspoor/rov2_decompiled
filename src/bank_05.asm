@@ -304,7 +304,7 @@ TalkGiveItemLoop::  ; command give item: scan the 17 inventory slots ($d600) for
     jr nz, TalkGiveItemSlotUsed
     ld [hl], c
 TalkAddItemCount::  ; count of the slot at HL + 1 (calls 0:$09dc)
-    call L_00_09dc
+    call IncItemCount
 TalkCmdDone::  ; pop the registers a command pushed and carry on with the text
     pop hl
     pop bc
@@ -365,7 +365,7 @@ TalkCmdDispatchEdToF1::  ; the commands $f1 (if at)
     jr z, TalkCmdRunTrigger
     inc a
     jp z, TalkCmdAction
-    jp L_00_0538
+    jp CallDebugMonitor
 .L_05_4214:
     call TalkPause
     ld hl, TalkMenuYesNo
@@ -427,7 +427,7 @@ TalkCmdRunTrigger::  ; command $ee xy: run the event records of trigger BCD xy (
     ld b, a
     ld hl, wTalkBuffer
     ld [hl], a
-    call L_00_0626
+    call RunEventRecordsFar
     pop de
     pop bc
     pop hl
@@ -607,7 +607,7 @@ TalkCmdActionExt::  ; command $ed 7-$0d: 7 sets and 8 clears bit 0 of the speake
     jr z, .L_05_43bf
     dec a
     jr z, .L_05_43dd
-    jp L_00_0538
+    jp CallDebugMonitor
 .L_05_4375:
     push hl
     call TalkFindSpeakerObject
@@ -660,7 +660,7 @@ TalkCmdActionExt::  ; command $ed 7-$0d: 7 sets and 8 clears bit 0 of the speake
 .L_05_43bf:
     push bc
     push hl
-    ld hl, $d636
+    ld hl, wMaxMagic
     call TalkSelectPlayer
     ld a, [hl-]
     ld [hl-], a
@@ -709,7 +709,7 @@ TalkRefreshObject::  ; save BC DE HL and run 0:$09f8 (bank 1 farcall) to redraw 
     push hl
     push bc
     push de
-    farcall L_00_09f8, 1
+    farcall ReloadObjectFromType, 1
     pop de
     pop bc
     pop hl
@@ -1061,7 +1061,7 @@ TalkDictionary::  ; phrase dictionary then the speakers (FORMATS 10)
     dw L_00_3b2e
     dw L_00_263c
     INCBIN "assets/bank_05/6ba9.bin"
-    dw L_00_2e31
+    dw MissileNextPosition
     dw L_00_1701
     dw L_00_2d2a
     INCBIN "assets/bank_05/738c.bin"

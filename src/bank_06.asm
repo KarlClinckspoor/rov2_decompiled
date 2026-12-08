@@ -96,8 +96,8 @@ CountFreeSpritePairs::  ; B = number of free OAM entry pairs (Y = 0) among the f
     ld a, b
     ret
 LinkWaitNoButtons::  ; linked pause: wait until the pad bytes received from the partner and the local link buffer decode to 0 (no button)
-    call L_00_0174
-    call L_00_0231
+    call WaitFrameAndLinkExchangeEntry
+    call LinkDecodeReceivedInput
     cp a, $ff
     jr z, .L_06_606b
     or a, a
@@ -114,8 +114,8 @@ LinkWaitNoButtons::  ; linked pause: wait until the pad bytes received from the 
     jr nz, LinkWaitNoButtons
     ret
 LinkWaitSelect::  ; linked pause: wait until a received pad byte decodes to 4 (Select
-    call L_00_0174
-    call L_00_0231
+    call WaitFrameAndLinkExchangeEntry
+    call LinkDecodeReceivedInput
     cp a, $ff
     jr z, LinkWaitSelect
     cp a, $04
@@ -222,7 +222,7 @@ PauseGame::  ; Select pressed: show "PAUSED" with sprites after freeing sprite s
     ld [hl+], a
     dec c
     jr nz, .L_06_6128
-    call L_00_0b82
+    call ProtectVisibleSpriteTiles
     ld de, wTalkBuffer
     ld hl, $c480
     ld c, $2f
@@ -337,7 +337,7 @@ PauseGame::  ; Select pressed: show "PAUSED" with sprites after freeing sprite s
     jr nz, .L_06_61be
     call RequestOamDma
     call WaitVideoIdle
-    farcall L_00_0386, 1
+    farcall EnsurePlayerSprite, 1
     ret
     INCBIN "assets/bank_06/61e0.bin"
 WaitScrollLeaveRow::  ; credits: request OAM DMA (the VBlank hook scrolls) until SCY's row ($f0 mask) differs from the row of BG address DE
@@ -880,7 +880,7 @@ CutsceneStepFrame::  ; one frame of a cutscene: text-only mode ($fc) a busy wait
     jr z, .L_06_65ff
     cp a, $fd
     jp z, CutscenePictureTick
-    jp L_00_0a58
+    jp RunOneFrame
 .L_06_65ff:
     ld hl, $0f00
 .L_06_6602:
@@ -896,7 +896,7 @@ ReadPadOrLink::  ; pad for the cutscene: ReadJoypad
     ld a, [$cf45]
     or a, a
     jp z, ReadJoypad
-    call L_00_0231
+    call LinkDecodeReceivedInput
     ld b, a
     push bc
     ld a, [$c217]
@@ -1106,7 +1106,7 @@ RunCutsceneScript::  ; HL = script: bytes >= $20 are text (CutsceneShowText)
     push hl
 .L_06_678f:
     push af
-    call L_00_0a58
+    call RunOneFrame
     call ReadPadOrLink
     ld [$cf46], a
     and a, $0c
@@ -1239,7 +1239,7 @@ RunCutsceneScript::  ; HL = script: bytes >= $20 are text (CutsceneShowText)
     ld c, $03
     call GetActorRecordAddr
     ld h, $06
-    call L_00_09f0
+    call ReadBank1ByteToD
     ld h, $c8
     ld [hl], d
     pop hl
@@ -1261,7 +1261,7 @@ RunCutsceneScript::  ; HL = script: bytes >= $20 are text (CutsceneShowText)
     jr z, .L_06_6825
     push hl
     push de
-    call L_00_0a58
+    call RunOneFrame
     call ReadPadOrLink
     pop de
     pop hl
@@ -1447,7 +1447,7 @@ RunCutsceneScript::  ; HL = script: bytes >= $20 are text (CutsceneShowText)
     jr .L_06_696d
 .L_06_69ac:
     call WaitForButtonPress
-    jp L_00_0538
+    jp CallDebugMonitor
 CutsceneClearOamBuffer::  ; zero the OAM mirror $c000-$c09f
     ld hl, $c000
     ld c, $a0

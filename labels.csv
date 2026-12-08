@@ -677,3 +677,111 @@ bank,addr,name,comment
 6,69f6,CutsceneLoadHudTiles,bank 12 $4000 to VRAM $8dc0 and $4040 to $8e00 (HUD digits; same as 2:LoadHudTiles)
 6,6a0e,CutsceneAddSprite16x3,3 CutsceneAddSprite16 in a column
 6,6a14,CutsceneAddSprite16,D = Y, E = X, C = first tile: two sprites at [HL] (same as 2:PutSprite16)
+0,0162,FireWeaponIfStillEntry,entry-table stub: jp FireWeaponIfStill (bank 1 actors fire a missile; B = weapon kind, L = actor)
+0,0165,DamageObjectEntry,entry-table stub: jp DamageObject
+0,016b,RollLootDropEntry,entry-table stub: jp RollLootDrop
+0,016e,DestroyObjectEntry,entry-table stub: jp DestroyObject
+0,0174,WaitFrameAndLinkExchangeEntry,entry-table stub: jp WaitFrameAndLinkExchange
+0,0231,LinkDecodeReceivedInput,link play: takes the byte received by serial ($c216), clears it, and decodes it into a move/button code in A ($ff = nothing, 0 = pause); a byte of $05 sets $c25f; unverified (never reached in single play)
+0,0386,EnsurePlayerSprite,if player 1 has no OAM pair ($c6e0 = 0) and $c21d is not $e0: allocate one and write it at the fixed screen position (y $50, x $48) with the sprite of $c4e0; called at the end of RevivePlayer
+0,04f4,SetChampionSprite,A = champion id ($d619): store sprite 9 * A + $40 in [HL] (the player's object sprite, FORMATS 8)
+0,0538,CallDebugMonitor,trampoline: map bank 2 and jp DebugMonitor (the impossible-state trap), AF kept
+0,0551,ClearObjectFlash,L = object slot: remove it from the hit-flash list at $c900 (16 x (slot, timer))
+0,0626,RunEventRecordsFar,B = trigger: map bank 1, RunEventRecords, restore bank 5 (the talk's run-trigger command calls it)
+0,06bd,SetMissileStartByDirection8,A = direction 0-7 (clockwise from up): C = direction * 8 + 4 and the start position DE / B nudged one step in that direction; the 8-direction twin of L_00_283a
+0,079b,ReadBank3Byte,A + HL + $49c9: read that byte of bank 3 into B (bank restored); used by IsTerrainBlocked (bank 1)
+0,08b4,FlipObjectFrameAndDraw,object L (not sprite 1): toggle the animation-frame bit 2 of $c5xx and write the OAM pair tiles; tail of SetObjectSprite, also used by revive/ghost code
+0,08c6,WriteObjectOamPair,B = sprite number, D = tile-offset code, E = second-half offset, C = attribute: GetSpriteTileSlot and write tile and attribute of both halves of the object's OAM pair at [HL]
+0,09dc,IncItemCount,HL = inventory slot ($d6xx): add 1 (BCD) to the count 32 bytes further on (+$20)
+0,09e6,ReadBank5Byte,map bank 5, A = [HL], HL += 1, map bank 2 again (used by bank 2's talk-resume code)
+0,09f0,ReadBank1ByteToD,map bank 1, D = [DE], then map the bank in H
+0,09f8,ReloadObjectFromType,object L: clear its AI byte ($cf) and load its timer byte $c8 from byte 3 of its actor type record (bank 1); used by RunEntryAction and the talk's object refresh
+0,0a33,CallSaveGame,far call 2:SaveGame (4:$4023 stub); called after area changes and warps
+0,0a58,RunOneFrame,map bank 1, UpdateGameFrame + EndFrame, then the link exchange when $cf45 is set; bank 6 scenes call it to advance the game one frame
+0,0a6c,RestorePlayerHealthAndMagic,L = player slot: set its hit points ($cce0/$cce1) to the maximum ($d634) and its magic ($d635) to the maximum ($d636); asks for a bar redraw for player 1 (probe-checked)
+0,0b6a,SpawnFollowerAtPlayer,after a revive: from the first set bit of quest flags $d638 (D_00_3fd9 list of 8 actor types) spawn that follower at slot $e2 at player 1's square
+0,0b82,ProtectVisibleSpriteTiles,OBJ tile cache is full: mark the tiles of every OAM pair currently used ($c002 + 8n, 20 pairs) as freshly used (age $7f in $c480) so they are not evicted
+0,0bd6,StartObjectMoveFromBank3,map bank 1, StartObjectMove (A = vector, L = object), map bank 3 again; bank 3's arrow-cell code uses it
+0,0be2,ApplyArrivalEffects,called from bank 2: for the object in hCurObject kill the monsters on its square (DestroyObjectsAtObject), then ApplyCellEffects and FireTrigger for its cell
+0,0c85,LinkResetHandshake,link play: $c21b = $c215 = $ff and $c214 = $cc (restart the handshake state); unverified
+0,0c93,LinkSerialHandlerLyc,serial interrupt body installed when $c213 is not $80 (3-phase exchange counted in $c219, paced with rLYC); installed by bank 2's link set-up; unverified
+0,0d1e,LinkSerialHandlerLcdSync,serial interrupt body installed when $c213 = $80; 3-phase exchange that also blanks the LCD to resynchronise (checks LY $69-$79); unverified
+0,0e49,VBlankLinkLcdResync,VBlank when $ffa4 is set (link): LCD off and on again with LY cleared, then VBlankFinish; unverified
+0,0ed8,VBlankClearLinkFlag,VBlank when $ffa5 is set (link): clear it and return without doing the frame's work; unverified
+0,0fa4,LinkExchangeInput,link play (hLinked set): publish the received pad bytes ($c223/$c224 -> $c216/$c217), read the local pad, restart the transfer; the master/slave roles differ in $c213 = $80/$81; unverified
+0,1019,WaitFrameAndLinkExchange,IdleLoop (wait for the next frame) then LinkExchangeInput
+0,101f,EndFrameUnlessLinkBlocked,main loop: while $c260 is set only IdleLoop, otherwise falls into EndFrame
+0,1053,LinkCheckSync,link play (never reached in single play): desync check on the received byte; soft-resets (RstReset) when its low 2 bits differ from $c27e; every 16th call it derives $c27e from hFrameRandom and the object list; unverified
+0,11bc,CallPauseGame,far call 6:PauseGame (Select bit of HandlePlayerInput)
+0,1288,ProtectVisibleMetatiles,BG metatile cache is full: mark the slots of the 10 x 10 visible BG cells as freshly used (age $7f at $c150 + slot, slot of $c177 on rooms); alternate far call 2:$4035 when $c252 bit 0 is set (inventory open)
+0,1a0e,RemoveObjectFromArea,A = object slot: remember it in $c21d, clear its OAM pair and its in-use bit ($c5xx bit 1); used when a player leaves in link play and by DestroyObject
+0,1b6f,CheckGhostContact,StartObjectMove, living player L blocked: look for an in-use object of type $2f/$31 ($cd = $30/$32) at the target square; if found (type $2f) the player turns into a ghost (sound $88, $cb bit 6, sprite $1c, outfit items $5c/$5d, $d617/$d618 saved to $c9b5..); Z = move may go ahead, NZ ($ff) otherwise
+0,1eb0,TickTimerRow,HL = 16 timers: decrement every non-zero one and when it reaches 0 clear the paired entry 16 bytes before it (writes $ff); body of TickTriggerTimers
+0,1f90,ClearRoomForPlayer,if the area has rooms (hAreaFlags bit 5 clear) and hCurObject is a player: falls into ClearRoomAndRequestRedraw
+0,1f9a,ClearRoomAndRequestRedraw,far call 2:ClearRoomAround; when it changed something ($c26e) set $cf4c and $c9b1 so the screen is redrawn
+0,1fad,DecrementItemCountDE,DE = inventory slot ($d6xx): subtract 1 (BCD) from its count (+$20); clear the slot when the count reaches 0; BumpCell uses it
+0,2157,PressCell42,ApplyCellEffects (and TestMissileStep) on cell $42: replace it with $41 (cell - 1), sound $19, remember its wMap address in $c25c/$c25d
+0,230c,PlaceCompanionsNearObject,after a warp: partner player (link) and the follower at slot $e2 are put on the nearest free square to the object in hCurObject (NudgeToFree)
+0,2322,PlaceFollowerNearPlayer,if slot $e2 is in use, move it to the nearest free square to player 1 (or player 2 when $c213 = $80); tail of PlaceCompanionsNearObject
+0,2382,PlayWarpCellSound,stop looping sounds, then by the cell the object entered: $5c sound $14, $5d $13, $5a $15, $2b sound $26 and (not linked, player 1) the teleport flash scene 5
+0,23da,IsWarpSuppressed,L = player slot: NZ while its grace counter ($c9b2 + L&1, set to 5 by LoadArea, decremented per step by StartObjectMove) is not 0
+0,23e7,CheckWarpUnderPlayer,after a player's step: when it stands on a whole cell that matches an entry of the area list (kind-3 warp or an overworld entrance in $c500) take the warp (link play: tell the partner first); body of StepObject's end
+0,24cb,TakeWarpWithSound,PlayWarpCellSound, then falls into TakeWarp
+0,276b,ReturnToCastle,UpdateGameFrame when $c262 is set (bank 2 inventory writes 1 or 2 after selecting cell $5f): revives dead players; value 1 only sets $d639 bit 5; otherwise loads area $5e (Lord British's Castle) with both players at (30,18) / (30,20) half-cells, clears panels, redraws
+0,283a,SetMissileStartByDirection4,C = direction (0 up, 2 right, 4 down, 6 left): DE moved 2 half-cells that way, C = direction * 8 (+1), B + 1 for left/right; the 4-direction twin of L_00_06bd
+0,285e,GetFacingStart,L = player slot: DE = the square one step in the direction the player faces ($c266 + L&1 through VectorToDirection) via SetMissileStartByDirection4
+0,287d,SpawnActorAtEntryKeepType,SpawnActorAtEntry with $ffa8 saved and restored
+0,2889,UseItem48ToggleActor4b,item $48: costs 32 magic; toggles actor type $4b on the free square ahead (removes it when it is already there, else spawns it), sound $1b
+0,28f0,UseItem3dOnCell4d,item $3d: when the square ahead is cell $4d replace it by a floor cell (FindFloorCellNear), sound $40, explosion, and use up one item $3d
+0,291c,ConsumeInventoryItem,A = item id, DE = $d600 (or +$80 for player 2): find it in the 17 slots and subtract 1 (BCD) from its count; at 0 the slot is cleared; when not found clear the equipped slot at [DE] and request an item icon redraw (probe-checked)
+0,2953,HasMagicFor8,HasMagicForCost with cost 8 (one bar segment)
+0,2955,HasMagicForCost,L = player, A = cost: Z when magic ($d635 / $d6b5) + 7 >= A; BC = the magic byte's address
+0,296c,SpendMagic8,SpendMagic with B = 8
+0,296e,SpendMagic,DE = address of the magic byte, B = cost: magic -= B (0 when it would wrap), clear the regeneration counter ($cf58 / $cfd8), ask for a bar redraw (probe-checked)
+0,298b,UseItem40SummonActor31,item $40: costs 8 magic; if the square ahead is free and no object blocks it, spawn actor type $31 there (sound $41)
+0,2a0a,UseItem41,item $41: costs 8 magic, uses up one item $41, sets bit 5 of the player's $cb byte, sound $42
+0,2a2d,UseItem3bHeal,item $3b: costs 8 magic, hit points + 8 (capped at the maximum), sound $3e
+0,2a55,UseItemSummonActor,items $3a, $43, $44: cost 16 / 8 / 24 magic, use up the item and spawn actor type $36 / $35 / $37 at the player, sound $3d
+0,2aaf,UseItem39FreezeObjects,item $39: costs 24 magic; every other object in use gets $ce |= $1e (the actor dispatcher skips it) and $cb bit 0, sound $3c
+0,2add,UseItem3c,item $3c: costs 32 magic, uses up one item $3c, clears bit 7 of $c5xx of every in-use object, sound $3f, runs game event 8
+0,2b0f,UseItem46,item $46: costs 24 magic when $cf0b+L&1 is clear; stores the object's $c8 byte + 1 there and sets $c8 to $ff, sound $45
+0,2b3a,UseItem3fDropItem3e,item $3f: when $cf09 bit 7 is set and the area is not the overworld, put item $3e on the square under the player if it is floor ($1f, $60, $88-$8d), use up one item $3f, sound $91
+0,2b89,UseEquippedItem,DE = $d617 (B item) or $d618 (A item) of player L, HL = $c9e0 / $cae0 (that slot's live missile, nothing while one is out): dispatch on the item id to the UseItem... routines or FireWeapon; ignored while the slot cools down ($c927 + slot), the player is stunned ($ce & $1e) or has no magic for items $36/$37
+0,2c2a,EndItemUse,after UseEquippedItem: set the use cooldown ($c927 + slot) to $14; items $36/$37 cost 1 magic here
+0,2c59,FireWeaponIfStill,HL = object's move vector ($c3xx): nothing when it is moving; else A = B = weapon kind: FireWeapon (bank 1 actors use it through FireWeaponIfStillEntry)
+0,2c5d,FireWeapon,A = weapon / item kind, L = shooter: pick the missile record (kind, speed L, sound, direction) and SpawnMissile it; kinds $2d-$38, $3e, $42, $5d, $60-$66; $5c revives instead; then ShowAttackPose
+0,2e31,MissileNextPosition,HL = missile record (+1 = kind), A = its direction vector: DE = the square it would move to
+0,2e70,CanPassBlockedCell,wBlockedCell found by IsBlocked: Z when a flying object / missile may cross it (overworld: terrain test; rooms: cells $af $ae $bb; else a bit table at 1:$4080 indexed by cell); NZ otherwise
+0,2eae,TestMissileStep,HL = missile record: Z when its next square is free; reacts to the cells it hits (breakable $94/$95 become $95/$52, $5e/$5f are replaced and spawn a blast); NZ when outside the map or blocked
+0,2fc7,SpawnMissileRingFixed,play sound 2 and spawn 8 missiles (one per direction) of kind $1a, speed 8 from DE
+0,3139,SetMissileOamTiles,D = sprite number, E = OAM offset of a missile ($c0xx): GetSpriteTileSlot and write its two tiles (tile + 2 for the second half); nothing when E = 0
+0,32a6,AnimateMissile,HL = missile record flags byte: advance its direction / animation bits and rewrite the tiles and attributes of its OAM pair
+0,3359,UpdateMissiles,every frame (UpdateGameFrame): walk the missile records from wMissiles, move each one by its vector (sub-step counters, overworld wrap $89 / $8a), animate it and run its per-step handler L_00_2fe9
+0,3482,ShowAttackPose,after a weapon use by player L (< $e2, not a ghost): set the pose timer ($c269 / $c26a) to 32 and put the attack sprite for the facing ($c266 / $c267) in its OAM pair
+0,34e2,TickItemCooldowns,every frame: decrement the four item cooldowns $c927-$c92a, then the attack-pose timers $c269 / $c26a (TickAttackPose)
+0,34f9,TickAttackPose,HL = $c269 / $c26a: count it down; at 0 redraw the player (SetObjectSprite) with its facing vector ($c266 / $c267)
+0,3560,GetMissileResistMask,B = missile kind, DE = actor record + 8: C = the resistance bit of that kind ($80 .. $01), DE advanced to the second resistance byte for some kinds; DamageObject tests [DE] & C
+0,35dd,RollLootDrop,B = drop code: high nibble = chance (compared with a random nibble), low nibble = what: 0c missile ring, 0d cell $36, else an item chosen by the code placed on the object's square (MakeItem); not in areas with hAreaFlags bits 3-4; called when a monster dies
+0,3676,SpawnExplosionAtObject,L = object: SpawnExplosion at its square
+0,367b,SpawnExplosion,DE = square: sound 2 and a missile of kind 6 (speed $10, flags $1f); used when things are destroyed
+0,368f,CountVisitedAreas,count the set bits of the visited-areas bitmap ($d640, 32 bytes; $d6c0 when linked); 7 bits per byte are counted
+0,36ab,HandlePlayerDeath,player L died: revive ghosts first, raise the monster assist level ($cf42) when fewer than 50 areas were visited (single play), close panels, wait out the screen shake, run scene 1 (game over) for each player, then RestorePlayerHealthAndMagic
+0,3727,DestroyObject,L = object: players go through HandlePlayerDeath (link play: partner and area bookkeeping first); monsters lose OAM and flash, explode (SpawnExplosionAtObject), free the slot, add the kill's BCD score; the chain of parts of a big monster is destroyed together
+0,3806,StartHitFlashChain,L = object: StartHitFlash for it and for every other part of a big monster (link in $cf) until a live one
+0,381c,StartHitFlash,L = object: put it in the hit-flash list $c900 with timer 10 (reuse its entry or take a free one)
+0,3844,TickHitFlashes,every 2nd frame: for each flashing object toggle the palette bit $10 of both OAM halves and count the timer down; at 0 restore the palette and drop the entry
+0,388f,ReduceDamageByArmor,A = armor id, C = damage: C = damage - damage / 8 * (id - $27) (at least 1); DamageObject calls it for players wearing armor ($d616 + 32 * player)
+0,38ad,TryBlockWithShield,HL = the player's shield missile record pointer ($c9xx), C = attack flags: Z when the attack is blocked (shield missile kind $28 / $29 facing the attacker within 1 step; may use up 1 magic and reflect the attack), NZ ($ff) otherwise
+0,39b2,TryBlockWithShields,TryBlockWithShield for the player's two shield slots ($c9xx, $caxx); Z when blocked
+0,39c2,DamageObject,L = target object, $ffa3 = damage: immune when the actor record's resistance (GetMissileResistMask) matches or a shield blocks; armor reduces it; hit points ($ccxx) -= damage; at 0 RollLootDrop and DestroyObject, else hit flash and sound ($0c player, $01 other); probe-checked (cce0 $20 -> $1d for 3)
+0,3a73,FindLiveSegment,L = a part of a big monster ($ce bit 7): follow the $cf links until a part with a type ($cd) is found
+0,3b94,ClearRoomAroundHalfCells,DE = square (x, y): far call 2:ClearRoomAround for it; $cf4c = $c26e when the room changed (not in no-room areas)
+0,3ba9,RedrawAfterRelocate,A = object slot that was just moved by a jump / teleport: player 1 redraws the whole screen, player 2 asks for a redraw, others lose their OAM pair
+0,3bfb,UseArrowCells,ApplyCellEffects, cell $68-$6b (arrows up/down/right/left) under an object: look up to 4 squares ahead for the end of the arrows and move the object to the landing square when it is free (sound $22); read, not seen in play
+0,3c75,UseTeleportCells,ApplyCellEffects, cell $66: find the other $66 cells of the map, take the nearest one (distance table at $d400) that is not blocked and move the object there (sound $21); read, not seen in play
+0,3cfc,DestroyObjectsAtPlayers,DestroyObjectsAtObject for player 1 (and the partner when linked)
+0,3d15,DestroyObjectsAtObject,HL = the object's $c1xx byte: DestroyObject every in-use slot $e3+ within one cell of its square (monsters standing where a player arrives)
+0,3d4f,HandleWhirlpool,UpdateGameFrame: $ce0f (set by ObjectContact) = object that touched something: >= $e3 DestroyObject, type $1c (whirlpool) plays scene 3 and moves the player to (69, 51); $d639 bit 7 returns to the saved area ($cf50) and positions ($cf51); $c92f = 1 saves them and enters area $1a ($19 when a player is a ghost)
+0,3e34,CheckStoryEvents,UpdateGameFrame: plays scene 0 (celebration) when the quest flag of the current area is set in $d638; opens the talk panel for the speaker of player 1 ($c9ba) and player 2 ($c9bb); speaker $58 with $d63a = $ff plays scene 0 once more
+0,3eed,ReenterAreaOnFlag,UpdateGameFrame: when $d639 bit 5 is set (bank 2 sets it): clear it, close panels, revive players and re-enter the area (rooms and overworld put the players back at their saved squares), redraw
+0,3fd9,FollowerActorTypes,8 actor types for the quest flags of $d638 (first set bit from bit 7): $5c $5f $69 $73 $62 $6a $6e $65; read by SpawnFollowerAtPlayer

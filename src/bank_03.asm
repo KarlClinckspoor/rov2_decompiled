@@ -754,7 +754,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     ld a, [wScenesEnabled]
     or a, a
     jr z, .L_03_610f
-    ld hl, $c9b2
+    ld hl, wWarpGrace
     ld [hl], $05
     inc l
     ld [hl], $05
@@ -765,7 +765,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     jr nz, .L_03_611f
     ld a, [$c21d]
     ld l, a
-    call L_00_0a6c
+    call RestorePlayerHealthAndMagic
 .L_03_611f:
     xor a, a
     ld [$c21c], a
@@ -778,7 +778,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     ldh a, [$ffb3]
     or a, a
     jr nz, .L_03_613c
-    farcall L_00_0386, 1
+    farcall EnsurePlayerSprite, 1
 .L_03_613c:
     ldh a, [hLinked]
     or a, a
@@ -1393,7 +1393,7 @@ LinkStartTwoPlayerGame::  ; link game: the partner's block arrived in wTalkBuffe
     set 7, e
 .L_03_6532:
     ld a, [de]
-    call L_00_04f4
+    call SetChampionSprite
     ld a, e
     xor a, $80
     ld e, a
@@ -1401,10 +1401,10 @@ LinkStartTwoPlayerGame::  ; link game: the partner's block arrived in wTalkBuffe
     xor a, $01
     ld l, a
     ld a, [de]
-    call L_00_04f4
+    call SetChampionSprite
     ld l, $e2
     farcall RemoveObject, 1
-    farcall L_00_0b6a, 1
+    farcall SpawnFollowerAtPlayer, 1
     call SavePlayerPositions
     ldh a, [rSCX]
     ldh [hScrollX], a
@@ -1419,7 +1419,7 @@ LinkStartTwoPlayerGame::  ; link game: the partner's block arrived in wTalkBuffe
     ld a, $c4
     ldh [rOBP0], a
     call ResetSpritesAndMissiles
-    farcall L_00_0386, 1
+    farcall EnsurePlayerSprite, 1
     ldh a, [hAreaFlags]
     and a, $20
     jr nz, .L_03_657e
@@ -1782,7 +1782,7 @@ PushObjectsOnArrowCells::  ; each frame
     ld h, $c0
     res 4, [hl]
     ld a, b
-    call L_00_0bd6
+    call StartObjectMoveFromBank3
     ld h, $c3
     ldh a, [hCurObject]
     ld l, a
