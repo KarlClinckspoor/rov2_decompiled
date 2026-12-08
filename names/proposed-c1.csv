@@ -35,7 +35,7 @@ bank,addr,name,comment
 0,057c,FindFreeObjectSlot,"first slot from $e3 whose $c5xx bit 1 (in use) is clear: Z set and L = slot; NZ when none"
 0,0590,ClearObjectSlot,"zero byte L of pages $c0-$cf; when the object had $c5xx bit 7 (counted monster) and none is left, run game event 8 (trigger $f8, FORMATS 3)"
 0,05b6,SoundUpdateIfPending,"when $ce02 is non-zero and its bit 7 clear, run one sound update (SoundUpdate)"
-0,05bd,SoundUpdate,"map bank 4, count down $ce02 and call the sound driver's per-frame update (4:$4006), restore the bank"
+0,05bd,CallSoundUpdate,"map bank 4, count down $ce02 and call the sound driver's per-frame update (4:$4006), restore the bank"
 0,05db,CopyTilesToVram,"copy from bank B, HL to VRAM DE in chunks synchronised with WaitForVBlank (C = length in $40-byte blocks, copied $80 bytes at a time); bank restored"
 0,0615,RunGameEventL,"B = L, then RunGameEvent"
 0,0616,RunGameEvent,"run the event records whose trigger is $f0 + B (game events, FORMATS 3); keeps HL and BC"

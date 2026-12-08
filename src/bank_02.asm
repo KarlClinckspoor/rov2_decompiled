@@ -62,7 +62,7 @@ L_02_4049::
     push bc
     ld hl, $c000
     ld b, $1e
-    call L_00_02d7
+    call ClearPages
     pop bc
     ld hl, $ff93
     ld [hl], b
@@ -74,7 +74,7 @@ L_02_4049::
 .L_02_4067:
     ld hl, $9800
     ld bc, $08ef
-    call L_00_02d9
+    call FillPages
     ld bc, $608f
     xor a, a
 .L_02_4074:
@@ -166,7 +166,7 @@ L_02_4049::
     ld c, $60
     call L_02_4452
     ld hl, $d600
-    call L_00_03bf
+    call ChecksumBlock
     ld [hl], a
     ld a, $ff
     ld [$c260], a
@@ -256,11 +256,11 @@ L_02_41db::
 L_02_4216::
     ld hl, D_02_413a
     ld de, $9c00
-    call L_00_028d
+    call WaitForVBlank
 .L_02_421f:
     ld a, [hl+]
     or a, a
-    jp z, L_00_05b6
+    jp z, SoundUpdateIfPending
     ld [de], a
     inc e
     ld a, [hl+]
@@ -363,7 +363,7 @@ L_02_42ac::
     ld [$cf42], a
     farcall L_00_0b6a, 1
     call L_02_6cf9
-    jp L_00_0a37
+    jp SavePlayerPositions
 L_02_42fe::
     ld bc, $001a
     ld a, c
@@ -684,7 +684,7 @@ L_02_4507::
 .L_02_451f:
     ld a, [hl+]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $94
     jr z, .L_02_452d
     cp a, $95
@@ -722,7 +722,7 @@ L_02_4553::
     ld hl, $9c0e
     ld d, h
     ld e, l
-    call L_00_028d
+    call WaitForVBlank
     xor a, a
     ld [hl+], a
     ld c, $10
@@ -764,7 +764,7 @@ L_02_4553::
     jr nz, .L_02_458c
     rrca
     ld [hl], a
-    jp L_00_05b6
+    jp SoundUpdateIfPending
 L_02_4595::
     rlca
     rlca
@@ -863,19 +863,19 @@ L_02_45e8::
     add a, $20
     ld e, a
     ld d, $d6
-    call L_00_0336
-    call L_00_028d
+    call WaitVideoIdle
+    call WaitForVBlank
     ld hl, $9d1a
     ld a, [de]
     call L_02_45ad
     call $ff80
-    jp L_00_05b6
+    jp SoundUpdateIfPending
 L_02_4626::
     ld hl, $d400
     ld d, h
     ld bc, $0028
     call FillBytes
-    call L_00_03d9
+    call GetBgCellIndexHere
     ld b, $0a
     ld h, $de
 .L_02_4637:
@@ -889,7 +889,7 @@ L_02_4626::
     ld a, $01
     ld [de], a
 .L_02_4643:
-    call L_00_03cc
+    call NextBgCellInRow
     dec c
     jr nz, .L_02_463a
     pop hl
@@ -957,7 +957,7 @@ L_02_4671::
     ld a, $05
 .L_02_469e:
     ld [$c202], a
-    call L_00_015c
+    call GetMetatileSlotEntry
     pop de
     jp L_02_4595
 L_02_46a8::
@@ -1008,7 +1008,7 @@ L_02_46a8::
     res 5, l
     call L_02_4671
     ld a, $02
-    call L_00_03b6
+    call RequestVBlankUpdate
     xor a, a
     ret
 L_02_46f1::
@@ -1143,11 +1143,11 @@ L_02_46f1::
     ld e, [hl]
     inc h
     ld d, [hl]
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [hl]
 .L_02_47af:
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $ef
     jr c, .L_02_47c2
     sub a, $ef
@@ -1191,7 +1191,7 @@ L_02_46f1::
     ld a, e
     sub a, $b0
     add a, $ef
-    call L_00_0424
+    call ReplaceMapCell
     pop hl
     ld a, l
     rlca
@@ -1379,7 +1379,7 @@ L_02_46f1::
     jr nz, .L_02_48f5
     rlca
 .L_02_48f5:
-    call L_00_03b6
+    call RequestVBlankUpdate
 .L_02_48f8:
     jp L_02_4671
 .L_02_48fb:
@@ -1428,10 +1428,10 @@ L_02_493b::
     ld a, [$c252]
     or a, $01
     ld [$c252], a
-    call L_00_0336
-    call L_00_0350
-    call L_00_0362
-    call L_00_0336
+    call WaitVideoIdle
+    call ResetMetatileCache
+    call ResetSpritesAndMissiles
+    call WaitVideoIdle
     xor a, a
     ldh [rBGP], a
     ld a, $cf
@@ -1446,12 +1446,12 @@ L_02_493b::
     or a, a
     jr z, .L_02_496e
     push hl
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     pop hl
     jr .L_02_4963
 .L_02_496e:
-    call L_00_0336
-    call L_00_028d
+    call WaitVideoIdle
+    call WaitForVBlank
     ld hl, $9dce
     ld a, $08
     ld [hl+], a
@@ -1530,7 +1530,7 @@ L_02_493b::
     ld [hl+], a
     ld a, $ee
     ld [hl], a
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld a, $e4
     ldh [rBGP], a
     ld hl, $d600
@@ -1543,7 +1543,7 @@ L_02_493b::
     push hl
     push bc
     push de
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     pop de
     call L_02_4595
     pop bc
@@ -1560,7 +1560,7 @@ L_02_493b::
 .L_02_4a22:
     dec c
     jr nz, .L_02_4a07
-    call L_00_0336
+    call WaitVideoIdle
     ld a, $01
     ld [$c226], a
     ld a, [$d63a]
@@ -1573,7 +1573,7 @@ L_02_493b::
     push bc
     push de
     ld a, c
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     pop de
     call L_02_4595
     pop bc
@@ -1587,11 +1587,11 @@ L_02_493b::
     ld a, [$d616]
     or a, a
     jr z, .L_02_4a5c
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld de, $9d75
     call L_02_4595
 .L_02_4a5c:
-    call L_00_0336
+    call WaitVideoIdle
     xor a, a
     ld [$c226], a
     ld de, $9d50
@@ -1605,7 +1605,7 @@ L_02_493b::
     push bc
     push de
     ld a, b
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     pop de
     call L_02_4595
     pop bc
@@ -1622,7 +1622,7 @@ L_02_493b::
     ld hl, D_02_72c0
     ld de, $8000
     ld bc, $0901
-    call L_00_05db
+    call CopyTilesToVram
     ld a, $ff
     ld [$c180], a
     xor a, a
@@ -1637,7 +1637,7 @@ L_02_4aad::
     ld hl, $9c2f
     ld c, $02
 .L_02_4ab2:
-    call L_00_028d
+    call WaitForVBlank
     ld b, $08
 .L_02_4ab7:
     ld a, $ef
@@ -1665,14 +1665,14 @@ L_02_4aad::
 .L_02_4ad0:
     dec b
     jr nz, .L_02_4ab7
-    call L_00_05b6
+    call SoundUpdateIfPending
     dec c
     jr nz, .L_02_4ab2
     ret
 L_02_4ada::
-    call L_00_0336
-    call L_00_0350
-    call L_00_0362
+    call WaitVideoIdle
+    call ResetMetatileCache
+    call ResetSpritesAndMissiles
     call L_02_4aad
     xor a, a
     ldh [rBGP], a
@@ -1683,8 +1683,8 @@ L_02_4ada::
     ldh [rSCX], a
     ldh a, [$ff9b]
     ldh [rSCY], a
-    farcall L_00_0159, 1
-    call L_00_0336
+    farcall RedrawScreenEntry, 1
+    call WaitVideoIdle
     farcall L_00_0386, 1
     ld a, [$c262]
     or a, a
@@ -1701,7 +1701,7 @@ L_02_4ada::
     inc a
 .L_02_4b1b:
     ldh [$ff92], a
-    jp L_00_02d2
+    jp EnableLcd
 L_02_4b20::
     ret
 L_02_4b21::
@@ -1813,7 +1813,7 @@ L_02_4b72::
     and a, $c0
     ld e, a
     ld bc, $0b01
-    jp L_00_05db
+    jp CopyTilesToVram
 L_02_4bc3::
     ld de, $3020
     ld c, $00
@@ -2120,10 +2120,10 @@ L_02_4d4b::
     jp nz, .L_02_4e07
     ld hl, $6600
     ld bc, $0b01
-    call L_00_05db
+    call CopyTilesToVram
     push de
-    call L_00_028d
-    call L_00_05b6
+    call WaitForVBlank
+    call SoundUpdateIfPending
     call L_02_4b72
     call $ff80
     pop de
@@ -2133,7 +2133,7 @@ L_02_4d4b::
     push bc
     push de
     ld bc, $0b01
-    call L_00_05db
+    call CopyTilesToVram
     pop de
     ld a, e
     add a, $40
@@ -2149,7 +2149,7 @@ L_02_4d4b::
     pop hl
     push de
     ld bc, $0b01
-    call L_00_05db
+    call CopyTilesToVram
     pop de
     ld a, e
     add a, $40
@@ -2169,7 +2169,7 @@ L_02_4d4b::
     push de
     ld hl, D_02_7e40
     ld bc, $0901
-    call L_00_05db
+    call CopyTilesToVram
     pop de
     ld a, e
     add a, $40
@@ -2179,14 +2179,14 @@ L_02_4d4b::
 .L_02_4dc9:
     push hl
     push de
-    call L_00_028d
-    call L_00_05b6
+    call WaitForVBlank
+    call SoundUpdateIfPending
     call L_02_4b72
     call L_02_4b20
     pop de
     pop hl
     ld bc, $0902
-    call L_00_05db
+    call CopyTilesToVram
     push hl
     push de
     call L_02_4b72
@@ -2194,7 +2194,7 @@ L_02_4d4b::
     pop de
     pop hl
     ld bc, $0902
-    call L_00_05db
+    call CopyTilesToVram
     push hl
     push de
     call L_02_4b72
@@ -2202,14 +2202,14 @@ L_02_4d4b::
     pop de
     pop hl
     ld bc, $0902
-    call L_00_05db
+    call CopyTilesToVram
     call L_02_4b72
     call $ff80
     jr .L_02_4e2c
 .L_02_4e07:
     push bc
     ld bc, $0b02
-    call L_00_05db
+    call CopyTilesToVram
     push hl
     push de
     call L_02_4b72
@@ -2217,7 +2217,7 @@ L_02_4d4b::
     pop de
     pop hl
     ld bc, $0b02
-    call L_00_05db
+    call CopyTilesToVram
     push hl
     push de
     call L_02_4b72
@@ -2232,7 +2232,7 @@ L_02_4d4b::
     ld de, $30a0
     ld c, $00
     call L_02_4bdd
-    ld de, $20b0
+    ld de, ApplyCellEffects
     call L_02_4bd4
     ld de, $10c0
     call L_02_4bdd
@@ -2262,18 +2262,18 @@ L_02_4e73::
     ld hl, $4000
     ld de, $8dc0
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $4040
     ld de, $8e00
     ld bc, $0c06
-    jp L_00_05db
+    jp CopyTilesToVram
 L_02_4e8b::
     call L_02_4e73
     ld a, [$c252]
     and a, $cf
     ld [$c252], a
     ld a, $18
-    call L_00_03b6
+    call RequestVBlankUpdate
     jp L_02_57b2
 L_02_4e9e::
     ld a, h
@@ -2321,22 +2321,22 @@ L_02_4e9e::
     ld hl, $4b00
     ld de, $9000
     ld bc, $0b40
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $6000
     ld de, $8000
     ld bc, $0b18
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $d400
     ld b, $01
-    call L_00_02d7
+    call ClearPages
     ld hl, $d400
     ld de, $8440
     ld bc, $0301
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $d400
     ld de, $85c0
     ld bc, $0301
-    call L_00_05db
+    call CopyTilesToVram
     ld a, $03
     ld hl, $537d
     ld de, $d400
@@ -2345,7 +2345,7 @@ L_02_4e9e::
     ld hl, $65c0
     ld de, $8700
     ld bc, $0b01
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $d400
     ld de, $9800
     ld b, $04
@@ -2388,7 +2388,7 @@ L_02_4e9e::
     push bc
     ld hl, $d500
     ld bc, $0304
-    call L_00_05db
+    call CopyTilesToVram
     pop bc
     pop hl
     pop de
@@ -2519,15 +2519,15 @@ L_02_4e9e::
     call L_02_4e8b
     ld de, $1000
     xor a, a
-    call L_00_0a14
+    call AddBcdToCounter
     ld de, $1000
     ldh a, [$ff93]
     or a, a
     ld a, $80
-    call nz, L_00_0a14
+    call nz, AddBcdToCounter
     ld hl, $c5e2
     bit 1, [hl]
-    call nz, L_00_0566
+    call nz, RemoveObject
     ld a, [wCurArea]
     push af
     ld a, $fe
@@ -2616,7 +2616,7 @@ L_02_5124::
     call L_02_5127
 L_02_5127::
     ld b, $09
-    call L_00_028d
+    call WaitForVBlank
 .L_02_512c:
     ld a, [hl+]
     ld [de], a
@@ -2655,7 +2655,7 @@ L_02_5127::
 .L_02_5150:
     dec b
     jr nz, .L_02_512c
-    jp L_00_05b6
+    jp SoundUpdateIfPending
 L_02_5156::
     ld [hl+], a
     add a, e
@@ -2921,23 +2921,23 @@ L_02_529c::
     ld hl, D_02_7300
     ld de, $9080
     ld bc, $091e
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, D_02_7a80
     ld de, $8800
     ld bc, $090f
-    call L_00_05db
-    call L_00_0336
+    call CopyTilesToVram
+    call WaitVideoIdle
     ld c, $10
     ld de, $8000
     ld hl, D_02_72da
-    call L_00_028d
+    call WaitForVBlank
 .L_02_52c6:
     ld a, [hl+]
     ld [de], a
     inc e
     dec c
     jr nz, .L_02_52c6
-    call L_00_05b6
+    call SoundUpdateIfPending
     call L_02_5291
     ld c, $08
     ld hl, $c000
@@ -2999,7 +2999,7 @@ L_02_529c::
 .L_02_5323:
     dec c
     jr nz, .L_02_530b
-    call L_00_0336
+    call WaitVideoIdle
     xor a, a
     ld [$c226], a
     call L_02_5875
@@ -3008,14 +3008,14 @@ L_02_5333::
     ld a, $80
     ld [$ce05], a
     ld a, $07
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld a, $08
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld a, [wCurArea]
     cp a, $5f
     jp z, L_02_529c
     ld a, $09
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
 L_02_534f::
     xor a, a
     ld [$cf44], a
@@ -3048,10 +3048,10 @@ L_02_534f::
     jr nz, .L_02_537a
 .L_02_5383:
     push de
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $81
     jr z, .L_02_5399
     cp a, $83
@@ -3142,7 +3142,7 @@ L_02_534f::
     ld e, $00
     ld hl, $d400
     ld bc, $0208
-    call L_00_05db
+    call CopyTilesToVram
     pop de
     pop bc
     inc b
@@ -3157,7 +3157,7 @@ L_02_534f::
     jp nz, .L_02_5366
     ld hl, $9c8f
     ld de, $1002
-    call L_00_028d
+    call WaitForVBlank
 .L_02_5432:
     ld a, d
     call L_02_5156
@@ -3169,10 +3169,10 @@ L_02_534f::
     ld d, a
     rlca
     jr nc, .L_02_5432
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld a, [$c206]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     ld b, a
     ld h, $c0
     srl a
@@ -3197,7 +3197,7 @@ L_02_534f::
     ld b, $08
     push de
     ld de, $90c0
-    call L_00_028d
+    call WaitForVBlank
 .L_02_5475:
     ld a, [hl+]
     or a, $01
@@ -3223,11 +3223,11 @@ L_02_534f::
     inc e
     dec b
     jr nz, .L_02_5488
-    call L_00_05b6
+    call SoundUpdateIfPending
     pop de
     ld hl, $9c8e
     ld bc, $0c08
-    call L_00_028d
+    call WaitForVBlank
 .L_02_54a1:
     ld [hl], b
     ld a, l
@@ -3275,7 +3275,7 @@ L_02_534f::
     ld [hl+], a
     dec c
     jr nz, .L_02_54da
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld hl, $d400
     xor a, a
     ld c, $80
@@ -3294,7 +3294,7 @@ L_02_534f::
     dec c
     jr nz, .L_02_54f3
     ld b, $01
-    call L_00_02d7
+    call ClearPages
     ld hl, $d40e
     ld bc, rP1
     bit 7, d
@@ -3338,8 +3338,8 @@ L_02_534f::
     ld de, $8a00
     ld hl, $d400
     ld bc, $0204
-    call L_00_05db
-    call L_00_028d
+    call CopyTilesToVram
+    call WaitForVBlank
     ld hl, $9dce
     ld [hl], $05
     ld l, $df
@@ -3372,7 +3372,7 @@ L_02_534f::
     ld [hl+], a
     dec c
     jr nz, .L_02_5570
-    call L_00_05b6
+    call SoundUpdateIfPending
     call L_02_5291
 L_02_557b::
     call L_02_5251
@@ -3392,7 +3392,7 @@ L_02_5594::
     ld hl, $54d7
     ld de, $9000
     ld bc, $0314
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $54d7
     ld de, $9500
     ld c, $03
@@ -3436,7 +3436,7 @@ L_02_5594::
     rlca
     ld c, a
     ld b, $03
-    call L_00_05db
+    call CopyTilesToVram
     pop bc
     pop hl
     inc h
@@ -3472,7 +3472,7 @@ L_02_5594::
     ld hl, $d500
     ld de, $980a
     call L_02_5124
-    call L_00_028d
+    call WaitForVBlank
     ld hl, D_02_71e7
     ld de, $8a00
     ld a, $20
@@ -3482,15 +3482,15 @@ L_02_5594::
     ld [hl+], a
     inc a
     ld [hl], a
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld hl, $5a8b
     ld de, $8000
     ld bc, $0304
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $5b4b
     ld de, $8100
     ld bc, $0304
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, D_02_7207
     ld de, $c000
     ld a, $20
@@ -3573,7 +3573,7 @@ L_02_56b7::
     ld a, [wCurArea]
     cp a, $5f
     jp z, L_02_5251
-    call L_00_0336
+    call WaitVideoIdle
     jp L_02_534f
 .L_02_56f1:
     call L_02_57ca
@@ -3640,7 +3640,7 @@ L_02_56b7::
 L_02_5748::
     ld hl, $9c8e
     ld bc, $0508
-    call L_00_028d
+    call WaitForVBlank
 .L_02_5751:
     ld [hl], b
     ld a, l
@@ -3663,14 +3663,14 @@ L_02_5748::
 .L_02_576a:
     dec c
     jr nz, .L_02_5762
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld hl, $de00
     ld a, $ff
 .L_02_5775:
     ld [hl], a
     inc l
     jr nz, .L_02_5775
-    call L_00_0336
+    call WaitVideoIdle
     ld hl, $c180
     ld bc, rWAVE
     call FillBytes
@@ -3705,7 +3705,7 @@ L_02_57b2::
     ld [hl], a
     inc l
     jr nz, .L_02_57b7
-    call L_00_0336
+    call WaitVideoIdle
     call L_00_09a4
     ld hl, $c180
     ld bc, rWAVE
@@ -3835,7 +3835,7 @@ L_02_585c::
     jr nz, .L_02_586b
     ret
 L_02_5875::
-    call L_00_028d
+    call WaitForVBlank
     ld hl, $9dce
     ld [hl], $05
     ld l, $df
@@ -3844,7 +3844,7 @@ L_02_5875::
     ld [hl], $05
     ld l, $3f
     ld [hl], $07
-    jp L_00_05b6
+    jp SoundUpdateIfPending
 L_02_588d::
     ld a, l
     ld [$ce01], a
@@ -3858,10 +3858,10 @@ L_02_588d::
     ld a, [$c252]
     or a, c
     ld [$c252], a
-    call L_00_0336
-    call L_00_0350
-    call L_00_0362
-    call L_00_0336
+    call WaitVideoIdle
+    call ResetMetatileCache
+    call ResetSpritesAndMissiles
+    call WaitVideoIdle
     xor a, a
     ldh [rBGP], a
     ret
@@ -3878,7 +3878,7 @@ L_02_58b3::
     ld a, $07
 .L_02_58c9:
     push af
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     pop af
     inc a
     cp a, $18
@@ -3903,7 +3903,7 @@ L_02_58b3::
 .L_02_58f0:
     push bc
     ld a, c
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     pop bc
     inc c
     dec b
@@ -3912,27 +3912,27 @@ L_02_58b3::
     pop bc
     ld a, c
     push af
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld de, $9c50
     call L_02_4595
     pop af
     inc a
     push af
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld de, $9c52
     call L_02_4595
     pop af
     inc a
     push af
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld de, $9c90
     call L_02_4595
     pop af
     inc a
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld de, $9c92
     call L_02_4595
-    call L_00_0336
+    call WaitVideoIdle
     ld a, $e4
     ldh [rBGP], a
 .L_02_5933:
@@ -4042,7 +4042,7 @@ L_02_59c5::
     ld hl, $9cef
     ld c, $02
 L_02_59d2::
-    call L_00_028d
+    call WaitForVBlank
     ld b, $05
 L_02_59d7::
     ld a, $ef
@@ -4059,7 +4059,7 @@ L_02_59d7::
 .L_02_59e6:
     dec b
     jr nz, L_02_59d7
-    call L_00_05b6
+    call SoundUpdateIfPending
     dec c
     jr nz, L_02_59d2
 L_02_59ef::
@@ -4101,7 +4101,7 @@ L_02_5a0e::
     inc l
     ret
 L_02_5a1f::
-    call L_00_028d
+    call WaitForVBlank
     ld hl, $9800
     ld a, $70
     ld c, $12
@@ -4147,8 +4147,8 @@ L_02_5a1f::
 .L_02_5a5c:
     dec c
     jr nz, .L_02_5a54
-    call L_00_05b6
-    call L_00_028d
+    call SoundUpdateIfPending
+    call WaitForVBlank
     ld hl, $9920
     ld c, $12
     ld a, $78
@@ -4178,9 +4178,9 @@ L_02_5a1f::
     ld [hl], $7d
     ld hl, $992a
     ld [hl], $7e
-    jp L_00_05b6
+    jp SoundUpdateIfPending
 L_02_5a93::
-    call L_00_028d
+    call WaitForVBlank
     ld hl, $992a
     ld c, $08
     ld [hl], $6e
@@ -4257,9 +4257,9 @@ L_02_5a93::
     inc l
     inc l
     ld [hl], $00
-    jp L_00_05b6
+    jp SoundUpdateIfPending
 L_02_5b04::
-    call L_00_028d
+    call WaitForVBlank
     ld hl, $9940
     ld bc, $6708
 .L_02_5b0d:
@@ -4335,7 +4335,7 @@ L_02_5b04::
     ld [hl], $20
     inc l
     ld [hl], $10
-    jp L_00_05b6
+    jp SoundUpdateIfPending
 L_02_5b79::
     ldh a, [$ff8f]
     or a, a
@@ -4346,7 +4346,7 @@ L_02_5b79::
     jr z, L_02_5b04
     jp L_02_5a93
 .L_02_5b87:
-    call L_00_028d
+    call WaitForVBlank
     ld hl, $9800
     ld a, $60
     ld c, $09
@@ -4424,9 +4424,9 @@ L_02_5b79::
     ld [hl], $22
     inc l
     ld [hl], $10
-    jp L_00_05b6
+    jp SoundUpdateIfPending
 .L_02_5c00:
-    call L_00_028d
+    call WaitForVBlank
     ld hl, $980b
     ld a, $61
     ld c, $08
@@ -4497,19 +4497,19 @@ L_02_5c2b::
     inc l
     inc l
     ld [hl], $00
-    jp L_00_05b6
+    jp SoundUpdateIfPending
 L_02_5c6d::
-    call L_00_028d
-    call L_00_08e4
+    call WaitForVBlank
+    call Copy64Bytes
     inc e
-    call L_00_08e4
-    call L_00_05b6
-    call L_00_028d
+    call Copy64Bytes
+    call SoundUpdateIfPending
+    call WaitForVBlank
     inc e
-    call L_00_08e4
+    call Copy64Bytes
     inc e
-    call L_00_08e4
-    jp L_00_05b6
+    call Copy64Bytes
+    jp SoundUpdateIfPending
 L_02_5c88::
     xor a, a
     ldh [rBGP], a
@@ -4517,7 +4517,7 @@ L_02_5c88::
     call L_02_6076
     ld hl, $d400
     ld b, $01
-    call L_00_02d7
+    call ClearPages
     call L_02_609c
     jr nz, .L_02_5cca
     call L_02_606f
@@ -4544,7 +4544,7 @@ L_02_5c88::
 .L_02_5cca:
     ld hl, $d600
     ld b, $01
-    call L_00_02d7
+    call ClearPages
     ld hl, $d6c0
     ld de, $d4c0
 .L_02_5cd8:
@@ -4557,63 +4557,63 @@ L_02_5c88::
     ld hl, $5800
     ld de, $9000
     ld bc, $0c10
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $4c80
     ld de, $9400
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $9440
     ld hl, $4dc0
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $9480
     ld hl, $4d00
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $94c0
     ld hl, $4c00
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $9500
     ld hl, $4a40
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $9540
     ld hl, $40c0
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $9580
     ld hl, $4240
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $8000
     ld hl, $5000
     ld bc, $0d02
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $8080
     ld hl, $5480
     ld bc, $0d02
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $8100
     ld hl, $5240
     ld bc, $0d02
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $8180
     ld hl, $56c0
     ld bc, $0d02
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $8800
     ld hl, $4800
     ld bc, $0c02
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $8880
     ld hl, $4280
     ld bc, $0c06
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $8a00
     ld hl, $4440
     ld bc, $0c06
-    call L_00_05db
+    call CopyTilesToVram
     ld a, $01
     ld [$c226], a
     ld c, $00
@@ -4643,11 +4643,11 @@ L_02_5c88::
     call L_02_5a09
     ld de, $9891
     call L_02_5a09
-    call L_00_0336
+    call WaitVideoIdle
     xor a, a
     ld [$c226], a
     ld hl, $98c1
-    call L_00_028d
+    call WaitForVBlank
     ld a, $56
     ld [hl+], a
     ld [hl+], a
@@ -4722,7 +4722,7 @@ L_02_5c88::
     ld [hl+], a
     ld [hl+], a
     ld [hl+], a
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld hl, $c000
     ld bc, $4000
     ld a, $44
@@ -4921,7 +4921,7 @@ L_02_5c88::
     inc l
     inc l
     ld [hl], b
-    call L_00_028d
+    call WaitForVBlank
     ld hl, D_02_7277
 .L_02_5f54:
     ld a, [hl+]
@@ -4938,7 +4938,7 @@ L_02_5c88::
     inc e
     jr .L_02_5f5b
 .L_02_5f63:
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld de, $d400
     ld hl, $9700
     call L_02_5c6d
@@ -5113,7 +5113,7 @@ L_02_6078::
 L_02_607b::
     ld c, $04
 .L_02_607d:
-    call L_00_028d
+    call WaitForVBlank
     ld a, d
 .L_02_6081:
     ld [hl+], a
@@ -5122,7 +5122,7 @@ L_02_607b::
     ld [hl], a
     inc l
     jr nz, .L_02_6081
-    call L_00_05b6
+    call SoundUpdateIfPending
     inc h
     dec c
     jr nz, .L_02_607d
@@ -5248,7 +5248,7 @@ L_02_6102::
     push bc
     ld de, Entry
     xor a, a
-    call L_00_0a14
+    call AddBcdToCounter
     pop bc
     pop hl
     ldh a, [$ff93]
@@ -5265,7 +5265,7 @@ L_02_6102::
     ret nz
     ld a, $80
     ld de, Entry
-    jp L_00_0a14
+    jp AddBcdToCounter
 L_02_614f::
     push bc
     push de
@@ -5299,7 +5299,7 @@ L_02_616e::
     jr nz, L_02_6167
     ld a, $01
     ldh [$ff92], a
-    call L_00_0336
+    call WaitVideoIdle
     dec c
     jr nz, L_02_6162
     ret
@@ -5324,7 +5324,7 @@ L_02_617f::
     jr nz, .L_02_6187
     ld a, $01
     ldh [$ff92], a
-    call L_00_0336
+    call WaitVideoIdle
     dec c
     jr nz, .L_02_6182
 L_02_619f::
@@ -5346,7 +5346,7 @@ L_02_619f::
     jr nz, .L_02_61a6
     ld a, $01
     ldh [$ff92], a
-    call L_00_0336
+    call WaitVideoIdle
     dec c
     jr nz, .L_02_61a1
     ret
@@ -5377,7 +5377,7 @@ L_02_61be::
     jr nz, .L_02_61c3
     ld a, $01
     ldh [$ff92], a
-    jp L_00_0336
+    jp WaitVideoIdle
 L_02_61e4::
     ld d, a
     ld c, $19
@@ -5416,22 +5416,22 @@ L_02_6214::
     ld hl, $4000
     ld de, $9000
     ld bc, $0940
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $5000
     ld de, $8000
     ld bc, $0912
-    call L_00_05db
+    call CopyTilesToVram
     ld a, $03
     ld hl, $547d
     ld de, $d400
     ld bc, $005a
     call FarCopyBytes
-    call L_00_0336
+    call WaitVideoIdle
     ld b, $09
     ld hl, $9800
     ld de, $d400
 .L_02_6248:
-    call L_00_028d
+    call WaitForVBlank
     ld c, $0a
 .L_02_624d:
     ld a, [de]
@@ -5455,7 +5455,7 @@ L_02_6214::
     jr nc, .L_02_6268
     inc h
 .L_02_6268:
-    call L_00_05b6
+    call SoundUpdateIfPending
     dec b
     jr nz, .L_02_6248
     call L_02_5291
@@ -5585,8 +5585,8 @@ L_02_6214::
     ldh [rOBP1], a
     call L_02_4e73
     ld a, $18
-    call L_00_03b6
-    call L_00_0336
+    call RequestVBlankUpdate
+    call WaitVideoIdle
     call L_02_4196
     jr nz, .L_02_636d
     call L_02_41db
@@ -5655,7 +5655,7 @@ L_02_63ca::
     jr z, .L_02_63e3
     ld hl, $d600
     ld b, $01
-    call L_00_02d7
+    call ClearPages
 .L_02_63e3:
     ld hl, $d6c0
     ld de, $d4c0
@@ -5669,14 +5669,14 @@ L_02_63ca::
     ld hl, $41c0
     ld de, $9000
     ld bc, $0c02
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $4280
     ld de, $8800
     ld bc, $0c0e
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, D_02_72fa
     ld de, $9864
-    call L_00_028d
+    call WaitForVBlank
 .L_02_641e:
     ld a, [hl+]
     or a, a
@@ -5686,11 +5686,11 @@ L_02_63ca::
     inc e
     jr .L_02_641e
 .L_02_6428:
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld hl, $9800
     ld c, $12
     ld de, RstSoundNear
-    call L_00_028d
+    call WaitForVBlank
     ld [hl], $00
     inc l
     ld a, $04
@@ -5724,7 +5724,7 @@ L_02_63ca::
     add hl, de
     dec c
     jr nz, .L_02_6460
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld hl, $98a2
     ld de, $d4f6
     ld c, $0a
@@ -5732,13 +5732,13 @@ L_02_63ca::
     push bc
     push hl
     push de
-    call L_00_028d
+    call WaitForVBlank
     call L_02_45d1
     inc l
     call L_02_63b0
     call L_02_63b0
     call L_02_63b0
-    call L_00_05b6
+    call SoundUpdateIfPending
     pop de
     ld a, e
     sub a, $06
@@ -5753,7 +5753,7 @@ L_02_63ca::
     ldh [rBGP], a
     ld a, $c4
     ldh [rOBP0], a
-    call L_00_02c5
+    call WaitForButtonPress
     xor a, a
     ldh [rOBP0], a
     ldh [rBGP], a
@@ -5994,27 +5994,27 @@ L_02_65b4::
     ld hl, $5440
     ld de, $8000
     ld bc, $0901
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $4f80
     ld de, $8040
     ld bc, $0d01
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $5880
     ld de, $8080
     ld bc, $0902
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, D_02_6f80
     ld de, $8100
     ld bc, $0d01
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $5900
     ld de, $8140
     ld bc, $0903
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $5480
     ld de, $9000
     ld bc, $0901
-    call L_00_05db
+    call CopyTilesToVram
     ld a, $aa
     ldh [rBGP], a
     ld hl, $54c0
@@ -6041,7 +6041,7 @@ L_02_65b4::
     push de
     ld hl, $d400
     ld bc, $0304
-    call L_00_05db
+    call CopyTilesToVram
     pop de
     inc d
     ld a, d
@@ -6088,13 +6088,13 @@ L_02_65b4::
 .L_02_6682:
     ld a, c
     cp a, $04
-    call z, L_00_0336
+    call z, WaitVideoIdle
     dec c
     jr nz, .L_02_666a
     call L_02_65a9
     ld a, $01
     ldh [$ff92], a
-    call L_00_0336
+    call WaitVideoIdle
     ld l, $00
     ld c, l
     ld de, $5050
@@ -6753,7 +6753,7 @@ L_02_69c5::
     push de
     push bc
     push hl
-    call L_00_02c5
+    call WaitForButtonPress
     pop hl
     pop bc
     pop de
@@ -6870,7 +6870,7 @@ DrawCavernTitle::  ; draw the name of cavern [hFFAD] from CavernNames (FORMATS 7
     push bc
     ld hl, $d500
     ld bc, $0304
-    call L_00_05db
+    call CopyTilesToVram
     pop bc
     pop de
     pop hl
@@ -6885,14 +6885,14 @@ L_02_6ad5::
     add a, $20
     ld l, a
     ld h, $9a
-    call L_00_028d
+    call WaitForVBlank
     ld a, $80
 .L_02_6ae7:
     ld [hl+], a
     inc a
     dec c
     jr nz, .L_02_6ae7
-    jp L_00_05b6
+    jp SoundUpdateIfPending
 L_02_6aef::
     ld b, $0a
     push de
@@ -6921,31 +6921,31 @@ L_02_6b0b::
     ld hl, $6680
     ld de, $9000
     ld bc, $0920
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, D_02_6e80
     ld de, $8000
     ld bc, $0911
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $5a80
     ld de, $8480
     ld bc, $0d02
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $d400
     ld b, $01
-    call L_00_02d7
+    call ClearPages
     ld hl, $d400
     ld de, $87c0
     ld bc, $0301
-    call L_00_05db
-    call L_00_0336
+    call CopyTilesToVram
+    call WaitVideoIdle
     ld c, $04
     ld hl, D_02_7089
     ld de, $9800
     call L_02_6aef
-    call L_00_0336
+    call WaitVideoIdle
     ld c, $05
     call L_02_6aef
-    call L_00_0336
+    call WaitVideoIdle
     call DrawCavernTitle
     ld a, c
     ldh [$ffa8], a
@@ -7102,13 +7102,13 @@ L_02_6c4e::
     ld hl, $d400
     ld de, $9000
     ld bc, $0301
-    call L_00_05db
-    call L_00_0336
+    call CopyTilesToVram
+    call WaitVideoIdle
     ld hl, D_02_6e7a
     ld de, $9800
     ld b, $09
 .L_02_6c80:
-    call L_00_028d
+    call WaitForVBlank
     ld c, $0a
 .L_02_6c85:
     ld a, [hl]
@@ -7147,7 +7147,7 @@ L_02_6c4e::
     jr nc, .L_02_6cb3
     inc d
 .L_02_6cb3:
-    call L_00_05b6
+    call SoundUpdateIfPending
     dec b
     jr nz, .L_02_6c80
     ld a, $81
@@ -7172,12 +7172,12 @@ L_02_6c4e::
     dec c
     jr nz, .L_02_6cc9
     ld c, $03
-    call L_00_028d
+    call WaitForVBlank
     ldh a, [rBGP]
     rlca
     rlca
     ldh [rBGP], a
-    call L_00_05b6
+    call SoundUpdateIfPending
     jr .L_02_6cc9
 .L_02_6ceb:
     ld a, $e4
@@ -7215,15 +7215,15 @@ L_02_6d05::
     or a, a
     jr z, .L_02_6d49
     ld e, a
-    call L_00_04fd
+    call NextRandom
     and a, $fc
     cp a, $a4
     jr nz, .L_02_6d49
     ld d, [hl]
     push hl
     ld h, $5f
-    farcall L_00_09b2, 1
-    call L_00_04fd
+    farcall SpawnMissileRing, 1
+    call NextRandom
     and a, $3c
     cp a, $18
     jr nz, .L_02_6d48
@@ -7268,7 +7268,7 @@ L_02_6d52::
     bit 7, l
     jr nz, .L_02_6d7c
     ld a, $02
-    call L_00_03b6
+    call RequestVBlankUpdate
 .L_02_6d7c:
     xor a, a
 .L_02_6d7d:
@@ -7356,10 +7356,10 @@ L_02_6d7f::
     pop hl
     jr .L_02_6dd8
 L_02_6df3::
-    call L_00_0336
-    call L_00_0350
-    call L_00_0362
-    call L_00_0336
+    call WaitVideoIdle
+    call ResetMetatileCache
+    call ResetSpritesAndMissiles
+    call WaitVideoIdle
     xor a, a
     ldh [rBGP], a
     ld a, $cf
@@ -7374,15 +7374,15 @@ L_02_6df3::
     ld a, $07
 .L_02_6e17:
     push af
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     pop af
     inc a
     cp a, $18
     jr nz, .L_02_6e17
-    call L_00_0336
+    call WaitVideoIdle
     ld de, $9d10
     ld hl, D_02_6e60
-    call L_00_028d
+    call WaitForVBlank
 .L_02_6e2d:
     ld a, [hl+]
     or a, a
@@ -7413,7 +7413,7 @@ L_02_6df3::
     inc e
     jr .L_02_6e2d
 .L_02_6e58:
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld a, $e4
     ldh [rBGP], a
     ret
@@ -7578,7 +7578,7 @@ L_02_73a5::
     ret
 L_02_73b2::
     ld hl, $9800
-    ld de, $0400
+    ld de, HalfCellsToMapAddr
     ld b, $00
 .L_02_73ba:
     ld a, b

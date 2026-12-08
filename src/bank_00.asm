@@ -24,7 +24,7 @@ RstSoundNear::  ; rst $20: jp PlaySoundNear
     jp PlaySoundNear
     INCBIN "assets/bank_00/0023.bin"
 Rst28::  ; rst $28: jp L_00_00a5 (L xor 1 when wFlagC213 bit 0 is clear and L < $e2)
-    jp L_00_00a5
+    jp SwapPlayerSlot
     INCBIN "assets/bank_00/002b.bin"
 VBlankVector::  ; jp VBlankHandler
     jp VBlankHandler
@@ -52,7 +52,7 @@ PlaySound::  ; rst $18 body: L = the inline byte; call bank 4's entry 1 (4:$4003
     add sp, -6
     ei
     ld l, a
-L_00_006e::
+CallSoundDriver::  ; common tail of PlaySound/PlaySoundNear: map bank 4 and call its entry 1 (4:$4003) with L = sound id
     ldh a, [hCurBank]
     push af
     ld a, $04
@@ -60,12 +60,12 @@ L_00_006e::
     call SoundPlayIfIdleEntry
     pop af
     rst $08
-L_00_0079::
+PopRegsReturn::  ; pop BC DE HL and return (shared exit of the sound helpers)
     pop bc
     pop de
     pop hl
     ret
-L_00_007d::
+PlaySoundNearA::  ; as PlaySoundNear but the sound id is in A (no inline byte); used by event code
     push hl
     push de
     push bc
@@ -87,14 +87,14 @@ L_00_008e::
     sub a, e
     add a, $0b
     cp a, $16
-    jr nc, L_00_0079
+    jr nc, PopRegsReturn
     ld a, [$c2e0]
     sub a, d
     add a, $0b
     cp a, $16
-    jr nc, L_00_0079
-    jr L_00_006e
-L_00_00a5::
+    jr nc, PopRegsReturn
+    jr CallSoundDriver
+SwapPlayerSlot::  ; body of rst $28: L xor 1 (player slot $e0 <-> $e1) when wFlagC213 bit 0 is clear and L < $e2; used to visit the two players in either order
     ld a, [$c213]
     rrca
     ret c
@@ -111,28 +111,28 @@ Entry::  ; nop; jp $0150 (then Start)
     INCBIN "assets/bank_00/0104.bin"
 EntryTable::  ; 13 jumps: entry points of bank 0
     jp Start
-L_00_0153::
-    jp L_00_12c8
-L_00_0156::
-    jp L_00_1388
-L_00_0159::
-    jp L_00_1475
-L_00_015c::
-    jp L_00_12cb
-L_00_015f::
-    jp L_00_1c5b
+GetMetatileSlotVariantEntry::  ; entry-table stub: jp GetMetatileSlotVariant
+    jp GetMetatileSlotVariant
+GetSpriteTileSlotEntry::  ; entry-table stub: jp GetSpriteTileSlot
+    jp GetSpriteTileSlot
+RedrawScreenEntry::  ; entry-table stub: jp RedrawScreen
+    jp RedrawScreen
+GetMetatileSlotEntry::  ; entry-table stub: jp GetMetatileSlot
+    jp GetMetatileSlot
+StartObjectMoveEntry::  ; entry-table stub: jp StartObjectMove
+    jp StartObjectMove
 L_00_0162::
     jp L_00_2c59
 L_00_0165::
     jp L_00_39c2
-L_00_0168::
+IsBlockedEntry::  ; entry-table stub: jp IsBlocked
     jp IsBlocked
 L_00_016b::
     jp L_00_35dd
 L_00_016e::
     jp L_00_3727
-L_00_0171::
-    jp L_00_1f1e
+RunEventRecordsEntry::  ; entry-table stub: jp RunEventRecords
+    jp RunEventRecords
 L_00_0174::
     jp L_00_1019
 ReadJoypad::  ; buttons held to hHeld ($ff8c) and new presses to hPressed ($ff8d) (as RoV1's); skipped when $c260 is set
@@ -316,7 +316,7 @@ L_00_024d::
 .L_00_028b:
     or a, b
     ret
-L_00_028d::
+WaitForVBlank::  ; wait for the start of VBlank (LY $91-$93) running the sound update meanwhile; returns at once when the LCD is off
     ldh a, [rLCDC]
     or a, a
     ret z
@@ -325,7 +325,7 @@ L_00_028d::
     or a, a
     jr nz, .L_00_0291
     push bc
-    call L_00_0336
+    call WaitVideoIdle
     pop bc
     ld a, [$ce02]
     or a, $80
@@ -340,29 +340,29 @@ L_00_028d::
     jr nc, .L_00_02a4
     ld a, [$ce02]
     and a, $7f
-    call nz, L_00_05bd
+    call nz, CallSoundUpdate
     jr .L_00_02a4
 .L_00_02bc:
     ld a, [$ce02]
     and a, $7f
     ld [$ce02], a
     ret
-L_00_02c5::
+WaitForButtonPress::  ; wait until no button is held
     call ReadJoypad
     or a, a
-    jr nz, L_00_02c5
+    jr nz, WaitForButtonPress
 .L_00_02cb:
     call ReadJoypad
     or a, a
     jr z, .L_00_02cb
     ret
-L_00_02d2::
+EnableLcd::  ; LCDC = $e7: LCD
     ld a, $e7
     ldh [rLCDC], a
     ret
-L_00_02d7::
+ClearPages::  ; zero B whole pages (256 bytes each) from HL (L must be 0)
     ld c, $00
-L_00_02d9::
+FillPages::  ; fill B whole pages from HL with C (L must be 0)
     ld a, c
 .L_00_02da:
     ld [hl], a
@@ -429,7 +429,7 @@ FarCopyBytes::  ; copy BC bytes from HL to DE with bank A mapped
     ldh a, [$ff8f]
     rst $08
     ret
-L_00_032a::
+ResolveEventCell::  ; A = cell value: event cells $d5-$ee are replaced by their disguise (list 4 at $c540
     cp a, $ef
     ret nc
     push de
@@ -439,30 +439,30 @@ L_00_032a::
     ld a, [de]
     pop de
     ret
-L_00_0336::
+WaitVideoIdle::  ; spin until no metatile load ($c200)
     ld a, [$c200]
     or a, a
-    jr nz, L_00_0336
+    jr nz, WaitVideoIdle
     ldh a, [$ffb0]
     ld b, a
     ldh a, [$ffb1]
     cp a, b
-    jr nz, L_00_0336
+    jr nz, WaitVideoIdle
     ldh a, [$ff92]
     or a, a
-    jr nz, L_00_0336
+    jr nz, WaitVideoIdle
     ld a, [$c20e]
     or a, a
-    jr nz, L_00_0336
+    jr nz, WaitVideoIdle
     ret
-L_00_0350::
+ResetMetatileCache::  ; empty the metatile cache: keys $c128 (40 slots) = $ff
     ld hl, $c128
     ld bc, $ff28
     call FillBytes
     ld hl, $c228
     ld bc, $0028
     jp FillBytes
-L_00_0362::
+ResetSpritesAndMissiles::  ; clear the sprite-index page $c6xx
     xor a, a
     ld hl, $c6e0
 .L_00_0366:
@@ -484,7 +484,7 @@ L_00_0362::
     ld hl, $c000
     ld bc, $00a0
     call FillBytes
-    jp L_00_08df
+    jp RequestOamDma
 L_00_0386::
     ld hl, $c6e0
     ld a, [hl]
@@ -499,7 +499,7 @@ L_00_0386::
     ld l, a
     ld h, $c0
     ld a, [$c4e0]
-    call L_00_1388
+    call GetSpriteTileSlot
     ld b, a
     ld a, $50
     ld [hl+], a
@@ -516,7 +516,7 @@ L_00_0386::
     ld [hl+], a
     ldh [$ff92], a
     ret
-L_00_03b6::
+RequestVBlankUpdate::  ; OR A into hFF9A
     ld b, a
     di
     ldh a, [$ff9a]
@@ -524,7 +524,7 @@ L_00_03b6::
     ldh [$ff9a], a
     ei
     ret
-L_00_03bf::
+ChecksumBlock::  ; B = rotate-and-xor checksum of the $bf bytes at HL (link transfer buffer)
     ld bc, $00bf
 .L_00_03c2:
     ld a, [hl+]
@@ -535,7 +535,7 @@ L_00_03bf::
     jr nz, .L_00_03c2
     ld a, b
     ret
-L_00_03cc::
+NextBgCellInRow::  ; L + 1 within a 16-cell BG row (wraps from column 15 to column 0 of the same row)
     ld a, l
     and a, $0f
     cp a, $0f
@@ -546,9 +546,9 @@ L_00_03cc::
 .L_00_03d7:
     inc l
     ret
-L_00_03d9::
+GetBgCellIndexHere::  ; as GetBgCellIndex with the scroll position itself (BC = 0)
     ld bc, $0000
-L_00_03dc::
+GetBgCellIndex::  ; L = BG metatile index (row in the high nibble
     ldh a, [$ff9b]
     add a, b
     and a, $f0
@@ -560,20 +560,20 @@ L_00_03dc::
     add a, l
     ld l, a
     ret
-L_00_03ec::
+HalfCellsToMapAddrAligned::  ; as HalfCellsToMapAddr and set wC257 = 1 when E and D are both even (standing exactly on a cell)
     ld a, e
     or a, d
     and a, $01
     xor a, $01
     ld [$c257], a
-    jr L_00_0400
-L_00_03f7::
+    jr HalfCellsToMapAddr
+GetPlayerMapAddr::  ; HL = wMap address of the cell under the player (slot $e0); overworld positions made section-local first
     ld hl, $c1e0
     ld e, [hl]
     inc h
     ld d, [hl]
-    call L_00_183b
-L_00_0400::
+    call GlobalToSectionHalfCells
+HalfCellsToMapAddr::  ; HL = wMap address of the cell holding half-cell (E = x
     srl e
     ldh a, [$ffae]
     ld c, a
@@ -593,7 +593,7 @@ L_00_0400::
     add a, e
     ld l, a
     ret
-L_00_041b::
+ResolveEventCell8::  ; A = event cell $d5-$dc: the disguise from the 8-byte copy at $cf38 (FORMATS 3)
     push de
     sub a, $9d
     ld e, a
@@ -601,7 +601,7 @@ L_00_041b::
     ld a, [de]
     pop de
     ret
-L_00_0424::
+ReplaceMapCell::  ; store cell A at wMap address HL and
     ld [hl], a
     ldh [$ffb2], a
     ld [$cf44], a
@@ -609,10 +609,10 @@ L_00_0424::
     jr c, .L_00_043a
     cp a, $dd
     jr nc, .L_00_0437
-    call L_00_041b
+    call ResolveEventCell8
     jr .L_00_043a
 .L_00_0437:
-    call L_00_032a
+    call ResolveEventCell
 .L_00_043a:
     ld d, a
     ld a, [$c252]
@@ -734,14 +734,14 @@ L_00_0424::
 .L_00_04e3:
     add a, c
     ld c, a
-    call L_00_03dc
+    call GetBgCellIndex
     ld h, $de
     ld a, d
-    call L_00_12cb
+    call GetMetatileSlot
     cp a, [hl]
     ret z
     ld [hl], a
-    jp L_00_1407
+    jp QueueBgCellDraw
 L_00_04f4::
     ld c, a
     rlca
@@ -751,7 +751,7 @@ L_00_04f4::
     add a, $40
     ld [hl], a
     ret
-L_00_04fd::
+NextRandom::  ; advance the 32-bit shift-register generator at $ff9f-$ffa2 (xor $0db48bb4 when a 1 is shifted out); A = low byte before the step
     push hl
     push bc
     ld c, $9f
@@ -807,7 +807,7 @@ L_00_0538::
     rst $08
     pop af
     jp L_02_4002
-L_00_0540::
+ClearObjectOam::  ; A = an object's OAM index + 2 ($c6xx): zero its two OAM entries and request OAM DMA
     push hl
     sub a, $02
     ld l, a
@@ -819,7 +819,7 @@ L_00_0540::
     dec c
     jr nz, .L_00_0549
     pop hl
-    jp L_00_08df
+    jp RequestOamDma
 L_00_0551::
     push hl
     ld b, l
@@ -839,7 +839,7 @@ L_00_0551::
     jr nz, .L_00_0558
     pop hl
     ret
-L_00_0566::
+RemoveObject::  ; remove object slot L: clear its OAM sprites
     push de
     push bc
     push hl
@@ -847,15 +847,15 @@ L_00_0566::
     ld h, $c6
     ld a, [hl]
     or a, a
-    call nz, L_00_0540
+    call nz, ClearObjectOam
     pop hl
     call L_00_0551
-    call L_00_0590
+    call ClearObjectSlot
     pop hl
     pop bc
     pop de
     ret
-L_00_057c::
+FindFreeObjectSlot::  ; first slot from $e3 whose $c5xx bit 1 (in use) is clear: Z set and L = slot; NZ when none
     ld hl, $c5e3
 .L_00_057f:
     bit 1, [hl]
@@ -872,7 +872,7 @@ L_00_057c::
     or a, $ff
     ld l, a
     ret
-L_00_0590::
+ClearObjectSlot::  ; zero byte L of pages $c0-$cf; when the object had $c5xx bit 7 (counted monster) and none is left
     ld h, $c5
     ld b, [hl]
     ld h, $c0
@@ -896,17 +896,17 @@ L_00_0590::
     inc l
     jr nz, .L_00_05a4
     ld b, $08
-    call L_00_0616
+    call RunGameEvent
 .L_00_05b4:
     pop hl
     ret
-L_00_05b6::
+SoundUpdateIfPending::  ; when $ce02 is non-zero and its bit 7 clear
     ld a, [$ce02]
     or a, a
     ret z
     rlca
     ret c
-L_00_05bd::
+CallSoundUpdate::  ; map bank 4
     ldh a, [hCurBank]
     push af
     ld a, $04
@@ -929,12 +929,12 @@ L_00_05bd::
     pop af
     rst $08
     ret
-L_00_05db::
+CopyTilesToVram::  ; copy from bank B
     ldh a, [hCurBank]
     push af
     ld a, b
     rst $08
-    call L_00_0336
+    call WaitVideoIdle
 .L_00_05e3:
     ld b, $20
     ld a, c
@@ -942,7 +942,7 @@ L_00_05db::
     jr nz, .L_00_05eb
     ld b, $10
 .L_00_05eb:
-    call L_00_028d
+    call WaitForVBlank
 .L_00_05ee:
     ld a, [hl+]
     ld [de], a
@@ -967,7 +967,7 @@ L_00_05db::
     jr nz, .L_00_0609
     ld d, $88
 .L_00_0609:
-    call L_00_05b6
+    call SoundUpdateIfPending
     dec c
     jr z, L_00_0612
     dec c
@@ -976,9 +976,9 @@ L_00_0612::
     pop af
     rst $08
     ret
-L_00_0615::
+RunGameEventL::  ; B = L
     ld b, l
-L_00_0616::
+RunGameEvent::  ; run the event records whose trigger is $f0 + B (game events
     push hl
     push bc
     ld a, b
@@ -986,20 +986,20 @@ L_00_0616::
     ld b, a
     ld hl, $d400
     ld [hl], a
-    call L_00_1f1e
+    call RunEventRecords
     pop bc
     pop hl
     ret
 L_00_0626::
     ld a, $01
     rst $08
-    call L_00_1f1e
+    call RunEventRecords
     ld a, $05
     rst $08
     ret
 L_00_0630::
     ld [hl], a
-L_00_0631::
+QueueMetatileLoad::  ; queue VRAM metatile slot (L - $28) for LoadMetatiles at $c100 + wC200
     ld a, l
     sub a, $28
     ld b, a
@@ -1012,13 +1012,13 @@ L_00_0631::
     ld [hl], a
     ei
     ret
-L_00_0642::
+SpawnMissile::  ; create a missile record in a free slot (FindFreeMissile) from DE
     ldh [$ff9d], a
     ld a, h
     ldh [$ff98], a
     ld a, l
     ldh [$ff99], a
-    call L_00_27e1
+    call FindFreeMissile
     ld a, $00
     ret z
     ld [hl], b
@@ -1089,7 +1089,7 @@ L_00_0642::
     or a, a
     ret z
     sub a, $03
-    call L_00_2828
+    call MissileSlotFromRecord
     ld l, a
     ld h, $d7
     ldh a, [$ff98]
@@ -1165,7 +1165,7 @@ L_00_06bd::
     inc b
     dec e
     ret
-L_00_06f8::
+MapAddrToHalfCells::  ; HL = wMap address of a cell: E = 2 * x
     push bc
     ldh a, [$ffae]
     rrca
@@ -1191,7 +1191,7 @@ L_00_06f8::
     ld d, a
     pop bc
     ret
-L_00_0718::
+AddCellOffsetBiased::  ; as AddCellOffset after D and E are halved and reduced by 16 (random-square entries
     ld a, d
     rrca
     sub a, $10
@@ -1200,7 +1200,7 @@ L_00_0718::
     rrca
     sub a, $10
     ld e, a
-L_00_0722::
+AddCellOffset::  ; HL = wMap address of the cell offset by (E
     push bc
     ldh a, [$ffae]
     rrca
@@ -1255,7 +1255,7 @@ L_00_0722::
     or a, $ff
     pop bc
     ret
-L_00_076e::
+GetActorRecordAddr::  ; A = actor type
     rlca
     rlca
     jr c, .L_00_0788
@@ -1310,7 +1310,7 @@ L_00_079b::
     ld a, c
     rst $08
     ret
-L_00_07ad::
+SwitchOverworldSection::  ; overworld: from the player's global position plus the scroll step (hFF8F
     ldh a, [hAreaFlags]
     and a, $10
     ret z
@@ -1319,7 +1319,7 @@ L_00_07ad::
     ldh a, [$ff90]
     sra a
     add a, [hl]
-    call L_00_1e49
+    call WrapOverworldCoord
     ld de, RstReset
 .L_00_07c1:
     cp a, $2e
@@ -1332,7 +1332,7 @@ L_00_07ad::
     ldh a, [$ff8f]
     sra a
     add a, [hl]
-    call L_00_1e49
+    call WrapOverworldCoord
 .L_00_07d3:
     cp a, $2e
     jr c, .L_00_07dc
@@ -1353,16 +1353,16 @@ L_00_07ad::
     ld hl, $c1e0
     ldh a, [$ff90]
     add a, [hl]
-    call L_00_1e49
+    call WrapOverworldCoord
     ld e, a
     inc h
     ldh a, [$ff8f]
     add a, [hl]
-    call L_00_1e49
+    call WrapOverworldCoord
     ld d, a
-    call L_00_183b
-    jp L_00_0400
-L_00_0802::
+    call GlobalToSectionHalfCells
+    jp HalfCellsToMapAddr
+VectorToDirection::  ; A = movement vector (high nibble dy
     ld c, $00
     cp a, $f0
     ret z
@@ -1386,7 +1386,7 @@ L_00_0802::
     ret z
     inc c
     ret
-L_00_0821::
+DirectionToVector::  ; A = direction 0-7 clockwise from up: C = movement vector ($f0 $f7 $07 $77 $70 $7f $0f $ff)
     and a, $07
     ld c, $f0
     ret z
@@ -1410,11 +1410,11 @@ L_00_0821::
     ret z
     ld c, $ff
     ret
-L_00_0841::
+SetObjectSpriteChecked::  ; as SetObjectSprite but returns at once when $ce.. bit 6 of the object is set
     ld h, $ce
     bit 6, [hl]
     ret nz
-L_00_0846::
+SetObjectSprite::  ; object L
     ld c, $00
     ld b, a
     ld h, $c5
@@ -1466,7 +1466,7 @@ L_00_0846::
     ld c, $20
     jr .L_00_08b3
 .L_00_0898:
-    ld de, $0802
+    ld de, VectorToDirection
     and a, $f0
     jr z, .L_00_08a7
     rlca
@@ -1505,7 +1505,7 @@ L_00_08c6::
     rrca
     rrca
     add a, b
-    call L_00_1388
+    call GetSpriteTileSlot
     ld b, a
     ld h, $c0
     ld a, d
@@ -1520,11 +1520,11 @@ L_00_08c6::
     add a, b
     ld [hl+], a
     ld [hl], c
-L_00_08df::
+RequestOamDma::  ; hFF92 = 1: the VBlank handler runs the OAM DMA routine at $ff80
     ld a, $01
     ldh [$ff92], a
     ret
-L_00_08e4::
+Copy64Bytes::  ; copy 64 bytes from DE to HL (unrolled): one metatile of 4 tiles
     ld a, [de]
     ld [hl+], a
     inc e
@@ -1726,8 +1726,8 @@ L_00_09a4::
     cp a, [hl]
     ret z
     ld [hl], a
-    jp L_00_0631
-L_00_09b2::
+    jp QueueMetatileLoad
+SpawnMissileRing::  ; play sound $02 near the player and spawn 8 missiles from the object
     sfx_near $02
     ld c, $00
 .L_00_09b6:
@@ -1740,14 +1740,14 @@ L_00_09b2::
     or a, $80
     ld c, a
     ld b, $1a
-    call L_00_04fd
+    call NextRandom
     and a, $38
     jr nz, .L_00_09cd
     ld a, $10
 .L_00_09cd:
     ld l, a
     xor a, a
-    call L_00_0642
+    call SpawnMissile
     pop bc
     pop de
     pop hl
@@ -1790,7 +1790,7 @@ L_00_09f8::
     push de
     push bc
     ld c, $03
-    call L_00_076e
+    call GetActorRecordAddr
     ld h, $01
     call L_00_09f0
     ld h, $c8
@@ -1798,18 +1798,18 @@ L_00_09f8::
     pop bc
     pop de
     ret
-L_00_0a12::
+AddBcdByteToCounter::  ; AddBcdToCounter with D = 0
     ld d, $00
-L_00_0a14::
+AddBcdToCounter::  ; A = counter number: add the BCD amount D:E to the 3-byte counter whose low byte is at $d61c + A (higher bytes below it); saturates at 999999
     add a, $1c
     ld l, a
     ld h, $d6
     xor a, a
-    call L_00_0a2e
+    call BcdAddByte
     ld e, d
-    call L_00_0a2e
+    call BcdAddByte
     ld e, $00
-    call L_00_0a2e
+    call BcdAddByte
     ret nc
     inc l
     ld a, $99
@@ -1817,7 +1817,7 @@ L_00_0a14::
     ld [hl+], a
     ld [hl], a
     ret
-L_00_0a2e::
+BcdAddByte::  ; [HL] += E + carry (BCD)
     ld a, [hl]
     adc a, e
     daa
@@ -1825,7 +1825,7 @@ L_00_0a2e::
     ret
 L_00_0a33::
     farcall L_02_4023
-L_00_0a37::
+SavePlayerPositions::  ; copy both players' x and y (c1e0
     ld hl, $cf00
     ld bc, $c1e0
     ld a, [bc]
@@ -1841,7 +1841,7 @@ L_00_0a37::
     ld a, [bc]
     ld [hl+], a
     ret
-L_00_0a4a::
+EnterAreaKeepBank::  ; A = area: EnterArea with the caller's ROM bank restored afterwards
     ld d, a
     ldh a, [hCurBank]
     push af
@@ -1855,8 +1855,8 @@ L_00_0a4a::
 L_00_0a58::
     ld a, $01
     rst $08
-    call L_00_10e5
-    call L_00_1025
+    call UpdateGameFrame
+    call EndFrame
     ld a, [$cf45]
     or a, a
     call nz, L_00_0fa4
@@ -1883,7 +1883,7 @@ L_00_0a6c::
     ld [de], a
     ld a, $02
     bit 7, e
-    call z, L_00_03b6
+    call z, RequestVBlankUpdate
     pop hl
     ret
 NextChainBank::  ; HL passed $7fff: back to $4000 and map the next bank of the area chain (14 -> 10; else bank - 1)
@@ -2078,7 +2078,7 @@ L_00_0b82::
     dec c
     jr nz, .L_00_0b89
     ret
-L_00_0ba2::
+SnapScrollToCell::  ; round the scroll position (hFF9B
     ld hl, $ff9b
     ld a, [hl]
     and a, $f0
@@ -2089,12 +2089,12 @@ L_00_0ba2::
     ld a, $01
     ld [$c20e], a
     ret
-L_00_0bb3::
+FreeNonPlayerSprites::  ; clear the OAM sprites and sprite indexes of objects $e1-$ff and every missile record
     ld hl, $c6e1
 .L_00_0bb6:
     ld a, [hl]
     or a, a
-    call nz, L_00_0540
+    call nz, ClearObjectOam
     xor a, a
     ld [hl], a
     inc l
@@ -2103,7 +2103,7 @@ L_00_0bb3::
 .L_00_0bc3:
     ld a, [hl]
     or a, a
-    call nz, L_00_0540
+    call nz, ClearObjectOam
     xor a, a
     ld [hl], a
     ld a, l
@@ -2120,7 +2120,7 @@ L_00_0bd6::
     ld a, $01
     rst $08
     pop af
-    call L_00_1c5b
+    call StartObjectMove
     ld a, $03
     rst $08
     ret
@@ -2131,16 +2131,16 @@ L_00_0be2::
     ld l, a
     ld h, $c1
     call L_00_3d15
-    call L_00_03ec
+    call HalfCellsToMapAddrAligned
     push hl
-    call L_00_20b0
+    call ApplyCellEffects
     pop hl
     ld a, [hl]
-    call L_00_1f11
+    call FireTrigger
     ld a, $02
     rst $08
     ret
-L_00_0bfd::
+LinkBootSerialHandler::  ; serial interrupt body (bank 2 patches jp $0bfd at $c210): SB -> wC216
     push af
     ldh a, [rSB]
     ld [$c216], a
@@ -2253,7 +2253,7 @@ L_00_0c93::
     jr L_00_0d17
 .L_00_0cc0:
     ld hl, $d400
-    call L_00_03bf
+    call ChecksumBlock
     ld a, [hl]
     cp a, b
     ld a, $00
@@ -2336,7 +2336,7 @@ L_00_0d1e::
     jp .L_00_0dfa
 .L_00_0d44:
     ld hl, $d400
-    call L_00_03bf
+    call ChecksumBlock
     ld a, [hl]
     cp a, b
     ld a, $00
@@ -2497,7 +2497,7 @@ L_00_0e49::
     ldh [rLY], a
     ld a, c
     ldh [rLCDC], a
-    jr L_00_0e9a
+    jr VBlankFinish
 VBlankHandler::
     push af
     push bc
@@ -2509,23 +2509,23 @@ VBlankHandler::
     jr nz, L_00_0ed8
     ld a, [$c25f]
     or a, a
-    jr nz, L_00_0e9a
+    jr nz, VBlankFinish
     ld a, [$c20e]
     or a, a
-    jr nz, L_00_0ee8
+    jr nz, VBlankScrollAndOam
     ld a, [$c200]
     or a, a
-    jr nz, L_00_0ede
+    jr nz, VBlankLoadMetatiles
     ldh a, [$ffb0]
     ld b, a
     ldh a, [$ffb1]
     cp a, b
-    jr nz, L_00_0ee3
+    jr nz, VBlankFlushBgQueue
     ld a, [$c227]
     or a, a
     jr z, .L_00_0e89
-    call L_00_1552
-    jr L_00_0e9a
+    call LoadSpriteTiles
+    jr VBlankFinish
 .L_00_0e89:
     ldh a, [$ff92]
     or a, a
@@ -2536,8 +2536,8 @@ VBlankHandler::
 .L_00_0e94:
     ldh a, [$ff9a]
     or a, a
-    call nz, L_00_2577
-L_00_0e9a::
+    call nz, ApplyVBlankUpdates
+VBlankFinish::  ; end of the VBlank handler: count frames (hFFA6
     ldh a, [$ffa6]
     inc a
     ldh [$ffa6], a
@@ -2587,13 +2587,13 @@ L_00_0ed8::
     pop bc
     pop af
     reti
-L_00_0ede::
+VBlankLoadMetatiles::  ; VBlank case: call LoadMetatiles (pending metatile loads at $c200)
     call LoadMetatiles
-    jr L_00_0e9a
-L_00_0ee3::
-    call L_00_15a2
-    jr L_00_0e9a
-L_00_0ee8::
+    jr VBlankFinish
+VBlankFlushBgQueue::  ; VBlank case: call FlushBgQueue (BG cell writes at $dd00)
+    call FlushBgQueue
+    jr VBlankFinish
+VBlankScrollAndOam::  ; VBlank case: clear hFF92 and wC20E
     xor a, a
     ldh [$ff92], a
     ld [$c20e], a
@@ -2606,7 +2606,7 @@ L_00_0ee8::
     ldh a, [$ff9b]
     ldh [rSCY], a
 L_00_0f00::
-    jr L_00_0e9a
+    jr VBlankFinish
 Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     di
     ld sp, $dfff
@@ -2624,7 +2624,7 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     ldh a, [$ff93]
     or a, a
     jr nz, .L_00_0f5e
-    call L_00_0350
+    call ResetMetatileCache
     ld a, $80
     ldh [rLCDC], a
     ld a, [$d612]
@@ -2632,24 +2632,24 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     call L_00_3cfc
     ld a, $1b
     ld [$cf35], a
-    call L_00_03b6
+    call RequestVBlankUpdate
     ldh a, [rSCX]
     ldh [$ff9c], a
     ldh a, [rSCY]
     ldh [$ff9b], a
-    call L_00_03f7
+    call GetPlayerMapAddr
     call L_00_1f90
     call L_00_3e34
     ldh a, [rLCDC]
     cp a, $80
     jr nz, .L_00_0f5e
-    call L_00_02d2
-    call L_00_1475
-    call L_00_3472
+    call EnableLcd
+    call RedrawScreen
+    call PreloadPlayerSpriteTiles
 .L_00_0f5e:
     call IdleLoop
     jp .L_00_0f96
-.L_00_0f64:
+.mainLoop:  ; top of the main loop: input
     ld a, [$c260]
     or a, a
     jr nz, .L_00_0f93
@@ -2662,17 +2662,17 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     call L_00_3eed
     jr .L_00_0f7e
 .L_00_0f7b:
-    call L_00_10e5
+    call UpdateGameFrame
 .L_00_0f7e:
     ld a, [$c213]
     cp a, $81
     jr nz, .L_00_0f8d
-    call L_00_2672
-    call L_00_11c1
+    call HandlePlayer2Input
+    call HandleInput
     jr .L_00_0f93
 .L_00_0f8d:
-    call L_00_11c1
-    call L_00_2672
+    call HandleInput
+    call HandlePlayer2Input
 .L_00_0f93:
     call L_00_101f
 .L_00_0f96:
@@ -2681,7 +2681,7 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     ldh a, [$ffa9]
     ld [$c273], a
     ld a, a
-    jr .L_00_0f64
+    jr .mainLoop
 L_00_0fa4::
     ldh a, [$ff93]
     or a, a
@@ -2757,9 +2757,9 @@ L_00_101f::
     ld a, [$c260]
     or a, a
     jr nz, IdleLoop
-L_00_1025::
+EndFrame::  ; end of a frame of play: 3:$400f hook
     farcall L_03_400f
-    call L_00_04fd
+    call NextRandom
     ldh [$ffa9], a
     ld a, [$c252]
     and a, $a1
@@ -2879,7 +2879,7 @@ L_00_10d0::
     ld a, $01
     ld [$c27f], a
     ret
-L_00_10e5::
+UpdateGameFrame::  ; per-frame game update
     ld a, [$c272]
     inc a
     ld [$c272], a
@@ -2888,7 +2888,7 @@ L_00_10e5::
     jr z, .L_00_10f6
     farcall L_03_4006
 .L_00_10f6:
-    call L_00_21ca
+    call MoveAllObjects
     ld a, [$c9b1]
     or a, a
     jr z, .L_00_1111
@@ -2899,12 +2899,12 @@ L_00_10e5::
     ld [$c9b1], a
     ld a, [$c252]
     and a, $a1
-    call z, L_00_1475
+    call z, RedrawScreen
 .L_00_1111:
     call L_00_3359
     call L_00_34e2
-    call L_00_3a82
-    call L_00_1ea8
+    call CheckMissileHits
+    call TickTriggerTimers
     call L_01_4124
     farcall L_02_4032
     call L_01_481b
@@ -2927,7 +2927,7 @@ L_00_10e5::
     ret nz
     call L_01_4127
     jp L_01_412a
-L_00_1157::
+StartObjectMoveSliding::  ; object L
     ld h, $c3
     ld b, a
     ld a, [hl]
@@ -2939,7 +2939,7 @@ L_00_1157::
     xor a, a
     ldh [$ffb2], a
     ld a, b
-    call L_00_1c5b
+    call StartObjectMove
     pop bc
     pop hl
     ld a, [hl]
@@ -2949,11 +2949,11 @@ L_00_1157::
     or a, a
     jr nz, .L_00_11ad
     ld a, b
-    call L_00_0802
+    call VectorToDirection
     ld b, c
     inc b
     dec c
-    call L_00_04fd
+    call NextRandom
     rlca
     jr c, .L_00_1183
     dec b
@@ -2963,20 +2963,20 @@ L_00_1157::
 .L_00_1183:
     push bc
     ld a, c
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     push hl
-    call L_00_1c5b
+    call StartObjectMove
     pop hl
     pop bc
     ld a, [hl]
     or a, a
     jr nz, .L_00_11b2
     ld a, b
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     push hl
-    call L_00_1c5b
+    call StartObjectMove
     pop hl
     ld a, [hl]
     or a, a
@@ -2999,11 +2999,11 @@ L_00_1157::
     pop af
 .L_00_11b8:
     pop bc
-    jp L_00_0846
+    jp SetObjectSprite
 L_00_11bc::
     farcall L_06_6006
     ret
-L_00_11c1::
+HandleInput::  ; read the pad (or the link partner's)
     ldh a, [$ff93]
     or a, a
     jr z, .L_00_11db
@@ -3030,7 +3030,7 @@ L_00_11c1::
     bit 5, a
     jr nz, L_00_1200
     rrca
-    jr nc, L_00_1208
+    jr nc, HandlePlayerInput
     ld h, b
     ld l, $50
     farcall L_02_4011
@@ -3045,7 +3045,7 @@ L_00_1200::
     ld l, $00
     farcall L_02_401d
     ret
-L_00_1208::
+HandlePlayerInput::  ; player 1 (slot $e0): turn the pad into a move (StartObjectMoveSliding)
     ld de, $c269
     ld hl, $c9e0
     call L_00_3549
@@ -3090,12 +3090,12 @@ L_00_1208::
     xor a, $04
     ld [hl], a
     ld a, c
-    call L_00_0846
+    call SetObjectSprite
     jr .L_00_125c
 .L_00_1256:
     ld a, c
     ld l, $e0
-    call L_00_1157
+    call StartObjectMoveSliding
 .L_00_125c:
     ld a, [$c259]
     swap a
@@ -3138,7 +3138,7 @@ L_00_1288::
     ld a, $7f
     ld [$c177], a
 .L_00_12a4:
-    call L_00_03d9
+    call GetBgCellIndexHere
     ld b, $0a
     ld h, $de
 .L_00_12ab:
@@ -3153,7 +3153,7 @@ L_00_1288::
     ld a, $7f
     ld [de], a
 .L_00_12b9:
-    call L_00_03cc
+    call NextBgCellInRow
     dec c
     jr nz, .L_00_12ae
     pop hl
@@ -3163,9 +3163,9 @@ L_00_1288::
     dec b
     jr nz, .L_00_12ab
     ret
-L_00_12c8::
+GetMetatileSlotVariant::  ; as GetMetatileSlot with the variant (wC202) taken from A
     ld [$c202], a
-L_00_12cb::
+GetMetatileSlot::  ; A = cell value: find it (with variant wC202) in the metatile cache ($c128 keys
     push hl
     push bc
     ld hl, $c128
@@ -3291,7 +3291,7 @@ L_00_12cb::
     inc h
     ld [hl], a
     dec h
-    call L_00_0631
+    call QueueMetatileLoad
     ld b, a
     xor a, a
     ld [$c202], a
@@ -3299,7 +3299,7 @@ L_00_12cb::
     pop bc
     pop hl
     ret
-L_00_1388::
+GetSpriteTileSlot::  ; A = sprite number: find it in the OBJ tile cache ($c180
     push de
     push hl
     push bc
@@ -3379,9 +3379,9 @@ L_00_1388::
     dec c
     jr nz, .L_00_13e3
     pop hl
-    call L_00_13f2
+    call QueueSpriteTileLoad
     jr .L_00_13d0
-L_00_13f2::
+QueueSpriteTileLoad::  ; queue sprite tile slot (L - $80) for LoadSpriteTiles at $c27f + wC227
     ld a, l
     sub a, $80
     ld b, a
@@ -3396,7 +3396,7 @@ L_00_13f2::
     ld [hl], a
     ei
     ret
-L_00_1407::
+QueueBgCellDraw::  ; A = metatile slot
     push hl
     push de
     push bc
@@ -3469,25 +3469,25 @@ L_00_1407::
     pop de
     pop hl
     ret
-L_00_1462::
+RedrawScreenBlank::  ; blank BGP and OBP0
     ldh a, [rOBP0]
     push af
     xor a, a
     ldh [rBGP], a
     ldh [rOBP0], a
-    call L_00_1475
+    call RedrawScreen
     ld a, $e4
     ldh [rBGP], a
     pop af
     ldh [rOBP0], a
     ret
-L_00_1475::
+RedrawScreen::  ; redraw the whole visible map: every metatile row from the scroll position (DrawRowAt
     ld hl, $c150
     ld bc, $0028
     call FillBytes
     xor a, a
     ld [$c208], a
-    call L_00_03f7
+    call GetPlayerMapAddr
     ldh a, [$ffae]
     srl a
     ld c, a
@@ -3495,7 +3495,7 @@ L_00_1475::
 .L_00_148c:
     push bc
     push hl
-    call L_00_17aa
+    call DrawRowAt
 .L_00_1491:
     ld a, [$c200]
     or a, a
@@ -3612,7 +3612,7 @@ LoadMetatiles::  ; copy metatile graphics to VRAM; cells $11-$3c from bank 11 wh
     ld a, c
     and a, $c0
     ld l, a
-    call L_00_08e4
+    call Copy64Bytes
     pop bc
     dec b
     jr z, .L_00_154a
@@ -3625,7 +3625,7 @@ LoadMetatiles::  ; copy metatile graphics to VRAM; cells $11-$3c from bank 11 wh
     ldh a, [hCurBank]
     ld [rROMB], a
     ret
-L_00_1552::
+LoadSpriteTiles::  ; VBlank: copy queued sprite metatiles (bank 13
     push hl
     push de
     ld b, $02
@@ -3667,7 +3667,7 @@ L_00_1552::
     ld a, c
     and a, $c0
     ld l, a
-    call L_00_08e4
+    call Copy64Bytes
     pop bc
     dec b
     jr z, .L_00_159a
@@ -3680,7 +3680,7 @@ L_00_1552::
     ldh a, [hCurBank]
     ld [rROMB], a
     ret
-L_00_15a2::
+FlushBgQueue::  ; VBlank: write the queued BG cells ($dd00
     push hl
     push de
     ld c, $10
@@ -3882,7 +3882,7 @@ L_00_15a2::
     ld [hl+], a
     ld [hl], $9f
     jp .L_00_1622
-L_00_16a8::
+QueuePriceTagTiles::  ; cell $70 at BG address DE: when it is in the price-tag list ($c1b0)
     ld a, [$c1b2]
     inc a
     ld a, $70
@@ -3966,10 +3966,10 @@ L_00_1701::
     ld [hl], a
     ei
     ld a, $04
-    call L_00_03b6
+    call RequestVBlankUpdate
     pop de
     jr L_00_16c3
-L_00_1714::
+DrawColumnRight::  ; scrolling right: draw the metatile column that comes into view at the right edge; HL = map cell of the screen
     ldh a, [$ffae]
     ld b, a
     rrca
@@ -4012,10 +4012,10 @@ L_00_1714::
     dec h
 .L_00_1745:
     ld bc, $0090
-L_00_1748::
+DrawColumnAt::  ; draw 10 metatiles down from map cell HL at pixel offset BC from the scroll position (cache
     ld d, h
     ld e, l
-    call L_00_03dc
+    call GetBgCellIndex
     ld h, $de
     ld c, $0a
     ldh a, [$ffae]
@@ -4036,13 +4036,13 @@ L_00_1748::
 .L_00_1769:
     call L_01_4100
     cp a, $70
-    call z, L_00_16a8
+    call z, QueuePriceTagTiles
 .L_00_1771:
-    call L_00_12cb
+    call GetMetatileSlot
     cp a, [hl]
     jr z, .L_00_177b
     ld [hl], a
-    call L_00_1407
+    call QueueBgCellDraw
 .L_00_177b:
     ld a, b
     add a, e
@@ -4056,7 +4056,7 @@ L_00_1748::
     dec c
     jr nz, .L_00_1755
     ret
-L_00_1789::
+DrawColumnLeft::  ; scrolling left: draw the metatile column that comes into view at the left edge
     ldh a, [$ffae]
     ld b, a
     rrca
@@ -4079,10 +4079,10 @@ L_00_1789::
     dec h
 .L_00_17a2:
     ld bc, $00f0
-    jp L_00_1748
-L_00_17a8::
+    jp DrawColumnAt
+DrawRowTop::  ; scrolling up: draw the metatile row that comes into view at the top (B = $f0)
     ld b, $f0
-L_00_17aa::
+DrawRowAt::  ; draw 10 (11 in area $5a) metatiles along a row from map cell HL
     ldh a, [$ffae]
     ld c, a
     rrca
@@ -4108,7 +4108,7 @@ L_00_17c4::
     ld c, $00
     ld d, h
     ld e, l
-    call L_00_03dc
+    call GetBgCellIndex
     ld h, $de
     ld c, $0a
     ld a, [wCurArea]
@@ -4135,13 +4135,13 @@ L_00_17dc::
 .L_00_17f0:
     call L_01_4100
     cp a, $70
-    call z, L_00_16a8
+    call z, QueuePriceTagTiles
 .L_00_17f8:
-    call L_00_12cb
+    call GetMetatileSlot
     cp a, [hl]
     jr z, L_00_1802
     ld [hl], a
-    call L_00_1407
+    call QueueBgCellDraw
 L_00_1802::
     ld a, e
     and a, b
@@ -4157,11 +4157,11 @@ L_00_1802::
     ld d, $f0
 .L_00_1813:
     inc de
-    call L_00_03cc
+    call NextBgCellInRow
     dec c
     jr nz, L_00_17dc
     ret
-L_00_181b::
+DrawRowBottom::  ; scrolling down: draw the metatile row that comes into view at the bottom (B = $90)
     ldh a, [$ffae]
     ld b, a
     rrca
@@ -4187,7 +4187,7 @@ L_00_181b::
 .L_00_1836:
     ld b, $90
     jp L_00_17c4
-L_00_183b::
+GlobalToSectionHalfCells::  ; overworld: turn global half-cells (E
     ldh a, [hAreaFlags]
     and a, $10
     ret z
@@ -4323,10 +4323,10 @@ IsBlocked::  ; is the half-cell (E, D) blocked? overworld: the bitmap OverworldW
     dec a
     ret
 .L_00_18fe:
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     ld [$cf4d], a
     ld b, a
     pop de
@@ -4454,19 +4454,19 @@ IsBlocked::  ; is the half-cell (E, D) blocked? overworld: the bitmap OverworldW
     and a, $08
     jr z, .L_00_19e5
     push de
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [hl]
     push hl
-    call L_00_1f11
+    call FireTrigger
     pop hl
     push af
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     ld [$cf4d], a
     pop af
     jr z, .L_00_19e4
-    call L_00_1fbd
+    call BumpCell
     pop de
     ret
 .L_00_19e4:
@@ -4515,7 +4515,7 @@ L_00_1a0e::
     ld h, $c6
     ld a, [hl]
     or a, a
-    call nz, L_00_0540
+    call nz, ClearObjectOam
     xor a, a
     ld [hl], a
     dec h
@@ -4547,11 +4547,11 @@ FindEntranceTo::  ; find the overworld entrance (kind-3 entry) whose destination
     ld d, h
     ld e, l
     ret
-L_00_1a41::
+DrawScrollEdges::  ; after a scroll step (hFF8F dy
     ld a, [$c252]
     and a, $a1
     ret nz
-    call L_00_07ad
+    call SwitchOverworldSection
     ld de, $c150
     ld c, $28
     xor a, a
@@ -4569,13 +4569,13 @@ L_00_1a41::
     or a, a
     jr nz, .L_00_1a75
     bit 7, b
-    jp z, L_00_1714
-    jp L_00_1789
+    jp z, DrawColumnRight
+    jp DrawColumnLeft
 .L_00_1a6b:
     ldh a, [$ff8f]
     bit 7, a
-    jp nz, L_00_17a8
-    jp L_00_181b
+    jp nz, DrawRowTop
+    jp DrawRowBottom
 .L_00_1a75:
     ldh a, [$ffab]
     ld l, a
@@ -4586,24 +4586,24 @@ L_00_1a41::
     ld e, [hl]
     inc h
     ld d, [hl]
-    call L_00_183b
+    call GlobalToSectionHalfCells
     ldh a, [$ff90]
     push af
     add a, e
     ld e, a
-    call L_00_0400
+    call HalfCellsToMapAddr
     ldh a, [$ff8f]
     push af
     xor a, a
     ldh [$ff8f], a
-    call L_00_07ad
+    call SwitchOverworldSection
     ldh a, [$ff90]
     bit 7, a
     jr nz, .L_00_1aa2
-    call L_00_1714
+    call DrawColumnRight
     jr .L_00_1aa5
 .L_00_1aa2:
-    call L_00_1789
+    call DrawColumnLeft
 .L_00_1aa5:
     ldh a, [$ffab]
     ld l, a
@@ -4611,40 +4611,40 @@ L_00_1a41::
     ld e, [hl]
     inc h
     ld d, [hl]
-    call L_00_183b
+    call GlobalToSectionHalfCells
     pop af
     ldh [$ff8f], a
     add a, d
     ld d, a
-    call L_00_0400
+    call HalfCellsToMapAddr
     xor a, a
     ldh [$ff90], a
-    call L_00_07ad
+    call SwitchOverworldSection
     ldh a, [$ff8f]
     bit 7, a
     jr z, .L_00_1ac9
-    call L_00_17a8
+    call DrawRowTop
     jr .L_00_1acc
 .L_00_1ac9:
-    call L_00_181b
+    call DrawRowBottom
 .L_00_1acc:
     pop af
     ldh [$ff90], a
-    jp L_00_07ad
+    jp SwitchOverworldSection
 .L_00_1ad2:
     ldh a, [$ff90]
     add a, [hl]
     ld e, a
     inc h
     ld d, [hl]
-    call L_00_0400
+    call HalfCellsToMapAddr
     ldh a, [$ff90]
     bit 7, a
     jr nz, .L_00_1ae6
-    call L_00_1714
+    call DrawColumnRight
     jr .L_00_1ae9
 .L_00_1ae6:
-    call L_00_1789
+    call DrawColumnLeft
 .L_00_1ae9:
     ldh a, [$ffab]
     ld l, a
@@ -4654,14 +4654,14 @@ L_00_1a41::
     inc h
     add a, [hl]
     ld d, a
-    call L_00_0400
+    call HalfCellsToMapAddr
     ldh a, [$ff8f]
     bit 7, a
     jr z, .L_00_1b02
-    call L_00_17a8
+    call DrawRowTop
     jr .L_00_1b05
 .L_00_1b02:
-    call L_00_181b
+    call DrawRowBottom
 .L_00_1b05:
     ldh a, [$ff8f]
     inc a
@@ -4679,7 +4679,7 @@ L_00_1a41::
     inc h
     add a, [hl]
     ld d, a
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld b, $f0
     ldh a, [$ffae]
     ld c, a
@@ -4706,7 +4706,7 @@ L_00_1a41::
     ld c, $ff
     ld d, h
     ld e, l
-    call L_00_03dc
+    call GetBgCellIndex
     ld h, $de
     ld c, $0a
     ldh a, [$ffae]
@@ -4727,13 +4727,13 @@ L_00_1a41::
 .L_00_1b5e:
     call L_01_4100
     cp a, $70
-    call z, L_00_16a8
+    call z, QueuePriceTagTiles
 .L_00_1b66:
-    call L_00_12cb
+    call GetMetatileSlot
     cp a, [hl]
     ret z
     ld [hl], a
-    jp L_00_1407
+    jp QueueBgCellDraw
 L_00_1b6f::
     ld l, a
     ld h, $cb
@@ -4829,7 +4829,7 @@ L_00_1b6f::
     ld a, $5d
     ld [de], a
     ld a, $18
-    call L_00_03b6
+    call RequestVBlankUpdate
     sfx $88
     ld h, $cb
     set 6, [hl]
@@ -4870,7 +4870,7 @@ L_00_1b6f::
     ld h, $c6
     ld a, [hl]
     or a, a
-    call nz, L_00_0540
+    call nz, ClearObjectOam
     ld [hl], $00
     call L_00_0551
 .L_00_1c3f:
@@ -4878,17 +4878,17 @@ L_00_1b6f::
     ld h, $c6
     ld a, [hl]
     or a, a
-    call nz, L_00_0540
+    call nz, ClearObjectOam
     call L_00_0551
-    call L_00_0590
+    call ClearObjectSlot
     ld hl, $c5e2
     bit 1, [hl]
-    call nz, L_00_0566
+    call nz, RemoveObject
     ld a, $ff
     ldh [$ffb2], a
     xor a, a
     ret
-L_00_1c5b::
+StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     ld h, $c3
     ld b, a
     and a, [hl]
@@ -4896,7 +4896,7 @@ L_00_1c5b::
     ld h, $c0
     bit 4, [hl]
     jr z, .L_00_1c72
-    call L_00_04fd
+    call NextRandom
     and a, $10
     jr z, .L_00_1c70
     ldh [$ffb2], a
@@ -4948,7 +4948,7 @@ L_00_1c5b::
     ld e, [hl]
     inc h
     ld d, [hl]
-    call L_00_183b
+    call GlobalToSectionHalfCells
     pop bc
     ld a, b
     add a, d
@@ -4980,7 +4980,7 @@ L_00_1c5b::
     jr z, .L_00_1cc8
     ld d, a
 .L_00_1cde:
-    call L_00_0400
+    call HalfCellsToMapAddr
     push bc
     push hl
     ldh a, [$ffab]
@@ -5060,7 +5060,7 @@ L_00_1c5b::
     pop hl
     ldh a, [$ffab]
     cp a, $e0
-    call z, L_00_1a41
+    call z, DrawScrollEdges
     pop bc
     ldh a, [$ffab]
     ld l, a
@@ -5083,7 +5083,7 @@ L_00_1c5b::
     ld [de], a
 .L_00_1d85:
     ld a, [hl]
-    jp L_00_0841
+    jp SetObjectSpriteChecked
 .L_00_1d89:
     ldh a, [$ffaa]
     rlca
@@ -5112,7 +5112,7 @@ L_00_1c5b::
     ldh a, [$ffab]
     ld l, a
     ld a, b
-    jp L_00_0841
+    jp SetObjectSpriteChecked
 .L_00_1dbc:
     ldh a, [hAreaFlags]
     and a, $40
@@ -5176,7 +5176,7 @@ L_00_1e1e::
     ld a, [hl]
 L_00_1e1f::
     call EnterArea
-    call L_00_0ba2
+    call SnapScrollToCell
     pop af
     call FindEntranceTo
     ldh a, [$ffab]
@@ -5189,12 +5189,12 @@ L_00_1e1f::
     xor a, a
     ldh [$ff8f], a
     ldh [$ff90], a
-    call L_00_07ad
+    call SwitchOverworldSection
 .L_00_1e40:
     call L_00_0a33
     call L_00_3cfc
-    jp L_00_1462
-L_00_1e49::
+    jp RedrawScreenBlank
+WrapOverworldCoord::  ; A = overworld half-cell coordinate: $ff becomes $89 and $8a becomes 0 (the 69-cell torus
     cp a, $ff
     jr nz, .L_00_1e50
     ld a, $89
@@ -5204,22 +5204,22 @@ L_00_1e49::
     ret nz
     xor a, a
     ret
-L_00_1e55::
+WrapObjectToOverworld::  ; overworld only: apply WrapOverworldCoord to x and y of object L
     ldh a, [hAreaFlags]
     and a, $10
     ret z
     push hl
     ld h, $c1
     ld a, [hl]
-    call L_00_1e49
+    call WrapOverworldCoord
     ld [hl], a
     inc h
     ld a, [hl]
-    call L_00_1e49
+    call WrapOverworldCoord
     ld [hl], a
     pop hl
     ret
-L_00_1e6a::
+ShiftObjectSprites::  ; add (-D
     push hl
     ld a, d
     cpl
@@ -5272,7 +5272,7 @@ L_00_1e6a::
     jr nz, .L_00_1e7d
     pop hl
     ret
-L_00_1ea8::
+TickTriggerTimers::  ; count down the two 16-entry trigger lists $c710 and $c730; an entry that reaches 0 frees its slot in $c700/$c720 (set to $ff)
     ld hl, $c710
     call L_00_1eb0
     ld l, $30
@@ -5295,7 +5295,7 @@ L_00_1eb0::
     dec c
     jr nz, .L_00_1eb2
     ret
-L_00_1ec6::
+CheckTriggerFiredRecently::  ; B = trigger
     ldh a, [$ffab]
     cp a, $ff
     jr z, .L_00_1ed5
@@ -5349,15 +5349,15 @@ L_00_1ec6::
     or a, $ff
     pop hl
     ret
-L_00_1f11::
+FireTrigger::  ; A = trigger value
     ld b, a
-    call L_00_1ec6
+    call CheckTriggerFiredRecently
     ret z
     ld a, l
     ld [$c25b], a
     ld a, h
     ld [$c25a], a
-L_00_1f1e::
+RunEventRecords::  ; B = trigger: run every event record of lists 5a ($c400) and 5b ($c42e) with that trigger (1:$4112); afterwards a chest
     push hl
     ld hl, $c400
     ld c, $00
@@ -5396,7 +5396,7 @@ L_00_1f1e::
     jr nc, .L_00_1f8d
     ld a, b
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $46
     jr z, .L_00_1f6b
     cp a, $47
@@ -5414,7 +5414,7 @@ L_00_1f1e::
     ret nz
     push hl
     push bc
-    call L_00_06f8
+    call MapAddrToHalfCells
     pop bc
     ld a, c
     cp a, $67
@@ -5422,13 +5422,13 @@ L_00_1f1e::
     jr z, .L_00_1f7e
     ld a, $34
 .L_00_1f7e:
-    call L_00_007d
+    call PlaySoundNearA
     pop hl
     push hl
     call L_01_4103
     pop hl
     ld a, [$c256]
-    call L_00_0424
+    call ReplaceMapCell
 .L_00_1f8d:
     or a, $ff
     ret
@@ -5464,13 +5464,13 @@ L_00_1fad::
     res 5, e
     ld [de], a
     ret
-L_00_1fbd::
+BumpCell::  ; called from IsBlocked for the cell HL an object runs into: doors $61-$64
     ldh a, [hAreaFlags]
     and a, $18
     ret nz
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $4e
     jr nz, .L_00_1fdf
     ldh a, [$ffab]
@@ -5507,17 +5507,17 @@ L_00_1fbd::
     add a, [hl]
     ld b, a
     push hl
-    call L_00_1ec6
+    call CheckTriggerFiredRecently
     ld a, b
-    call L_00_0424
+    call ReplaceMapCell
     pop hl
     push hl
-    call L_00_06f8
+    call MapAddrToHalfCells
     sfx_near $20
     pop hl
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
 .L_00_201c:
     cp a, $5b
     jr nz, .L_00_2052
@@ -5587,16 +5587,16 @@ L_00_1fbd::
     call L_00_1fad
     ld a, $41
     push hl
-    call L_00_0424
+    call ReplaceMapCell
     pop hl
     push hl
     call L_00_1f90
     pop hl
-    call L_00_06f8
+    call MapAddrToHalfCells
     sfx_near $18
     xor a, a
     ret
-L_00_2092::
+FireCellTrigger::  ; HL = map cell: when $c201 bit 3 is set (not on the overworld)
     ldh a, [hAreaFlags]
     bit 4, a
     ret nz
@@ -5613,10 +5613,10 @@ L_00_2092::
     ld a, [de]
 .L_00_20aa:
     push hl
-    call L_00_1f11
+    call FireTrigger
     pop hl
     ret
-L_00_20b0::
+ApplyCellEffects::  ; HL = map cell an object (hFFAB) has entered: special cells: $b5
     ldh a, [hAreaFlags]
     bit 4, a
     ret nz
@@ -5633,7 +5633,7 @@ L_00_20b0::
     pop bc
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $b5
     jr nz, .L_00_20e3
     ldh a, [$ffab]
@@ -5672,7 +5672,7 @@ L_00_20b0::
 .L_00_2109:
     push hl
     ld b, $07
-    call L_00_0616
+    call RunGameEvent
     pop hl
     ret
 .L_00_2111:
@@ -5731,16 +5731,16 @@ L_00_2157::
     ld a, l
     ld [$c25d], a
     push hl
-    call L_00_06f8
+    call MapAddrToHalfCells
     sfx_near $19
     pop hl
     push hl
     ld a, [hl]
     dec a
-    call L_00_0424
+    call ReplaceMapCell
     pop hl
     ret
-L_00_2171::
+RunCellEffectsUnderObject::  ; after object L moves: ApplyCellEffects and FireCellTrigger for each cell its 1x2 or 2x2 half-cells cover
     xor a, a
     ld [$c25c], a
     push hl
@@ -5756,30 +5756,30 @@ L_00_2171::
     inc h
     ld d, [hl]
     push de
-    call L_00_03ec
-    call L_00_20b0
+    call HalfCellsToMapAddrAligned
+    call ApplyCellEffects
     pop de
     bit 0, e
     jr z, .L_00_219d
     push de
     inc e
-    call L_00_0400
-    call L_00_20b0
+    call HalfCellsToMapAddr
+    call ApplyCellEffects
     pop de
 .L_00_219d:
     inc d
     push de
-    call L_00_0400
-    call L_00_2092
-    call L_00_20b0
+    call HalfCellsToMapAddr
+    call FireCellTrigger
+    call ApplyCellEffects
     call L_00_1f90
     pop de
     bit 0, e
     jr z, .L_00_21ba
     inc e
-    call L_00_0400
-    call L_00_2092
-    call L_00_20b0
+    call HalfCellsToMapAddr
+    call FireCellTrigger
+    call ApplyCellEffects
 .L_00_21ba:
     ld a, [$c25c]
     or a, a
@@ -5791,7 +5791,7 @@ L_00_2171::
 .L_00_21c8:
     pop hl
     ret
-L_00_21ca::
+MoveAllObjects::  ; step every object slot that has a movement vector (StepObject)
     ld hl, $c3e0
     ld a, [$c213]
     cp a, $81
@@ -5807,7 +5807,7 @@ L_00_21ca::
     ld h, $c3
     ld a, [hl]
     or a, a
-    call nz, L_00_222c
+    call nz, StepObject
     inc l
     jp nz, .L_00_21e0
     ret
@@ -5862,7 +5862,7 @@ L_00_2229::
     ld a, [hl]
     or a, a
     ret z
-L_00_222c::
+StepObject::  ; object L: advance its move by one tick (sub-step counters $c7xx)
     ld h, $c5
     bit 1, [hl]
     ret z
@@ -5931,7 +5931,7 @@ L_00_222c::
     ld a, [$c252]
     and a, $a1
     jr nz, .L_00_22c8
-    call L_00_1e6a
+    call ShiftObjectSprites
     ld a, $01
     ld [$c20e], a
     jr .L_00_22c8
@@ -5970,7 +5970,7 @@ L_00_222c::
     ld a, [hl]
     or a, a
     ret nz
-    call L_00_1e55
+    call WrapObjectToOverworld
     ld a, l
     ldh [$ffab], a
     cp a, $e2
@@ -5982,7 +5982,7 @@ L_00_222c::
     res 5, [hl]
 .L_00_22e0:
     ld h, $c3
-    jp L_00_2171
+    jp RunCellEffectsUnderObject
 PlaceOnArrival::  ; put object L on the entry at DE: its cell doubled, or on the overworld the entrance position at $c500
     ld h, $c1
     ldh a, [hAreaFlags]
@@ -6116,11 +6116,11 @@ L_00_2382::
     ld e, d
     ld d, a
     push de
-    call L_00_0400
+    call HalfCellsToMapAddr
     pop de
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $5c
     jr nz, .L_00_23ab
     sfx_near $14
@@ -6379,25 +6379,25 @@ TakeWarp::  ; warp through the entry at HL-1: load area byte 2, place the player
     call PlaceOnArrival
 .L_00_2532:
     call L_00_230c
-    call L_00_0ba2
+    call SnapScrollToCell
     ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_00_2546
     xor a, a
     ldh [$ff8f], a
     ldh [$ff90], a
-    call L_00_07ad
+    call SwitchOverworldSection
 .L_00_2546:
     call L_00_3cfc
-    call L_00_03f7
+    call GetPlayerMapAddr
     farcall L_02_4005
     call L_00_0a33
     call L_00_3e34
     ldh a, [rLCDC]
     cp a, $80
     jr nz, L_00_2562
-    call L_00_02d2
-    call L_00_1462
+    call EnableLcd
+    call RedrawScreenBlank
 L_00_2562::
     pop hl
     ret
@@ -6407,7 +6407,7 @@ EnterArea::  ; load area A (far call to LoadArea) and map bank 1 again
     ld a, $01
     rst $08
     ret
-L_00_256d::
+BarLengthFromValue::  ; A = value: ((A + 7) / 8) & 15 + $f6: the number of bar segments (status bar rows count it up)
     add a, $07
     rrca
     rrca
@@ -6415,7 +6415,7 @@ L_00_256d::
     and a, $0f
     add a, $f6
     ret
-L_00_2577::
+ApplyVBlankUpdates::  ; VBlank: do the HUD work requested in hFF9A (see RequestVBlankUpdate): digits at $9ce0
     push hl
     push bc
     push de
@@ -6439,16 +6439,16 @@ L_00_2577::
     rrca
     jr nc, .L_00_25ee
     ld a, [$d634]
-    call L_00_256d
+    call BarLengthFromValue
     ld d, a
     ld a, [$d636]
-    call L_00_256d
+    call BarLengthFromValue
     ld e, a
     ld a, [$cce0]
-    call L_00_256d
+    call BarLengthFromValue
     ld b, a
     ld a, [$d635]
-    call L_00_256d
+    call BarLengthFromValue
     ld c, a
     ld hl, $9d00
 .L_00_25ba:
@@ -6517,7 +6517,7 @@ L_00_2577::
     ld de, $8fc0
     ld b, $f7
     ld a, [$d617]
-L_00_2617::
+LoadItemIconTiles::  ; A = item (0 means 5)
     or a, a
     jr nz, .L_00_261c
     ld a, $05
@@ -6549,7 +6549,7 @@ L_00_263c::
     ld de, $8f80
     ld a, [$d618]
     ld b, $ef
-    jr L_00_2617
+    jr LoadItemIconTiles
 .L_00_2649:
     ld b, $00
 L_00_264b::
@@ -6583,7 +6583,7 @@ L_00_2654::
 .L_00_2670:
     pop hl
     ret
-L_00_2672::
+HandlePlayer2Input::  ; player 2 (slot $e1
     ldh a, [$ff93]
     or a, a
     ret z
@@ -6684,11 +6684,11 @@ L_00_2672::
     xor a, $04
     ld [hl], a
     ld a, c
-    call L_00_0846
+    call SetObjectSprite
     jr .L_00_272a
 .L_00_2726:
     ld a, c
-    call L_00_1157
+    call StartObjectMoveSliding
 .L_00_272a:
     pop bc
 .L_00_272b:
@@ -6749,7 +6749,7 @@ L_00_276b::
     jr z, .L_00_27c3
     ld a, $5e
     call EnterArea
-    call L_00_0ba2
+    call SnapScrollToCell
     ld hl, $c1e0
     ld de, $c1e1
     ld a, [$c213]
@@ -6786,9 +6786,9 @@ L_00_276b::
     ld [$c252], a
     ld [$c9ba], a
     ld [$c9bb], a
-    call L_00_1462
-    jp L_00_02d2
-L_00_27e1::
+    call RedrawScreenBlank
+    jp EnableLcd
+FindFreeMissile::  ; find a free missile record (10 bytes from $d7c3); NZ and HL = record
     ld hl, $d7c3
 .L_00_27e4:
     ld a, [hl]
@@ -6807,12 +6807,12 @@ L_00_27e1::
     cp a, $f9
     jr nz, .L_00_27e4
     ret
-L_00_27f8::
+FreeMissile::  ; HL = missile record: clear its OAM sprites
     push hl
     push bc
     ld a, [hl]
     or a, a
-    call nz, L_00_0540
+    call nz, ClearObjectOam
     dec l
     dec l
     dec l
@@ -6848,7 +6848,7 @@ L_00_27f8::
     pop bc
     pop hl
     ret
-L_00_2828::
+MissileSlotFromRecord::  ; A = missile record's low byte - 3: A = $80 + 2 * record number (its object slot)
     ld d, a
     ld e, $00
     ld a, $c0
@@ -6904,7 +6904,7 @@ L_00_285e::
     ld e, a
     ld d, $c2
     ld a, [de]
-    call L_00_0802
+    call VectorToDirection
     ld h, $c1
     ld e, [hl]
     inc h
@@ -6964,7 +6964,7 @@ L_00_2889::
     ld a, [hl]
     cp a, $4c
     jr nz, .L_00_28ec
-    call L_00_0566
+    call RemoveObject
     jr .L_00_28e3
 .L_00_28cf:
     inc l
@@ -6991,19 +6991,19 @@ L_00_2889::
 L_00_28f0::
     push de
     call L_00_285e
-    call L_00_0400
+    call HalfCellsToMapAddr
     pop bc
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $4d
     jr nz, .L_00_2919
     push bc
     call L_01_4103
     push hl
-    call L_00_0424
+    call ReplaceMapCell
     pop hl
-    call L_00_06f8
+    call MapAddrToHalfCells
     sfx_near $40
     call L_00_367b
     pop de
@@ -7053,7 +7053,7 @@ L_00_291c::
     jr nz, .L_00_2950
     rlca
 .L_00_2950:
-    jp L_00_03b6
+    jp RequestVBlankUpdate
 L_00_2953::
     ld a, $08
 L_00_2955::
@@ -7097,7 +7097,7 @@ L_00_296e::
     ld a, $02
     bit 7, e
     ret nz
-    jp L_00_03b6
+    jp RequestVBlankUpdate
 L_00_298b::
     call L_00_2953
     jr nz, .L_00_2a07
@@ -7110,7 +7110,7 @@ L_00_298b::
     ld e, a
     ld d, $c2
     ld a, [de]
-    call L_00_0802
+    call VectorToDirection
     ld h, $c1
     ld e, [hl]
     inc h
@@ -7142,7 +7142,7 @@ L_00_298b::
 .L_00_29c8:
     call L_00_283a
     push de
-    call L_00_0400
+    call HalfCellsToMapAddr
     pop de
     pop bc
     ld a, [hl]
@@ -7348,7 +7348,7 @@ L_00_2add::
     ld b, $08
     ldh a, [$ffa8]
     push af
-    call L_00_0616
+    call RunGameEvent
     pop af
     ldh [$ffa8], a
 .L_00_2b0c:
@@ -7404,7 +7404,7 @@ L_00_2b3a::
 .L_00_2b56:
     push hl
     push de
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [hl]
     pop de
     pop hl
@@ -7558,7 +7558,7 @@ L_00_2c2a::
     bit 7, l
     ret nz
     ld a, $02
-    jp L_00_03b6
+    jp RequestVBlankUpdate
 L_00_2c59::
     ld a, [hl]
     or a, a
@@ -7606,7 +7606,7 @@ L_00_2c95::
 L_00_2c9a::
     xor a, a
 L_00_2c9b::
-    call L_00_0642
+    call SpawnMissile
     pop hl
     ld [hl], a
     xor a, a
@@ -7808,7 +7808,7 @@ L_00_2d2a::
     jr nz, .L_00_2e03
     sfx_near $23
     set 5, h
-    call L_00_04fd
+    call NextRandom
     and a, $38
     add a, $18
     ld l, a
@@ -7994,10 +7994,10 @@ L_00_2eae::
     pop af
     pop de
     jr nz, .L_00_2f12
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     call L_00_2157
     xor a, a
     jr .L_00_2f2a
@@ -8036,21 +8036,21 @@ L_00_2eae::
     push hl
     ld a, [hl]
     call L_00_2e31
-    call L_00_0400
+    call HalfCellsToMapAddr
     push hl
     call L_01_4103
     pop hl
     push hl
     ld a, [$c256]
-    call L_00_0424
+    call ReplaceMapCell
     pop hl
-    call L_00_06f8
+    call MapAddrToHalfCells
     sfx_near $02
     ld bc, $0600
     ld hl, $1f10
     xor a, a
     ld [$c26b], a
-    call L_00_0642
+    call SpawnMissile
     jr .L_00_2f2d
 .L_00_2f67:
     inc a
@@ -8065,12 +8065,12 @@ L_00_2eae::
     ld a, [hl]
     call L_00_2e31
     sfx_near $38
-    call L_00_0400
+    call HalfCellsToMapAddr
     pop bc
     push bc
     ld a, c
     push hl
-    call L_00_0424
+    call ReplaceMapCell
     pop hl
     pop bc
     ld a, c
@@ -8119,7 +8119,7 @@ L_00_2f94::
     ld b, l
     ld l, $18
     xor a, a
-    call L_00_0642
+    call SpawnMissile
 .L_00_2fc3:
     pop hl
     pop bc
@@ -8140,7 +8140,7 @@ L_00_2fc7::
     ld b, $1a
     ld l, $08
     xor a, a
-    call L_00_0642
+    call SpawnMissile
     pop bc
     pop de
     pop hl
@@ -8227,7 +8227,7 @@ L_00_2fe9::
     ld a, l
     sub a, $04
     ld l, a
-    call L_00_2828
+    call MissileSlotFromRecord
     ld e, a
     ld d, $d7
     ld a, [de]
@@ -8356,7 +8356,7 @@ L_00_2fe9::
     dec l
     ld a, l
     sub a, $07
-    call L_00_2828
+    call MissileSlotFromRecord
     ld e, a
     ld d, $d7
     ld a, [hl]
@@ -8391,7 +8391,7 @@ L_00_2fe9::
     dec l
     ld e, [hl]
     ld h, c
-    call L_00_09b2
+    call SpawnMissileRing
 .L_00_3124:
     pop bc
     pop hl
@@ -8417,7 +8417,7 @@ L_00_3139::
     ret z
     ld a, d
     ld d, $c0
-    call L_00_1388
+    call GetSpriteTileSlot
     ld [de], a
     inc e
     inc e
@@ -8447,7 +8447,7 @@ L_00_314d::
     jp L_00_323c
 L_00_316a::
     pop hl
-    jp L_00_27f8
+    jp FreeMissile
 L_00_316e::
     pop hl
     push hl
@@ -8584,7 +8584,7 @@ L_00_3181::
     inc l
     ld h, [hl]
     ld l, $08
-    call L_00_0642
+    call SpawnMissile
     pop hl
     pop bc
     ld de, $fa00
@@ -8670,7 +8670,7 @@ L_00_326d::
 .L_00_3294:
     ld a, d
     ld d, $c0
-    call L_00_1388
+    call GetSpriteTileSlot
     add a, b
     ld [de], a
     inc e
@@ -8712,7 +8712,7 @@ L_00_32a6::
     jr nz, .L_00_32cc
     ld a, $2b
 .L_00_32cc:
-    call L_00_007d
+    call PlaySoundNearA
     pop hl
     pop de
     ld a, $17
@@ -8788,7 +8788,7 @@ L_00_32a6::
     ld e, a
     ld d, $c0
     ld a, b
-    call L_00_1388
+    call GetSpriteTileSlot
     ld b, a
     bit 5, l
     jr z, .L_00_3342
@@ -9028,14 +9028,14 @@ L_00_3359::
     ld [hl], a
     pop hl
     jp .L_00_3387
-L_00_3472::
+PreloadPlayerSpriteTiles::  ; GetSpriteTileSlot for the 5 sprites that follow the player's current sprite $c4e0
     ld a, [$c4e0]
     inc a
     ld b, a
     ld c, $05
 .L_00_3479:
     ld a, b
-    call L_00_1388
+    call GetSpriteTileSlot
     inc b
     dec c
     jr nz, .L_00_3479
@@ -9089,7 +9089,7 @@ L_00_3482::
     rrca
     rrca
     add a, b
-    call L_00_1388
+    call GetSpriteTileSlot
     ld b, a
     ld h, $c0
     ld a, d
@@ -9105,7 +9105,7 @@ L_00_3482::
     ld [hl+], a
     ld a, c
     ld [hl], a
-    jp L_00_08df
+    jp RequestOamDma
 L_00_34e2::
     ld hl, $c927
     ld c, $04
@@ -9138,7 +9138,7 @@ L_00_34f9::
     add a, $e0
     ld l, a
     ld a, [bc]
-    jp L_00_0846
+    jp SetObjectSprite
 L_00_3510::
     ld e, a
     ld d, $d7
@@ -9283,7 +9283,7 @@ L_00_35dd::
     and a, $18
     ret nz
     push hl
-    call L_00_04fd
+    call NextRandom
     ld c, a
     and a, $0f
     ld d, a
@@ -9343,10 +9343,10 @@ L_00_35dd::
     res 0, d
     push de
     push bc
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $1f
     jr z, .L_00_3659
     cp a, $60
@@ -9369,14 +9369,14 @@ L_00_35dd::
     ret
 .L_00_3664:
     ld h, $5f
-    call L_00_09b2
+    call SpawnMissileRing
     pop hl
     ret
 .L_00_366b:
     inc d
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, $36
-    call L_00_0424
+    call ReplaceMapCell
     pop hl
     ret
 L_00_3676::
@@ -9390,7 +9390,7 @@ L_00_367b::
     ld hl, $1f10
     xor a, a
     ld [$c26b], a
-    call L_00_0642
+    call SpawnMissile
     xor a, a
     ld [$c268], a
     ret
@@ -9569,7 +9569,7 @@ L_00_37c8::
     ld h, $c6
     ld a, [hl]
     or a, a
-    call nz, L_00_0540
+    call nz, ClearObjectOam
     call L_00_3676
     pop hl
     call L_00_0551
@@ -9585,7 +9585,7 @@ L_00_37c8::
     cp a, $ff
     jr z, .L_00_37fd
     ld c, $06
-    call L_00_076e
+    call GetActorRecordAddr
     ld a, [de]
     and a, $0f
     add a, $01
@@ -9593,13 +9593,13 @@ L_00_37c8::
     ld e, a
     ld a, [$cf0d]
     rrca
-    call L_00_0a12
+    call AddBcdByteToCounter
 .L_00_37fd:
     pop hl
     ld a, $ff
     ld [$cf0d], a
 .L_00_3803:
-    jp L_00_0590
+    jp ClearObjectSlot
 L_00_3806::
     push hl
     ld h, $ce
@@ -9839,7 +9839,7 @@ L_00_38ad::
     jr nz, .L_00_393b
     ld a, $02
     push bc
-    call L_00_03b6
+    call RequestVBlankUpdate
     pop bc
 .L_00_393b:
     ld a, [de]
@@ -9958,7 +9958,7 @@ L_00_39c2::
     ld a, [hl]
     dec a
     ld c, $08
-    call L_00_076e
+    call GetActorRecordAddr
 .L_00_39f4:
     ld a, d
     ld [$cf06], a
@@ -10024,7 +10024,7 @@ L_00_39c2::
     cp a, $6c
     jr nz, .L_00_3a6a
     push hl
-    call L_00_057c
+    call FindFreeObjectSlot
     ld e, l
     pop hl
     jr nz, .L_00_3a6a
@@ -10046,7 +10046,7 @@ L_00_39c2::
     cp a, $e0
     ret nz
     ld a, $02
-    jp L_00_03b6
+    jp RequestVBlankUpdate
 L_00_3a73::
     ld h, $ce
     bit 7, [hl]
@@ -10059,7 +10059,7 @@ L_00_3a73::
     ld h, $cf
     ld l, [hl]
     jr .L_00_3a78
-L_00_3a82::
+CheckMissileHits::  ; for every live missile record
     ld hl, $d7c3
 L_00_3a85::
     ld a, [hl]
@@ -10132,7 +10132,7 @@ L_00_3aab::
     inc l
     inc l
     inc l
-    call L_00_27f8
+    call FreeMissile
     jr L_00_3aa8
 .L_00_3ae0:
     push bc
@@ -10172,7 +10172,7 @@ L_00_3aab::
     ld a, [hl+]
     and a, $20
     jr z, .L_00_3b1d
-    call L_00_04fd
+    call NextRandom
     and a, $10
     jr z, .L_00_3b1d
     pop bc
@@ -10267,7 +10267,7 @@ L_00_3b94::
     ldh a, [hAreaFlags]
     and a, $20
     ret nz
-    call L_00_0400
+    call HalfCellsToMapAddr
     farcall L_02_4008
     ld a, [$c26e]
     or a, a
@@ -10281,9 +10281,9 @@ L_00_3ba9::
     ld a, [$c252]
     and a, $a1
     ret nz
-    call L_00_0ba2
-    call L_00_1475
-    jp L_00_0bb3
+    call SnapScrollToCell
+    call RedrawScreen
+    jp FreeNonPlayerSprites
 .L_00_3bbf:
     cp a, $e1
     jr nz, .L_00_3bd8
@@ -10303,7 +10303,7 @@ L_00_3ba9::
     ld a, [hl]
     or a, a
     ret z
-    call L_00_0540
+    call ClearObjectOam
     xor a, a
     ld [hl], a
     ret
@@ -10311,7 +10311,7 @@ L_00_3be3::
     push hl
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     ld b, a
     srl a
     ld h, $40
@@ -10327,7 +10327,7 @@ L_00_3be3::
 L_00_3bfb::
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $68
     ret c
     cp a, $6c
@@ -10364,7 +10364,7 @@ L_00_3bfb::
     jr nz, .L_00_3c48
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $68
     jr c, .L_00_3c45
     cp a, $6c
@@ -10384,7 +10384,7 @@ L_00_3bfb::
     call L_00_3be3
     jr nz, .L_00_3c72
 .L_00_3c5b:
-    call L_00_06f8
+    call MapAddrToHalfCells
     ldh a, [$ffab]
     ld l, a
     ld h, $cb
@@ -10405,13 +10405,13 @@ L_00_3bfb::
 L_00_3c75::
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $66
     ret nz
     push hl
     ld d, [hl]
     push de
-    call L_00_06f8
+    call MapAddrToHalfCells
     ld b, d
     ld c, e
     ld hl, wMap
@@ -10425,7 +10425,7 @@ L_00_3c75::
     push de
     push hl
     push bc
-    call L_00_06f8
+    call MapAddrToHalfCells
     pop bc
     push de
     ld a, d
@@ -10593,10 +10593,10 @@ L_00_3d4f::
     push hl
     call L_00_3cfc
     pop hl
-    call L_00_0ba2
-    call L_00_07ad
-    call L_00_1462
-    jp L_00_02d2
+    call SnapScrollToCell
+    call SwitchOverworldSection
+    call RedrawScreenBlank
+    jp EnableLcd
 .L_00_3d8a:
     ld hl, $d639
     bit 7, [hl]
@@ -10617,18 +10617,18 @@ L_00_3d4f::
     jr nz, .L_00_3d9b
     ld a, [$cf50]
     call EnterArea
-    call L_00_0ba2
+    call SnapScrollToCell
     ld hl, $c2e0
     call L_01_4130
     xor a, a
     ldh [$ff8f], a
     ldh [$ff90], a
-    call L_00_07ad
-    call L_00_0a37
+    call SwitchOverworldSection
+    call SavePlayerPositions
     ld a, [$c252]
     and a, $a1
     jr nz, .L_00_3dc9
-    call L_00_1462
+    call RedrawScreenBlank
 .L_00_3dc9:
     ld a, [$cf4f]
     ld l, a
@@ -10675,7 +10675,7 @@ L_00_3d4f::
     jr nz, .L_00_3e04
     ld a, b
     call EnterArea
-    call L_00_0ba2
+    call SnapScrollToCell
     ld l, $e0
     ld de, wEntries
     call PlaceOnArrival
@@ -10687,7 +10687,7 @@ L_00_3d4f::
     call PlaceOnArrival
 .L_00_3e2e:
     call L_00_0a33
-    jp L_00_1462
+    jp RedrawScreenBlank
 L_00_3e34::
     ld a, [$d638]
     ld c, a
@@ -10852,15 +10852,15 @@ L_00_3eed::
     ldh [rLCDC], a
     ld a, b
     call EnterArea
-    call L_00_0ba2
+    call SnapScrollToCell
     call L_00_3cfc
     call L_00_2322
-    call L_00_03f7
+    call GetPlayerMapAddr
     farcall L_02_4005
-    call L_00_1462
+    call RedrawScreenBlank
     ld a, $c4
     ldh [rOBP0], a
-    jp L_00_02d2
+    jp EnableLcd
 .L_00_3f70:
     ld hl, $cf00
     ld de, $c1e0

@@ -132,9 +132,11 @@ because a sprite, darkness or animation was on the square; not checked further.
 | = *c* | remember the first cell *b* of the map (`$c25a`): where a following item with byte 2 bit 6 appears |
 | other | every cell *b* of the map becomes *c* (`L_00_0424`) |
 
-`L_00_1f1e` runs every record whose trigger is the value in B. The value comes from `L_00_1f11`, which first
-records it per object in `$c700`/`$c710` (`L_00_1ec6`), so each trigger fires once. Kind-2 action `$29` clears that
-record (§9). The triggers are:
+`RunEventRecords` (0:`$1f1e`) runs every record whose trigger is the value in B. The value comes from `FireTrigger`
+(0:`$1f11`), which first checks a per-player list (`CheckTriggerFiredRecently`, 0:`$1ec6`): values at `$c700` and
+`$c720`, each with a 16-tick timer at `$c710`/`$c730` that the main loop counts down (0:`$1ea8`). A trigger value
+already in the list does not fire. When its timer runs out the slot is freed, so the same trigger can fire again
+about 16 frames later (read in the code, not observed). Kind-2 action `$29` clears the lists (§9). The triggers are:
 
 - **a cell value**: the cell that the player (or another object) walks into, 0:`$20aa` and 0:`$19b7`; `$c25a`
   then holds its address. Mostly event cells `$d5`–`$ee`, but also chests (`$47`), `$46`, `$4f`, `$65`, `$67`,

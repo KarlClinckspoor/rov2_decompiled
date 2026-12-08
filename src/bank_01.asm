@@ -139,7 +139,7 @@ L_01_483d::
     ldh a, [$ffa9]
     add a, b
     ld [$cf40], a
-    call L_00_04fd
+    call NextRandom
     ldh [$ffa9], a
     jp $c220
 .L_01_4892:
@@ -272,12 +272,12 @@ L_01_492c::
     pop bc
     push bc
     ld a, c
-    call L_00_0802
+    call VectorToDirection
     ld a, c
     pop bc
     push bc
     add a, b
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     pop bc
     ret
@@ -345,10 +345,10 @@ L_01_4975::
 .L_01_499e:
     push bc
     push hl
-    call L_00_0168
+    call IsBlockedEntry
     jr nz, .L_01_49b8
     inc e
-    call L_00_0168
+    call IsBlockedEntry
     jr nz, .L_01_49b8
     dec e
     pop hl
@@ -580,7 +580,7 @@ L_01_4aa3::
     inc a
     ld [hl], a
     dec a
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     jp L_01_4c92
 L_01_4ac5::
@@ -938,7 +938,7 @@ L_01_4c2b::
 L_01_4c92::
     push bc
     ldh [$ffad], a
-    call L_00_015f
+    call StartObjectMoveEntry
     pop bc
 L_01_4c99::
     ldh a, [$ffab]
@@ -998,7 +998,7 @@ L_01_4cbc::
 L_01_4cea::
     ld l, b
     call L_01_4d9d
-    call L_00_0802
+    call VectorToDirection
     ldh a, [$ffa9]
     ld b, a
     ld a, c
@@ -1008,15 +1008,15 @@ L_01_4cea::
     jr z, .L_01_4cfe
     sub a, $02
 .L_01_4cfe:
-    call L_00_0821
+    call DirectionToVector
     jr L_01_4cb4
 L_01_4d03::
     ld l, b
     call L_01_4d9d
-    call L_00_0802
+    call VectorToDirection
     ld a, c
     xor a, $04
-    call L_00_0821
+    call DirectionToVector
     jr L_01_4cb4
 L_01_4d12::
     ldh a, [$ffab]
@@ -1027,7 +1027,7 @@ L_01_4d12::
 .L_01_4d1a:
     ld c, a
     push bc
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     call L_01_4c92
     pop bc
@@ -1278,7 +1278,7 @@ L_01_4e57::
     ldh [$ff90], a
 L_01_4e69::
     call L_01_4d9d
-    call L_00_0802
+    call VectorToDirection
     ld h, $c9
     ldh a, [$ff8f]
     ld b, a
@@ -1467,7 +1467,7 @@ L_01_4f40::
     push bc
     ld a, l
     ldh [$ffab], a
-    call L_00_0168
+    call IsBlockedEntry
     pop bc
     ld a, b
     ldh [$ffab], a
@@ -1514,7 +1514,7 @@ L_01_4f8c::
 .L_01_4fa0:
     ld h, $c0
     ld l, e
-    call L_00_0156
+    call GetSpriteTileSlotEntry
     bit 5, c
     jr z, .L_01_4fac
     add a, $02
@@ -1556,15 +1556,15 @@ L_01_4fbe::
     ld c, [hl]
     ld [hl], a
     ld a, c
-    jp L_00_015f
+    jp StartObjectMoveEntry
 .L_01_4fe8:
     ldh a, [$ffa9]
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     ld h, $cf
     ld [hl], a
     push hl
-    call L_00_015f
+    call StartObjectMoveEntry
     pop hl
     ld h, $c3
     ld a, [hl]
@@ -1618,7 +1618,7 @@ L_01_5015::
     dec a
     ld c, $00
     ld [hl], c
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     call L_01_4c92
     ret nz
@@ -1633,7 +1633,7 @@ L_01_5015::
     call L_01_4caf
     jr z, .L_01_506e
     ldh a, [$ffad]
-    call L_00_0802
+    call VectorToDirection
     jr .L_01_5079
 .L_01_506e:
     call L_01_4aa3
@@ -1661,10 +1661,10 @@ L_01_507f::
     jr z, .L_01_509a
     ld c, $00
     ld [hl], c
-    call L_00_0821
+    call DirectionToVector
     jp L_01_4cb4
 .L_01_509a:
-    call L_00_0821
+    call DirectionToVector
     call L_01_4cb4
     ldh a, [$ffab]
     ld l, a
@@ -1700,10 +1700,10 @@ L_01_507f::
     pop bc
     jr nz, .L_01_50e5
     ld a, c
-    call L_00_0802
+    call VectorToDirection
     ld a, c
     xor a, $04
-    call L_00_0821
+    call DirectionToVector
     push bc
     call L_01_4cb4
     pop bc
@@ -1713,7 +1713,7 @@ L_01_507f::
     ld l, a
     ld h, $cf
     ld a, c
-    call L_00_0802
+    call VectorToDirection
     ld a, c
     or a, b
     ld [hl], a
@@ -1767,7 +1767,7 @@ L_01_5128::
     dec a
     ld c, $00
     ld [hl], c
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     call L_01_4c92
     ret nz
@@ -1896,7 +1896,7 @@ L_01_51f2::
     ld h, $cf
     ld a, [hl]
     xor a, b
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     call L_01_4c92
     pop bc
@@ -1978,7 +1978,7 @@ L_01_527d::
     dec a
     ld c, $00
     ld [hl], c
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     call L_01_4c92
     ret nz
@@ -1993,7 +1993,7 @@ L_01_527d::
     call L_01_4caf
     jr z, .L_01_52c7
     ldh a, [$ffad]
-    call L_00_0802
+    call VectorToDirection
     jr .L_01_52d2
 .L_01_52c7:
     call L_01_4aa3
@@ -2011,7 +2011,7 @@ L_01_527d::
     ld e, [hl]
     inc h
     ld d, [hl]
-    call L_00_0400
+    call HalfCellsToMapAddr
     ldh a, [$ffac]
     add a, $05
     ld e, a
@@ -2022,7 +2022,7 @@ L_01_527d::
     ld b, a
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $5e
     jr nz, .L_01_52f9
     cp a, b
@@ -2040,7 +2040,7 @@ L_01_527d::
     ret nc
 .L_01_5309:
     ld a, b
-    jp L_00_0424
+    jp ReplaceMapCell
 L_01_530d::
     call L_01_4c99
     ret nz
@@ -2083,7 +2083,7 @@ L_01_530d::
     inc a
     ld [hl], a
     dec a
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     call L_01_4c92
     jp L_01_4aa3
@@ -2173,7 +2173,7 @@ L_01_538c::
     jr nz, .L_01_53d7
 .L_01_53e2:
     ld a, $01
-    call L_00_03b6
+    call RequestVBlankUpdate
     jr .L_01_53f9
 .L_01_53e9:
     set 5, l
@@ -2221,7 +2221,7 @@ L_01_5404::
     dec a
     ld c, $00
     ld [hl], c
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     call L_01_4c92
     ret nz
@@ -2233,7 +2233,7 @@ L_01_5404::
     call L_01_4caf
     jr z, .L_01_5448
     ldh a, [$ffad]
-    call L_00_0802
+    call VectorToDirection
     jr .L_01_5453
 .L_01_5448:
     call L_01_4aa3
@@ -2303,10 +2303,10 @@ L_01_549c::
     jr z, .L_01_54b7
     ld c, $00
     ld [hl], c
-    call L_00_0821
+    call DirectionToVector
     jp L_01_4cb4
 .L_01_54b7:
-    call L_00_0821
+    call DirectionToVector
     call L_01_4cb4
     ldh a, [$ffab]
     ld l, a
@@ -2342,10 +2342,10 @@ L_01_549c::
     pop bc
     jr nz, .L_01_5502
     ld a, c
-    call L_00_0802
+    call VectorToDirection
     ld a, c
     xor a, $04
-    call L_00_0821
+    call DirectionToVector
     push bc
     call L_01_4cb4
     pop bc
@@ -2355,7 +2355,7 @@ L_01_549c::
     ld l, a
     ld h, $cf
     ld a, c
-    call L_00_0802
+    call VectorToDirection
     ld a, c
     or a, b
     ld [hl], a
@@ -2427,7 +2427,7 @@ L_01_5569::
     ret
 L_01_5580::
     push bc
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     call L_01_4c92
     pop bc
@@ -2607,7 +2607,7 @@ L_01_5683::
     ldh a, [$ffae]
     dec a
     ld b, a
-    call L_00_04fd
+    call NextRandom
     and a, b
     ld [hl], a
     ld e, a
@@ -2615,7 +2615,7 @@ L_01_5683::
     ld a, [$c205]
     dec a
     ld b, a
-    call L_00_04fd
+    call NextRandom
     and a, b
     ld [hl], a
     ld d, a
@@ -2766,7 +2766,7 @@ L_01_5775::
     set 4, [hl]
     jr .L_01_57dd
 .L_01_579f:
-    call L_00_0821
+    call DirectionToVector
     call L_01_4cb4
     jr nz, .L_01_57ab
     ld h, $cf
@@ -2821,7 +2821,7 @@ L_01_5775::
     push hl
     ld l, b
     call L_01_4d9d
-    call L_00_0802
+    call VectorToDirection
     ld a, c
     xor a, $04
     call L_01_49bb
@@ -2844,7 +2844,7 @@ L_01_5775::
     and a, $3e
     jr nz, .L_01_583f
 .L_01_581c:
-    call L_00_04fd
+    call NextRandom
     and a, $1f
     add a, $10
     ld [hl], a
@@ -2965,7 +2965,7 @@ L_01_58cb::
     ld l, b
     push hl
     call L_01_4d9d
-    call L_00_0802
+    call VectorToDirection
     pop hl
     ld h, $c1
     ld e, [hl]
@@ -3062,7 +3062,7 @@ L_01_5915::
     ld a, [hl]
     or a, a
     ret z
-    call L_00_0540
+    call ClearObjectOam
     xor a, a
     ld [hl], a
     ret
@@ -3318,7 +3318,7 @@ L_01_5a70::
     jr z, .L_01_5b1c
 .L_01_5b01:
     dec a
-    call L_00_0821
+    call DirectionToVector
     ldh a, [$ffab]
     ld l, a
     ld a, c
@@ -3414,7 +3414,7 @@ L_01_5b68::
     dec h
     ld [hl], b
     dec a
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     jp L_01_48d5
 .L_01_5b9b:
@@ -3574,7 +3574,7 @@ L_01_5b68::
     ldh a, [$ffaf]
     ld l, a
     ld a, c
-    call L_00_0802
+    call VectorToDirection
     ld h, $c8
     inc c
     ld [hl], c
@@ -3762,9 +3762,9 @@ L_01_5d19::
     ld l, [hl]
     ld e, l
     ld l, [hl]
-    call L_00_0566
+    call RemoveObject
     pop hl
-    call L_00_0566
+    call RemoveObject
     ld l, c
     ld [hl], e
     ld l, e
@@ -3773,7 +3773,7 @@ L_01_5d19::
     ld h, $c6
     ld a, [hl]
     or a, a
-    call nz, L_00_0540
+    call nz, ClearObjectOam
     xor a, a
     ld [hl], a
     ld l, e
@@ -3796,10 +3796,10 @@ L_01_5d19::
 .L_01_5ddf:
     push bc
     inc d
-    call L_00_0168
+    call IsBlockedEntry
     jr nz, .L_01_5e64
     inc e
-    call L_00_0168
+    call IsBlockedEntry
     jr nz, .L_01_5e64
     dec e
     pop bc
@@ -3811,7 +3811,7 @@ L_01_5d19::
     ld b, l
     ld l, [hl]
     push hl
-    call L_00_057c
+    call FindFreeObjectSlot
     jr nz, .L_01_5e64
     pop de
     call L_01_5d0c
@@ -3819,10 +3819,10 @@ L_01_5d19::
     ld a, l
     ld [de], a
     push hl
-    call L_00_057c
+    call FindFreeObjectSlot
     jr z, .L_01_5e13
     pop hl
-    call L_00_0590
+    call ClearObjectSlot
     jp .L_01_5d83
 .L_01_5e13:
     pop de
@@ -3847,7 +3847,7 @@ L_01_5d19::
     push bc
     ld a, [hl]
     or a, a
-    call nz, L_00_0540
+    call nz, ClearObjectOam
     xor a, a
     ld [hl], a
     pop bc
@@ -3999,7 +3999,7 @@ L_01_5ef4::
 .L_01_5f13:
     push bc
     ld e, a
-    call L_00_0821
+    call DirectionToVector
     ld h, $cf
     ld a, [hl]
     and a, $c0
@@ -4007,7 +4007,7 @@ L_01_5ef4::
     ld [hl], a
     ld a, c
     push hl
-    call L_00_015f
+    call StartObjectMoveEntry
     pop hl
     pop bc
     ld h, $c3
@@ -4044,7 +4044,7 @@ L_01_5ef4::
     add a, b
     ld h, $c0
     ld l, e
-    call L_00_0156
+    call GetSpriteTileSlotEntry
     ld [hl+], a
     inc l
     inc l
@@ -4146,7 +4146,7 @@ L_01_5f70::
     push de
     push hl
     ld b, h
-    call L_00_0171
+    call RunEventRecordsEntry
     pop hl
     pop de
     jr .L_01_6036
@@ -4255,7 +4255,7 @@ L_01_5f70::
     ld e, [hl]
     inc h
     ld d, [hl]
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [hl]
     cp a, $a1
     ret nz
@@ -4270,7 +4270,7 @@ L_01_5f70::
     and a, $01
 .L_01_608e:
     add a, $d6
-    jp L_00_0424
+    jp ReplaceMapCell
 L_01_6093::
     ld c, l
     ld h, $c1
@@ -4295,7 +4295,7 @@ L_01_6093::
     ret c
 .L_01_60b3:
     ld l, c
-    jp L_00_0566
+    jp RemoveObject
 L_01_60b7::
     call L_01_4c99
     ret nz
@@ -4338,7 +4338,7 @@ L_01_60b7::
     ld [hl], a
     swap a
 .L_01_60f9:
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     call L_01_4c92
     ret nz
@@ -4384,7 +4384,7 @@ L_01_60b7::
     swap a
     dec a
 L_01_613c::
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     call L_01_4c92
     ld h, $cf
@@ -4425,9 +4425,9 @@ L_01_6147::
     ld b, $0c
     ld a, [hl]
     cp a, $23
-    call z, L_00_0616
+    call z, RunGameEvent
 .L_01_6179:
-    jp L_00_0566
+    jp RemoveObject
 L_01_617c::
     call L_01_4c99
     ret nz
@@ -4525,7 +4525,7 @@ L_01_61cd::
     ld l, a
     ld h, $cf
     ldh a, [$ffad]
-    call L_00_0802
+    call VectorToDirection
     inc c
     ld [hl], c
     ret
@@ -4545,7 +4545,7 @@ L_01_61cd::
     inc a
     ld [hl], a
     dec a
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     call L_01_4c92
     jp L_01_4aa3
@@ -4637,7 +4637,7 @@ L_01_62a0::
     inc a
     ld [hl], a
     dec a
-    call L_00_0821
+    call DirectionToVector
     ld a, c
     call L_01_4c92
     jp L_01_4aa3
@@ -4733,7 +4733,7 @@ L_01_6345::
     ld h, $c0
     ld a, [hl]
     and a, $07
-    call L_00_0821
+    call DirectionToVector
     jr .L_01_63b2
 .L_01_639c:
     ld h, $c4
@@ -4756,7 +4756,7 @@ L_01_6345::
     and a, $f8
     ld b, a
     ld a, c
-    call L_00_0802
+    call VectorToDirection
     ld a, c
     or a, b
     ld [hl], a
@@ -4794,7 +4794,7 @@ L_01_63c5::
 .L_01_63ec:
     ld h, $c0
     ld l, e
-    call L_00_0156
+    call GetSpriteTileSlotEntry
     ld [hl+], a
     inc l
     inc l
@@ -4867,9 +4867,9 @@ L_01_6464::
     cp a, $ef
     jr nc, .L_01_647e
     cp a, $dd
-    jp nc, L_00_032a
+    jp nc, ResolveEventCell
 .L_01_647b:
-    jp L_00_041b
+    jp ResolveEventCell8
 .L_01_647e:
     sub a, $ef
     add a, $b0
@@ -4889,10 +4889,10 @@ L_01_6464::
     jr c, .L_01_64a0
     cp a, $dd
     jr nc, .L_01_649d
-    call L_00_041b
+    call ResolveEventCell8
     jr .L_01_64a0
 .L_01_649d:
-    call nc, L_00_032a
+    call nc, ResolveEventCell
 .L_01_64a0:
     ld c, a
     ld a, e
@@ -5018,7 +5018,7 @@ L_01_6464::
     ret nz
     ld a, [de]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     jr .L_01_64dc
 L_01_6549::
     ld c, $01
@@ -5085,7 +5085,7 @@ L_01_6549::
     jr c, .L_01_65b3
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $1f
     jr z, .L_01_65ae
     cp a, $60
@@ -5134,7 +5134,7 @@ L_01_65cb::
     inc h
     ld d, [hl]
     pop af
-    call L_00_007d
+    call PlaySoundNearA
     pop bc
     pop hl
     pop de
@@ -5249,7 +5249,7 @@ L_01_65ef::
     daa
     ld [de], a
     ld a, $01
-    call L_00_03b6
+    call RequestVBlankUpdate
     pop de
 .L_01_667d:
     ld a, [hl]
@@ -5328,7 +5328,7 @@ L_01_65ef::
 .L_01_66ea:
     ld [de], a
     ld a, $03
-    call L_00_03b6
+    call RequestVBlankUpdate
     pop bc
     pop de
     jr .L_01_6718
@@ -5373,7 +5373,7 @@ L_01_65ef::
     ld a, [$c20a]
     and a, $01
     rrca
-    call L_00_0a12
+    call AddBcdByteToCounter
 .L_01_6735:
     pop bc
     pop de
@@ -5395,7 +5395,7 @@ L_01_65ef::
     ld a, [bc]
 .L_01_674f:
     push hl
-    call L_00_0424
+    call ReplaceMapCell
     ld hl, $c4b0
     ld c, $10
 .L_01_6758:
@@ -5405,7 +5405,7 @@ L_01_65ef::
     dec c
     jr nz, .L_01_6758
     ld b, $09
-    call L_00_0616
+    call RunGameEvent
 .L_01_6764:
     pop hl
     ret
@@ -5482,7 +5482,7 @@ L_01_6766::
     ld b, a
 .L_01_67c1:
     push bc
-    call L_00_0400
+    call HalfCellsToMapAddr
     pop bc
     srl b
     srl c
@@ -6067,7 +6067,7 @@ L_01_6b6f::
 .L_01_6b7e:
     ld [hl], $00
     ld a, $18
-    jp L_00_03b6
+    jp RequestVBlankUpdate
 L_01_6b85::
     ld c, $11
 .L_01_6b87:
@@ -6263,7 +6263,7 @@ L_01_6ba4::
     rlca
     ld e, a
     call L_01_754c
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [hl]
     pop de
     ld d, $c5
@@ -6392,7 +6392,7 @@ L_01_6ba4::
     and a, $1f
     rlca
     ld e, a
-    call L_00_0400
+    call HalfCellsToMapAddr
     pop de
     ld a, l
     ld [de], a
@@ -6453,12 +6453,12 @@ L_01_6ba4::
 .L_01_6dd2:
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $72
     jr nz, .L_01_6de9
     push hl
     push de
-    call L_00_06f8
+    call MapAddrToHalfCells
     pop hl
     ld [hl], e
     inc l
@@ -6595,7 +6595,7 @@ L_01_6e7b::
     jr nz, .L_01_6ed2
     push hl
     push de
-    call L_00_06f8
+    call MapAddrToHalfCells
     pop bc
     push bc
     ld hl, $c1ff
@@ -6626,7 +6626,7 @@ L_01_6e7b::
 .L_01_6ebb:
     push bc
     push de
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [hl]
     ld [$cf4d], a
     call L_01_7e26
@@ -6684,7 +6684,7 @@ L_01_6eec::
     push bc
     push hl
     push de
-    call L_00_06f8
+    call MapAddrToHalfCells
     sfx_near $27
     pop bc
     push bc
@@ -6704,7 +6704,7 @@ L_01_6eec::
     ld hl, $3f10
     xor a, a
     ld [$c26b], a
-    call L_00_0642
+    call SpawnMissile
     pop de
     pop hl
     pop bc
@@ -6843,7 +6843,7 @@ L_01_6f91::
     bit 7, [hl]
     jr z, .L_01_6ff8
     push hl
-    call L_00_0566
+    call RemoveObject
     pop hl
 .L_01_6ff8:
     inc l
@@ -6969,7 +6969,7 @@ L_01_6f91::
 .L_01_70a8:
     cp a, $2e
     jr nz, .L_01_70bf
-    call L_00_0400
+    call HalfCellsToMapAddr
     farcall L_02_4008
     ld a, [$c26e]
     or a, a
@@ -6980,7 +6980,7 @@ L_01_6f91::
 .L_01_70bf:
     cp a, $2b
     jr nz, .L_01_70d3
-    call L_00_04fd
+    call NextRandom
     and a, $18
     ret nz
 .L_01_70c9:
@@ -6994,14 +6994,14 @@ L_01_6f91::
 .L_01_70d3:
     cp a, $2c
     jr nz, .L_01_70de
-    call L_00_04fd
+    call NextRandom
     rlca
     ret c
     jr .L_01_70c9
 .L_01_70de:
     cp a, $2d
     jr nz, .L_01_70ee
-    call L_00_04fd
+    call NextRandom
     and a, $01
     ld b, a
     ld a, [$c92b]
@@ -7064,13 +7064,13 @@ L_01_6f91::
     ld h, a
     ld a, [$c25b]
     ld l, a
-    call L_00_0718
+    call AddCellOffsetBiased
     jr z, .L_01_7147
     pop hl
     pop hl
     ret
 .L_01_7147:
-    call L_00_06f8
+    call MapAddrToHalfCells
     pop hl
 .L_01_714b:
     ld a, b
@@ -7078,7 +7078,7 @@ L_01_6f91::
     inc b
     jr nz, .L_01_7155
     ld h, $ff
-    jp L_00_09b2
+    jp SpawnMissileRing
 .L_01_7155:
     dec b
     sra a
@@ -7126,7 +7126,7 @@ L_01_6f91::
     ld b, a
     ld a, $23
     call L_01_722f
-    call L_00_04fd
+    call NextRandom
     and a, $38
     add a, $18
     ldh [$ffa3], a
@@ -7195,7 +7195,7 @@ L_01_6f91::
     ld l, a
     push bc
     xor a, a
-    call L_00_0642
+    call SpawnMissile
     xor a, a
     ld [$c268], a
     pop bc
@@ -7267,7 +7267,7 @@ L_01_722f::
     ret
 .L_01_7268:
     pop af
-    jp L_00_007d
+    jp PlaySoundNearA
 L_01_726c::
     ld c, $01
     push bc
@@ -7348,10 +7348,10 @@ L_01_72b8::
     ld l, a
     or a, h
     jr z, L_01_72b5
-    call L_00_0722
+    call AddCellOffset
     jr nz, L_01_72b5
     ld a, b
-    call L_00_0424
+    call ReplaceMapCell
     ld a, [$c225]
     ld l, a
     ld h, $c7
@@ -7395,7 +7395,7 @@ L_01_72b8::
     push hl
     push bc
     ld a, c
-    call L_00_0424
+    call ReplaceMapCell
     pop bc
     pop hl
 .L_01_732c:
@@ -7463,7 +7463,7 @@ L_01_736f::
     ld c, [hl]
     inc h
     ld b, [hl]
-    call L_00_057c
+    call FindFreeObjectSlot
     jr z, .L_01_737f
     pop af
     ret
@@ -7618,10 +7618,10 @@ L_01_7442::
     ld h, a
     ld a, [$c25b]
     ld l, a
-    call L_00_0718
+    call AddCellOffsetBiased
     pop bc
     ret nz
-    call L_00_06f8
+    call MapAddrToHalfCells
 .L_01_7457:
     ld a, d
     ldh [$ff9e], a
@@ -7631,7 +7631,7 @@ L_01_7442::
     and a, $7f
     ldh [$ffa8], a
     ld c, $01
-    call L_00_076e
+    call GetActorRecordAddr
     push de
     inc de
     inc de
@@ -7701,10 +7701,10 @@ L_01_7442::
 .L_01_74cc:
     ld a, $01
     ld [$c268], a
-    call L_00_0168
+    call IsBlockedEntry
     jr nz, .L_01_7510
     inc e
-    call L_00_0168
+    call IsBlockedEntry
 .L_01_74da:
     jr nz, .L_01_7510
     xor a, a
@@ -7726,7 +7726,7 @@ L_01_7442::
     ld b, d
     ld c, e
     pop de
-    call L_00_057c
+    call FindFreeObjectSlot
     jr z, .L_01_7500
     pop hl
     pop bc
@@ -7757,9 +7757,9 @@ L_01_751c::
     ldh [$ffa8], a
     push de
     ld c, $01
-    call L_00_076e
+    call GetActorRecordAddr
     pop bc
-    call L_00_057c
+    call FindFreeObjectSlot
     ret nz
     xor a, a
     call InitActor
@@ -7772,7 +7772,7 @@ L_01_7535::
     ldh [$ffa8], a
     push de
     ld c, $01
-    call L_00_076e
+    call GetActorRecordAddr
     pop bc
     ld l, $e2
     xor a, a
@@ -7796,21 +7796,21 @@ L_01_754c::
     rrca
     dec a
     ld d, a
-    call L_00_04fd
+    call NextRandom
     and a, d
     rlca
     ld d, a
-    call L_00_04fd
+    call NextRandom
     and a, e
     rlca
     ld e, a
 .L_01_756b:
     push de
-    call L_00_0400
+    call HalfCellsToMapAddr
     pop de
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $1f
     jr z, .L_01_7586
     cp a, $60
@@ -7857,7 +7857,7 @@ L_01_75b1::
     ld h, $c6
     ld a, [hl]
     or a, a
-    call nz, L_00_0540
+    call nz, ClearObjectOam
     call L_00_0551
     ld h, $c5
 .L_01_75c4:
@@ -7907,16 +7907,16 @@ L_01_75d8::
     ld h, a
     ld a, [$c25b]
     ld l, a
-    call L_00_0718
+    call AddCellOffsetBiased
     ret nz
     jr .L_01_7610
 .L_01_760d:
-    call L_00_0400
+    call HalfCellsToMapAddr
 .L_01_7610:
     ld a, [hl]
     ld [$c256], a
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $46
     jr z, .L_01_762d
     cp a, $47
@@ -7933,7 +7933,7 @@ L_01_75d8::
     call L_01_6549
     pop hl
     push hl
-    call L_00_06f8
+    call MapAddrToHalfCells
     pop hl
     pop af
     cp a, $67
@@ -7941,7 +7941,7 @@ L_01_75d8::
     jr z, .L_01_7641
     ld a, $34
 .L_01_7641:
-    call L_00_007d
+    call PlaySoundNearA
 .L_01_7644:
     ld a, [$c256]
     ld d, h
@@ -7954,7 +7954,7 @@ L_01_75d8::
     add a, $ef
     ld l, e
     ld h, d
-    jp L_00_0424
+    jp ReplaceMapCell
 L_01_7657::
     push de
     ldh a, [hAreaFlags]
@@ -8024,10 +8024,10 @@ L_01_7657::
     pop de
     ret
 .L_01_76bc:
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     pop de
     ld c, $0f
     cp a, $09
@@ -8305,7 +8305,7 @@ L_01_77d8::
     ld l, a
     ld h, $c2
     ld a, [hl]
-    call L_00_0802
+    call VectorToDirection
     pop hl
     ld h, $cf
     ld a, c
@@ -8376,7 +8376,7 @@ L_01_789c::
     jr nz, .L_01_78e6
     push bc
     ld b, $0a
-    call L_00_0616
+    call RunGameEvent
     pop bc
 .L_01_78c2:
     ld hl, $c128
@@ -8454,7 +8454,7 @@ L_01_789c::
     add a, c
     ld [hl], a
     ret nc
-    call L_00_0616
+    call RunGameEvent
     ld a, b
     cp a, $06
     ret nz
@@ -8467,7 +8467,7 @@ L_01_789c::
     ld a, [$c748]
     rrca
     ret c
-    jp L_00_0616
+    jp RunGameEvent
 L_01_7945::
     ld a, [$c2e0]
     ld d, a
@@ -8623,12 +8623,12 @@ L_01_7945::
     call L_01_7b44
     ld a, $01
     ld [$c20e], a
-    call L_00_0362
+    call ResetSpritesAndMissiles
     xor a, a
     ldh [$ff8f], a
     ldh [$ff90], a
-    call L_00_07ad
-    call L_00_0159
+    call SwitchOverworldSection
+    call RedrawScreenEntry
     pop de
     pop hl
     jr .L_01_79f6
@@ -8637,7 +8637,7 @@ L_01_7945::
     ld a, [hl]
     or a, a
     jr z, .L_01_7a51
-    call L_00_0540
+    call ClearObjectOam
     xor a, a
     ld [hl], a
 .L_01_7a51:
@@ -8755,7 +8755,7 @@ L_01_7a54::
     jr nz, .L_01_7afa
     set 4, c
 .L_01_7afa:
-    call L_00_0156
+    call GetSpriteTileSlotEntry
     ld b, a
     ld h, $c6
     ld a, [hl]
@@ -8782,12 +8782,12 @@ L_01_7a54::
     ld [hl], c
     pop hl
     pop de
-    jp L_00_08df
+    jp RequestOamDma
 .L_01_7b1e:
     set 5, c
     ld h, $c4
     ld a, [hl]
-    call L_00_0156
+    call GetSpriteTileSlotEntry
     add a, $02
     ld b, a
     ld h, $c6
@@ -8935,7 +8935,7 @@ L_01_7b61::
     ld d, a
     inc l
     ld a, [hl+]
-    call L_00_0156
+    call GetSpriteTileSlotEntry
     ld b, a
     ld a, [$cf41]
     ld c, a
@@ -9189,7 +9189,7 @@ L_01_7c79::
     ld a, [hl]
     or a, a
     jr z, .L_01_7d58
-    call L_00_0540
+    call ClearObjectOam
     xor a, a
     ld [hl], a
 .L_01_7d58:
@@ -9263,7 +9263,7 @@ L_01_7d76::
     ld a, [bc]
     ld [de], a
     ld a, $18
-    call L_00_03b6
+    call RequestVBlankUpdate
     ld h, $cb
     res 6, [hl]
     ld h, $c5
@@ -9306,17 +9306,17 @@ L_01_7d76::
     ld a, l
     cp a, $e0
     jr nz, .L_01_7e23
-    call L_00_0336
+    call WaitVideoIdle
     ld hl, $c2e0
     call L_01_7b44
     ld a, $01
     ld [$c20e], a
-    call L_00_0362
+    call ResetSpritesAndMissiles
     xor a, a
     ldh [$ff8f], a
     ldh [$ff90], a
-    call L_00_07ad
-    call L_00_0159
+    call SwitchOverworldSection
+    call RedrawScreenEntry
     call L_00_0386
 .L_01_7e23:
     jp L_00_0b6a
@@ -9335,7 +9335,7 @@ L_01_7e26::
     ld [$c92c], a
     ld a, [$cf4d]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $35
     jr z, .L_01_7e50
     cp a, $36
@@ -9358,7 +9358,7 @@ L_01_7e26::
     ld d, [hl]
     bit 0, [hl]
     ret nz
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [hl]
     cp a, $35
     ret z
@@ -9403,17 +9403,17 @@ L_01_7e73::
     cp a, d
     jr c, .L_01_7eff
     push de
-    call L_00_0400
+    call HalfCellsToMapAddr
     pop de
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     ldh [$ff91], a
     cp a, $35
     jr nz, .L_01_7f02
     ld a, [$cf4d]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $35
     ret nz
     ldh a, [$ffab]
@@ -9498,7 +9498,7 @@ L_01_7e73::
     inc a
     ld d, a
     sfx_near $11
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [$c92c]
     inc a
     jr z, .L_01_7f4f
@@ -9528,26 +9528,26 @@ L_01_7e73::
     cp a, $ef
     jr nc, .L_01_7f83
     ldh a, [$ff91]
-    call L_00_0424
+    call ReplaceMapCell
     ld a, [$cf4d]
     pop hl
     push hl
-    call L_00_0424
+    call ReplaceMapCell
     pop hl
     ld a, l
     ld [$c25b], a
     ld a, h
     ld [$c25a], a
     ld b, $0b
-    call L_00_0616
+    call RunGameEvent
     xor a, a
     ret
 .L_01_7f83:
     ldh a, [$ff91]
-    call L_00_0424
+    call ReplaceMapCell
     ld a, [$cf4d]
     pop hl
-    call L_00_0424
+    call ReplaceMapCell
     xor a, a
     ret
 D_01_7f91::

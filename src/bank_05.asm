@@ -74,7 +74,7 @@ TalkBegin::  ; clear the player's saved resume pointer ($c9bc/$c9be)
     jr nz, .L_05_404f
     ld de, $9c75
     call TalkDrawSpeakerName
-    call L_00_0336
+    call WaitVideoIdle
     ld a, [wCurArea]
     ld b, a
 .L_05_4067:
@@ -185,7 +185,7 @@ TalkInterpret::  ; talk interpreter: copy characters to the buffer at $d400
     jr z, .L_05_4105
     jr .L_05_40ee
 .cmdRandomTest:  ; $f8: $ce00 = random bit ($10)
-    call L_00_04fd
+    call NextRandom
     and a, $10
     ld [$ce00], a
 .L_05_4105:
@@ -261,7 +261,7 @@ TalkInterpret::  ; talk interpreter: copy characters to the buffer at $d400
     jr nz, .L_05_4105
     ld a, $01
     push bc
-    call L_00_03b6
+    call RequestVBlankUpdate
     pop bc
     jr .L_05_4105
 .cmdAddCoins:  ; $f3: coins += BCD argument (max 99)
@@ -477,7 +477,7 @@ TalkCmdAction::  ; command $ed n: n >= $10 plays sound n+$70; 1 restarts the gam
     ld [hl], a
     bit 0, l
     ld a, $02
-    call z, L_00_03b6
+    call z, RequestVBlankUpdate
     pop bc
     pop hl
     jr .L_05_4294
@@ -496,7 +496,7 @@ TalkCmdAction::  ; command $ed n: n >= $10 plays sound n+$70; 1 restarts the gam
     ld [hl], a
     bit 7, l
     ld a, $02
-    call z, L_00_03b6
+    call z, RequestVBlankUpdate
     pop bc
     pop hl
     jr .L_05_4294
@@ -674,7 +674,7 @@ TalkCmdActionExt::  ; command $ed 7-$0d: 7 sets and 8 clears bit 0 of the speake
     ld [hl], b
     ld a, $02
     bit 0, l
-    call z, L_00_03b6
+    call z, RequestVBlankUpdate
     jr .L_05_43ae
 .L_05_43dd:
     push hl
@@ -888,7 +888,7 @@ TalkEscortHook::  ; after a flag in the first flag byte is set: the speaker's ob
     ld h, $c6
     ld a, [hl]
     or a, a
-    call nz, L_00_0540
+    call nz, ClearObjectOam
     ld [hl], $00
     ld h, $c0
     res 7, [hl]
@@ -902,7 +902,7 @@ TalkEscortHook::  ; after a flag in the first flag byte is set: the speaker's ob
     inc h
     dec c
     jr nz, .L_05_4516
-    farcall L_00_0566, 1
+    farcall RemoveObject, 1
     pop de
     pop hl
     pop bc

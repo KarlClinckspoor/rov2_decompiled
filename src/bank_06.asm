@@ -138,7 +138,7 @@ L_06_60a1::
     or a, a
     ret nz
 .L_06_60ab:
-    call L_00_0336
+    call WaitVideoIdle
     ld hl, $c6e0
     ld d, $c0
 .L_06_60b3:
@@ -280,7 +280,7 @@ L_06_60a1::
     and a, $f0
     ld e, a
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     pop de
     ld a, e
     add a, $40
@@ -297,11 +297,11 @@ L_06_60a1::
     ld c, $30
     ld de, $d400
     call L_06_6009
-    call L_00_08df
+    call RequestOamDma
     ldh a, [$ff93]
     or a, a
     jr nz, .L_06_61b0
-    call L_00_02c5
+    call WaitForButtonPress
 .L_06_61a8:
     call ReadJoypad
     or a, a
@@ -335,8 +335,8 @@ L_06_60a1::
     ld l, a
     dec c
     jr nz, .L_06_61be
-    call L_00_08df
-    call L_00_0336
+    call RequestOamDma
+    call WaitVideoIdle
     farcall L_00_0386, 1
     ret
     INCBIN "assets/bank_06/61e0.bin"
@@ -381,7 +381,7 @@ L_06_6255::
     ld hl, D_06_4280
     ld de, $8800
     ld bc, $0c0e
-    call L_00_05db
+    call CopyTilesToVram
     call L_06_69c4
     xor a, a
     ldh [$ff8f], a
@@ -415,7 +415,7 @@ L_06_6255::
     inc l
     ld [hl], $c0
     ei
-    jp L_00_05b6
+    jp SoundUpdateIfPending
 .L_06_62a2:
     cp a, $20
     jr nz, .L_06_62a9
@@ -480,8 +480,8 @@ L_06_6255::
     inc e
     jr .L_06_6284
 .L_06_62ff:
-    call L_00_05b6
-    call L_00_028d
+    call SoundUpdateIfPending
+    call WaitForVBlank
     jr .L_06_62f0
 L_06_6307::
     ld a, l
@@ -521,7 +521,7 @@ L_06_6307::
     ldh [$ffb3], a
     call L_06_69bd
     ld hl, $9c00
-    call L_00_028d
+    call WaitForVBlank
     xor a, a
     ld [hl+], a
     ld c, $12
@@ -551,11 +551,11 @@ L_06_6307::
     dec c
     jr nz, .L_06_6385
     ld [hl], $03
-    call L_00_05b6
-    call L_00_0336
-    call L_00_0350
-    call L_00_0362
-    call L_00_0336
+    call SoundUpdateIfPending
+    call WaitVideoIdle
+    call ResetMetatileCache
+    call ResetSpritesAndMissiles
+    call WaitVideoIdle
     pop de
     ld hl, $c1e0
     ld b, [hl]
@@ -626,7 +626,7 @@ L_06_6307::
     ld a, $97
     ldh [rWX], a
     ld a, $1b
-    call L_00_03b6
+    call RequestVBlankUpdate
     ld a, $e4
     ldh [rBGP], a
     ldh [$ff92], a
@@ -634,8 +634,8 @@ L_06_6307::
     ldh [rOBP0], a
     xor a, a
     ldh [rOBP1], a
-    call L_00_02d2
-    call L_00_0350
+    call EnableLcd
+    call ResetMetatileCache
     ld hl, $c180
     ld bc, rWAVE
     call FillBytes
@@ -663,30 +663,30 @@ L_06_6440::
     ldh [rOBP0], a
     call L_06_69c4
     ld a, $07
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld a, $08
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld hl, D_06_5a00
     ld de, $9080
     ld bc, $0911
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, D_06_5e00
     ld de, $8000
     ld bc, $0912
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, D_06_59c0
     ld de, $8000
     ld bc, $0901
-    call L_00_05db
+    call CopyTilesToVram
     pop hl
     ld de, $9500
     ld bc, $0c04
-    call L_00_05db
-    call L_00_0336
+    call CopyTilesToVram
+    call WaitVideoIdle
     ld de, $9800
     ld hl, D_06_786a
     call L_06_6545
-    call L_00_0336
+    call WaitVideoIdle
     ld de, $9e80
     call L_06_6545
     call L_06_69b2
@@ -730,7 +730,7 @@ L_06_6440::
     ldh [rSCY], a
     ld a, $01
     ldh [$ff92], a
-    call L_00_0336
+    call WaitVideoIdle
     ld a, $e4
     ldh [rBGP], a
     ld a, $c4
@@ -819,7 +819,7 @@ L_06_6563::
     ld de, $9080
 .L_06_6588:
     ld bc, $0908
-    call L_00_05db
+    call CopyTilesToVram
     ldh a, [rSCY]
     or a, a
     jr nz, .L_06_659c
@@ -964,8 +964,8 @@ L_06_662d::
     ldh a, [rLY]
     cp a, $91
     jr nc, .L_06_6691
-    call L_00_05b6
-    call L_00_028d
+    call SoundUpdateIfPending
+    call WaitForVBlank
 .L_06_6691:
     ld a, c
     ld [de], a
@@ -979,7 +979,7 @@ L_06_662d::
     ldh [rLCDC], a
     ld a, $e4
     ldh [rBGP], a
-    call L_00_05b6
+    call SoundUpdateIfPending
     push hl
     ld c, $a0
     ld a, [wCurArea]
@@ -1015,12 +1015,12 @@ L_06_662d::
     pop hl
     ret
 L_06_66d8::
-    call L_00_0350
-    call L_00_0362
+    call ResetMetatileCache
+    call ResetSpritesAndMissiles
     call L_06_69b2
     ld a, $01
     ldh [$ff92], a
-    call L_00_0336
+    call WaitVideoIdle
     ld hl, $c180
     ld bc, rWAVE
     call FillBytes
@@ -1032,7 +1032,7 @@ L_06_66fa::
     call L_06_66d8
     pop af
     push af
-    call L_00_0a4a
+    call EnterAreaKeepBank
     pop af
     cp a, $ae
     jr z, .L_06_6718
@@ -1050,29 +1050,29 @@ L_06_66fa::
     ldh [$ffb4], a
 .L_06_671e:
     ld a, $07
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld a, $08
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ldh a, [rSCX]
     ldh [$ff9c], a
     ldh a, [rSCY]
     ldh [$ff9b], a
-    farcall L_00_0159, 1
+    farcall RedrawScreenEntry, 1
     ld hl, $c4e0
     ld [hl], $66
     ld h, $c6
     ld a, [hl]
     ld [hl], $00
-    jp L_00_0540
+    jp ClearObjectOam
 L_06_6741::
     ld hl, D_06_4280
     ld de, $8800
     ld bc, $0c07
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, D_06_4440
     ld de, $8a00
     ld bc, $0c07
-    jp L_00_05db
+    jp CopyTilesToVram
 L_06_6759::
     push hl
     call L_06_69f6
@@ -1127,7 +1127,7 @@ L_06_6759::
     ld c, [hl]
     inc hl
     push hl
-    call L_00_0336
+    call WaitVideoIdle
     ld a, $01
     ld [$c226], a
     push bc
@@ -1135,7 +1135,7 @@ L_06_6759::
 .L_06_67bb:
     push bc
     ld a, c
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     pop bc
     inc c
     dec b
@@ -1143,27 +1143,27 @@ L_06_6759::
     pop bc
     ld a, c
     push af
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld de, $9c21
     call L_06_69de
     pop af
     inc a
     push af
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld de, $9c23
     call L_06_69de
     pop af
     inc a
     push af
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld de, $9c61
     call L_06_69de
     pop af
     inc a
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld de, $9c63
     call L_06_69de
-    call L_00_0336
+    call WaitVideoIdle
     xor a, a
     ld [$c226], a
     pop hl
@@ -1174,7 +1174,7 @@ L_06_6759::
     push hl
     ld hl, $9c25
     ld b, $04
-    call L_00_028d
+    call WaitForVBlank
 .L_06_680b:
     ld c, $0e
     push hl
@@ -1189,7 +1189,7 @@ L_06_6759::
     ld l, a
     dec b
     jr nz, .L_06_680b
-    call L_00_05b6
+    call SoundUpdateIfPending
     pop hl
     ld a, $26
     ld [$cf37], a
@@ -1200,7 +1200,7 @@ L_06_6759::
     jr nz, .L_06_6851
     push hl
     ld hl, $9c21
-    call L_00_028d
+    call WaitForVBlank
     ld a, $ef
     ld [hl+], a
     ld [hl+], a
@@ -1221,7 +1221,7 @@ L_06_6759::
     ld [hl+], a
     ld [hl+], a
     ld [hl], a
-    call L_00_05b6
+    call SoundUpdateIfPending
     pop hl
     jr .L_06_6825
 .L_06_6851:
@@ -1237,7 +1237,7 @@ L_06_6759::
     ld a, [hl]
     dec a
     ld c, $03
-    call L_00_076e
+    call GetActorRecordAddr
     ld h, $06
     call L_00_09f0
     ld h, $c8
@@ -1279,7 +1279,7 @@ L_06_6759::
     ld a, [hl]
     or a, a
     jr z, .L_06_68ad
-    farcall L_00_0566, 1
+    farcall RemoveObject, 1
 .L_06_68ad:
     pop hl
     inc hl
@@ -1319,7 +1319,7 @@ L_06_6759::
     ld a, [hl+]
     push hl
     ld l, a
-    farcall L_00_0615, 1
+    farcall RunGameEventL, 1
     pop hl
 .L_06_68ec:
     jp .L_06_6779
@@ -1397,9 +1397,9 @@ L_06_6759::
     push hl
     call L_06_66d8
     ld a, $07
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     ld a, $08
-    call L_00_0153
+    call GetMetatileSlotVariantEntry
     call L_06_69b2
     ld a, $01
     ldh [$ff92], a
@@ -1446,7 +1446,7 @@ L_06_6759::
     ld [de], a
     jr .L_06_696d
 .L_06_69ac:
-    call L_00_02c5
+    call WaitForButtonPress
     jp L_00_0538
 L_06_69b2::
     ld hl, $c000
@@ -1467,7 +1467,7 @@ L_06_69c4::
 L_06_69c9::
     ld c, $04
 .L_06_69cb:
-    call L_00_028d
+    call WaitForVBlank
     ld a, d
 .L_06_69cf:
     ld [hl+], a
@@ -1476,7 +1476,7 @@ L_06_69c9::
     ld [hl], a
     inc l
     jr nz, .L_06_69cf
-    call L_00_05b6
+    call SoundUpdateIfPending
     inc h
     dec c
     jr nz, .L_06_69cb
@@ -1507,11 +1507,11 @@ L_06_69f6::
     ld hl, D_06_4000
     ld de, $8dc0
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, D_06_4040
     ld de, $8e00
     ld bc, $0c06
-    jp L_00_05db
+    jp CopyTilesToVram
 L_06_6a0e::
     call L_06_6a14
     call L_06_6a14

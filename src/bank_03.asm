@@ -90,7 +90,7 @@ L_03_5cba::
     ld a, [$c200]
     or a, a
     jr nz, .L_03_5cc0
-    call L_00_0350
+    call ResetMetatileCache
     ld hl, $de00
     ld bc, rP1
     jp FillBytes
@@ -749,7 +749,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     ld bc, $0040
     call FillBytes
     inc b
-    call L_00_02d7
+    call ClearPages
     farcall L_01_410c
     ld a, [$cf35]
     or a, a
@@ -774,7 +774,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     ld a, [$c252]
     and a, $a1
     jr nz, .L_03_613c
-    call L_00_0362
+    call ResetSpritesAndMissiles
     ldh a, [$ffb3]
     or a, a
     jr nz, .L_03_613c
@@ -788,13 +788,13 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     jr nz, .L_03_6158
     ldh a, [rLCDC]
     push af
-    call L_00_028d
+    call WaitForVBlank
     xor a, a
     ldh [rLCDC], a
     ldh [rLY], a
     pop af
     ldh [rLCDC], a
-    call L_00_05b6
+    call SoundUpdateIfPending
 .L_03_6158:
     ldh a, [$ffb3]
     or a, a
@@ -810,7 +810,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     farcall L_02_400b
     ret
 L_03_616f::
-    call L_00_028d
+    call WaitForVBlank
 L_03_6172::
     ld a, [hl+]
     or a, a
@@ -828,11 +828,11 @@ L_03_617b::
     ld hl, D_03_4240
     ld de, $8000
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, $9c00
     ld c, $04
 .L_03_6198:
-    call L_00_028d
+    call WaitForVBlank
     ld a, $ef
 .L_03_619d:
     ld [hl+], a
@@ -841,26 +841,26 @@ L_03_617b::
     ld [hl], a
     inc l
     jr nz, .L_03_619d
-    call L_00_05b6
+    call SoundUpdateIfPending
     inc h
     dec c
     jr nz, .L_03_6198
     ld de, $9c81
     ld hl, D_03_6942
     call L_03_616f
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld de, $9d08
     ld hl, D_03_6954
     call L_03_616f
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld de, $9d28
     ld hl, D_03_6959
     call L_03_616f
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld de, $9d48
     ld hl, D_03_6960
     call L_03_616f
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld hl, $c000
     ld [hl], $50
     inc l
@@ -963,11 +963,11 @@ L_03_6270::
     ld hl, D_03_4280
     ld de, $8800
     ld bc, $0c0e
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, D_03_4dc0
     ld de, $8000
     ld bc, $0901
-    call L_00_05db
+    call CopyTilesToVram
     ld a, $e4
     ldh [rBGP], a
     ld a, $c4
@@ -996,10 +996,10 @@ L_03_629a::
     ld [hl+], a
     dec c
     jr nz, .L_03_62b8
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld hl, $9d01
     ld bc, $8018
-    call L_00_028d
+    call WaitForVBlank
     ld [hl], $e6
     inc l
     inc l
@@ -1021,14 +1021,14 @@ L_03_629a::
 .L_03_62df:
     dec c
     jr nz, .L_03_62ce
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld de, $9e04
     ld hl, D_03_6928
     call L_03_616f
     ld e, $23
     ld hl, D_03_6934
     call L_03_6172
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld hl, $c000
     ld a, $0e
     ld [hl], $4e
@@ -1163,10 +1163,10 @@ L_03_629a::
 .L_03_63c4:
     add a, b
     push af
-    call L_00_028d
+    call WaitForVBlank
     pop af
     ld [hl], a
-    call L_00_05b6
+    call SoundUpdateIfPending
     jp .L_03_631c
 L_03_63d1::
     cp a, $09
@@ -1257,11 +1257,11 @@ L_03_6432::
     ld a, l
     or a, h
     jr nz, .L_03_6448
-    call L_00_02d2
+    call EnableLcd
     ld hl, $9cef
     ld c, $02
 .L_03_645b:
-    call L_00_028d
+    call WaitForVBlank
     ld b, $05
 .L_03_6460:
     ld a, $ef
@@ -1278,7 +1278,7 @@ L_03_6432::
 .L_03_646f:
     dec b
     jr nz, .L_03_6460
-    call L_00_05b6
+    call SoundUpdateIfPending
     dec c
     jr nz, .L_03_645b
     ld a, [$c213]
@@ -1403,9 +1403,9 @@ L_03_6432::
     ld a, [de]
     call L_00_04f4
     ld l, $e2
-    farcall L_00_0566, 1
+    farcall RemoveObject, 1
     farcall L_00_0b6a, 1
-    call L_00_0a37
+    call SavePlayerPositions
     ldh a, [rSCX]
     ldh [$ff9c], a
     ldh a, [rSCY]
@@ -1418,18 +1418,18 @@ L_03_6432::
     ld [$cf35], a
     ld a, $c4
     ldh [rOBP0], a
-    call L_00_0362
+    call ResetSpritesAndMissiles
     farcall L_00_0386, 1
     ldh a, [hAreaFlags]
     and a, $20
     jr nz, .L_03_657e
-    call L_00_03f7
+    call GetPlayerMapAddr
     farcall L_02_4008
 .L_03_657e:
-    farcall L_00_0159, 1
+    farcall RedrawScreenEntry, 1
     ld a, $1b
-    call L_00_03b6
-    call L_00_02d2
+    call RequestVBlankUpdate
+    call EnableLcd
     ld a, $01
     ld [$cf4c], a
     ld a, [$c4e1]
@@ -1441,7 +1441,7 @@ L_03_6598::
     ld c, $05
 .L_03_659c:
     ld a, b
-    call L_00_0156
+    call GetSpriteTileSlotEntry
     inc b
     dec c
     jr nz, .L_03_659c
@@ -1526,27 +1526,27 @@ L_03_660d::
     ld hl, D_03_4400
     ld de, $8b80
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, D_03_4240
     ld de, $8000
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     ld de, $9ca3
     ld hl, D_03_68f2
     call L_03_616f
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld de, $9ce3
     ld hl, D_03_6901
     call L_03_616f
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld de, $9d48
     ld hl, D_03_690d
     call L_03_616f
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld de, $9d68
     ld hl, D_03_6911
     call L_03_616f
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld hl, $c000
     ld [hl], $60
     inc l
@@ -1643,7 +1643,7 @@ L_03_66df::
     dec hl
     ld a, [hl+]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $c2
     ret nz
     ld c, $d3
@@ -1660,7 +1660,7 @@ L_03_66df::
     inc hl
     ld a, [hl-]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     cp a, $c4
     ret nz
     ld c, $cd
@@ -1715,10 +1715,10 @@ L_03_670c::
     push de
     ld a, l
     ldh [$ffab], a
-    call L_00_0400
+    call HalfCellsToMapAddr
     ld a, [hl]
     cp a, $d5
-    call nc, L_00_032a
+    call nc, ResolveEventCell
     pop de
     ld c, a
     ld a, [$c9b4]
@@ -1816,12 +1816,12 @@ L_03_67f4::
     ld hl, D_03_4400
     ld de, $8b80
     ld bc, $0c01
-    call L_00_05db
+    call CopyTilesToVram
     ld hl, D_03_4240
     ld de, $8000
     ld bc, $0c01
-    call L_00_05db
-    call L_00_028d
+    call CopyTilesToVram
+    call WaitForVBlank
     ld hl, D_03_6853
     ld c, $10
     ld de, $9000
@@ -1831,7 +1831,7 @@ L_03_67f4::
     inc e
     dec c
     jr nz, .L_03_681e
-    call L_00_05b6
+    call SoundUpdateIfPending
     ld hl, D_03_6863
 .L_03_682a:
     ld e, [hl]
@@ -1842,7 +1842,7 @@ L_03_67f4::
     ld d, a
     call L_03_616f
     push hl
-    call L_00_05b6
+    call SoundUpdateIfPending
     pop hl
     jr .L_03_682a
 .L_03_683b:
