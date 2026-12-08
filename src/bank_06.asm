@@ -20,24 +20,24 @@ D_06_5a00::
     INCBIN "assets/bank_06/5a00.bin"
 D_06_5e00::
     INCBIN "assets/bank_06/5e00.bin"
-L_06_6000::
-    jp L_06_6307
-L_06_6003::
-    jp L_06_6255
-L_06_6006::
-    jp L_06_60a1
-L_06_6009::
-    call L_06_6012
-    call L_06_6012
-    call L_06_6012
-L_06_6012::
+PlayCutsceneEntry::  ; stub: jp PlayCutscene
+    jp PlayCutscene
+ScrollCreditsEntry::  ; stub: jp ScrollCredits (TitleScreen
+    jp ScrollCredits
+PauseGameEntry::  ; stub: jp PauseGame
+    jp PauseGame
+AddPausedWord::  ; 3 AddPausedLetterPair: the sprites of "PAUSED" at Y $50
+    call AddPausedLetterPair
+    call AddPausedLetterPair
+    call AddPausedLetterPair
+AddPausedLetterPair::  ; HL = OAM from $c000: skip used entries
     ld a, [hl]
     or a, a
     jr z, .L_06_601c
     ld a, l
     add a, $08
     ld l, a
-    jr L_06_6012
+    jr AddPausedLetterPair
 .L_06_601c:
     ld a, [de]
     ld b, a
@@ -69,7 +69,7 @@ L_06_6036::
     ret c
     cp a, $60
     ret nc
-L_06_6040::
+ClearObjectOamPair::  ; DE = OAM entry address
     ld c, $08
     xor a, a
 .L_06_6043:
@@ -79,7 +79,7 @@ L_06_6040::
     jr nz, .L_06_6043
     ld [hl], a
     ret
-L_06_604a::
+CountFreeSpritePairs::  ; B = number of free OAM entry pairs (Y = 0) among the first 20 at $c000; A = B
     ld hl, $c000
     ld bc, $0014
 .L_06_6050:
@@ -95,13 +95,13 @@ L_06_604a::
     jr nz, .L_06_6050
     ld a, b
     ret
-L_06_605e::
+LinkWaitNoButtons::  ; linked pause: wait until the pad bytes received from the partner and the local link buffer decode to 0 (no button)
     call L_00_0174
     call L_00_0231
     cp a, $ff
     jr z, .L_06_606b
     or a, a
-    jr nz, L_06_605e
+    jr nz, LinkWaitNoButtons
 .L_06_606b:
     ld a, [$c217]
     ld c, a
@@ -109,15 +109,15 @@ L_06_605e::
     ld [$c217], a
     call L_00_024d
     cp a, $ff
-    jr z, L_06_605e
+    jr z, LinkWaitNoButtons
     or a, a
-    jr nz, L_06_605e
+    jr nz, LinkWaitNoButtons
     ret
-L_06_607f::
+LinkWaitSelect::  ; linked pause: wait until a received pad byte decodes to 4 (Select
     call L_00_0174
     call L_00_0231
     cp a, $ff
-    jr z, L_06_607f
+    jr z, LinkWaitSelect
     cp a, $04
     ret z
     ld a, [$c217]
@@ -126,15 +126,15 @@ L_06_607f::
     ld [$c217], a
     call L_00_024d
     cp a, $ff
-    jr z, L_06_607f
+    jr z, LinkWaitSelect
     cp a, $04
     ret z
-    jr L_06_607f
-L_06_60a1::
+    jr LinkWaitSelect
+PauseGame::  ; Select pressed: show "PAUSED" with sprites after freeing sprite space and loading the letter tiles (6:$5300)
     ldh a, [hLinked]
     or a, a
     jr z, .L_06_60ab
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     or a, a
     ret nz
 .L_06_60ab:
@@ -160,7 +160,7 @@ L_06_60a1::
 .L_06_60ca:
     cp a, $fc
     jr nz, .L_06_60be
-    call L_06_604a
+    call CountFreeSpritePairs
     cp a, $04
     jr nc, .L_06_6109
     ld hl, $d7c6
@@ -170,7 +170,7 @@ L_06_60a1::
     jr z, .L_06_60e2
     sub a, $02
     ld e, a
-    call L_06_6040
+    call ClearObjectOamPair
 .L_06_60e2:
     ld a, l
     add a, $0a
@@ -180,7 +180,7 @@ L_06_60a1::
 .L_06_60e9:
     cp a, $fc
     jr nz, .L_06_60d8
-    call L_06_604a
+    call CountFreeSpritePairs
     cp a, $04
     jr nc, .L_06_6109
     ld hl, $c6e0
@@ -296,7 +296,7 @@ L_06_60a1::
     ld hl, $c000
     ld c, $30
     ld de, wTalkBuffer
-    call L_06_6009
+    call AddPausedWord
     call RequestOamDma
     ldh a, [hLinked]
     or a, a
@@ -308,9 +308,9 @@ L_06_60a1::
     jr nz, .L_06_61a8
     jr .L_06_61b9
 .L_06_61b0:
-    call L_06_605e
-    call L_06_607f
-    call L_06_605e
+    call LinkWaitNoButtons
+    call LinkWaitSelect
+    call LinkWaitNoButtons
 .L_06_61b9:
     ld hl, $c000
     ld c, $14
@@ -340,7 +340,7 @@ L_06_60a1::
     farcall L_00_0386, 1
     ret
     INCBIN "assets/bank_06/61e0.bin"
-L_06_6223::
+WaitScrollLeaveRow::  ; credits: request OAM DMA (the VBlank hook scrolls) until SCY's row ($f0 mask) differs from the row of BG address DE
     ldh a, [rSCY]
     and a, $f0
     ld b, a
@@ -356,8 +356,8 @@ L_06_6223::
     ret nz
     ld a, $01
     ldh [hOamDmaPending], a
-    jr L_06_6223
-L_06_623b::
+    jr WaitScrollLeaveRow
+WaitScrollReachRow::  ; credits: request OAM DMA until the row at the bottom of the screen (SCY + $90) is the row of BG address DE
     ldh a, [rSCY]
     add a, $90
     and a, $f0
@@ -374,15 +374,15 @@ L_06_623b::
     ret z
     ld a, $01
     ldh [hOamDmaPending], a
-    jr L_06_623b
-L_06_6255::
+    jr WaitScrollReachRow
+ScrollCredits::  ; the Credits screen: scrolls the text at 6:$78e2 up the BG map ($fd = double space
     ld a, $81
     ldh [rLCDC], a
     ld hl, D_06_4280
     ld de, $8800
     ld bc, $0c0e
     call CopyTilesToVram
-    call L_06_69c4
+    call CutsceneBlankBgMap0
     xor a, a
     ldh [hScrollStepY], a
     ld a, $e4
@@ -399,7 +399,7 @@ L_06_6255::
     ld de, $9a40
     ld c, $02
 .L_06_6284:
-    call L_06_6223
+    call WaitScrollLeaveRow
     ld a, [hl+]
     ldh [hOamDmaPending], a
     or a, a
@@ -444,7 +444,7 @@ L_06_6255::
 .L_06_62c5:
     cp a, $fe
     jr nz, .L_06_62ce
-    call L_06_623b
+    call WaitScrollReachRow
     jr .L_06_6284
 .L_06_62ce:
     bit 7, a
@@ -483,7 +483,7 @@ L_06_6255::
     call SoundUpdateIfPending
     call WaitForVBlank
     jr .L_06_62f0
-L_06_6307::
+PlayCutscene::  ; L = cutscene: $ff intro
     ld a, l
     ld hl, D_06_6a2c
     inc a
@@ -519,7 +519,7 @@ L_06_6307::
     ld a, $60
     ldh [rWY], a
     ldh [$ffb3], a
-    call L_06_69bd
+    call CutsceneBlankBgMap1
     ld hl, $9c00
     call WaitForVBlank
     xor a, a
@@ -587,7 +587,7 @@ L_06_6307::
     ld h, d
     ld l, e
     sfx $93
-    call L_06_6759
+    call RunCutsceneScript
     pop bc
     ld a, c
     ldh [hCurObject], a
@@ -613,10 +613,10 @@ L_06_6307::
     ld [hl], b
     inc h
     ld [hl], c
-    call L_06_69b2
-    call L_06_69c4
-    call L_06_69bd
-    farcall L_02_4026
+    call CutsceneClearOamBuffer
+    call CutsceneBlankBgMap0
+    call CutsceneBlankBgMap1
+    farcall DrawModalFrameEntry
     xor a, a
     ldh [rSCY], a
     ldh [rSCX], a
@@ -648,7 +648,7 @@ L_06_6307::
     ld hl, $de00
     ld bc, rP1
     jp FillBytes
-L_06_6440::
+CutsceneShowPicture::  ; A = picture: show an illustration (tiles from bank 9 / 12
     rrca
     rrca
     ld h, a
@@ -661,7 +661,7 @@ L_06_6440::
     push hl
     xor a, a
     ldh [rOBP0], a
-    call L_06_69c4
+    call CutsceneBlankBgMap0
     ld a, $07
     call GetMetatileSlotVariantEntry
     ld a, $08
@@ -685,35 +685,35 @@ L_06_6440::
     call WaitVideoIdle
     ld de, $9800
     ld hl, D_06_786a
-    call L_06_6545
+    call QueueMetatileGrid6x10
     call WaitVideoIdle
     ld de, $9e80
-    call L_06_6545
-    call L_06_69b2
+    call QueueMetatileGrid6x10
+    call CutsceneClearOamBuffer
     ld l, $00
     ld de, $302c
     ld c, $04
-    call L_06_6a0e
+    call CutsceneAddSprite16x3
     ld de, $303c
-    call L_06_6a0e
+    call CutsceneAddSprite16x3
     ld de, $6027
-    call L_06_6a14
+    call CutsceneAddSprite16
     ld de, $6037
-    call L_06_6a14
+    call CutsceneAddSprite16
     ld de, $6047
-    call L_06_6a14
+    call CutsceneAddSprite16
     ld de, $6057
-    call L_06_6a14
+    call CutsceneAddSprite16
     ld de, $6067
-    call L_06_6a14
+    call CutsceneAddSprite16
     push hl
     ld de, $3850
-    call L_06_6a0e
+    call CutsceneAddSprite16x3
     ld de, $3870
-    call L_06_6a0e
+    call CutsceneAddSprite16x3
     ld c, $00
     ld de, $3860
-    call L_06_6a14
+    call CutsceneAddSprite16
     pop hl
     ld c, $10
 .L_06_64e9:
@@ -746,7 +746,7 @@ L_06_6440::
     ldh [$ff96], a
     ldh [$ffac], a
     ret
-L_06_651c::
+CutscenePictureTick::  ; per-frame step of the picture mode: delay
     ld hl, $2000
 .L_06_651f:
     dec hl
@@ -760,17 +760,17 @@ L_06_651c::
     add a, $fd
     ldh [$ff91], a
     and a, $18
-    call z, L_06_65be
+    call z, TogglePictureSpriteFrame
     ldh a, [$ff91]
     and a, $20
-    call z, L_06_65d0
+    call z, NudgePictureSprites
     ldh a, [$ffac]
     inc a
     ldh [$ffac], a
     rrca
     ret c
-    jp L_06_6563
-L_06_6545::
+    jp CutscenePictureNextFrame
+QueueMetatileGrid6x10::  ; HL = list of metatile slots
     ld c, $06
 .L_06_6547:
     ld b, $0a
@@ -779,7 +779,7 @@ L_06_6545::
     push bc
     ld a, [hl+]
     push hl
-    call L_06_69de
+    call QueueBgMetatile
     pop hl
     pop bc
     inc e
@@ -796,7 +796,7 @@ L_06_6545::
     dec c
     jr nz, .L_06_6547
     ret
-L_06_6563::
+CutscenePictureNextFrame::  ; copy the next of the 3 picture animation frames (bank 9 $5a00 / $6280 / $6480) into VRAM and toggle the display area
     ld hl, D_06_5a00
     ldh a, [hScrollStepY]
     or a, a
@@ -837,7 +837,7 @@ L_06_6563::
 L_06_65a4::
     ret
     INCBIN "assets/bank_06/65a5.bin"
-L_06_65be::
+TogglePictureSpriteFrame::  ; xor bit 1 of the tile of 12 OAM sprites at $c000
     ld hl, $c000
     ld e, $0c
 .L_06_65c3:
@@ -851,7 +851,7 @@ L_06_65be::
     jr nz, .L_06_65c3
     ldh [hOamDmaPending], a
     ret
-L_06_65d0::
+NudgePictureSprites::  ; move the 10 sprites at $c030.. by +1 / -1 in X
     ld d, $ff
     ldh a, [$ff96]
     bit 3, a
@@ -874,12 +874,12 @@ L_06_65d0::
     jr nz, .L_06_65e4
     ldh [hOamDmaPending], a
     ret
-L_06_65f0::
+CutsceneStepFrame::  ; one frame of a cutscene: text-only mode ($fc) a busy wait
     ld a, [wCurArea]
     cp a, $fc
     jr z, .L_06_65ff
     cp a, $fd
-    jp z, L_06_651c
+    jp z, CutscenePictureTick
     jp L_00_0a58
 .L_06_65ff:
     ld hl, $0f00
@@ -889,7 +889,7 @@ L_06_65f0::
     or a, h
     jr nz, .L_06_6602
     ret
-L_06_6608::
+ReadPadOrLink::  ; pad for the cutscene: ReadJoypad
     ldh a, [hLinked]
     or a, a
     jp z, ReadJoypad
@@ -910,7 +910,7 @@ L_06_6608::
     ret nz
     xor a, a
     ret
-L_06_662d::
+CutsceneShowText::  ; A = first character
     ld c, a
     ld a, [$cf37]
     ld e, a
@@ -1003,8 +1003,8 @@ L_06_662d::
     ld [$cf36], a
 .L_06_66c5:
     push bc
-    call L_06_65f0
-    call L_06_6608
+    call CutsceneStepFrame
+    call ReadPadOrLink
     pop bc
     and a, $0c
     cp a, $0c
@@ -1014,10 +1014,10 @@ L_06_662d::
 .L_06_66d6:
     pop hl
     ret
-L_06_66d8::
+ResetSceneGraphics::  ; ResetMetatileCache
     call ResetMetatileCache
     call ResetSpritesAndMissiles
-    call L_06_69b2
+    call CutsceneClearOamBuffer
     ld a, $01
     ldh [hOamDmaPending], a
     call WaitVideoIdle
@@ -1027,9 +1027,9 @@ L_06_66d8::
     ld hl, $de00
     ld bc, rP1
     jp FillBytes
-L_06_66fa::
+CutsceneLoadArea::  ; A = area: ResetSceneGraphics
     push af
-    call L_06_66d8
+    call ResetSceneGraphics
     pop af
     push af
     call EnterAreaKeepBank
@@ -1064,7 +1064,7 @@ L_06_66fa::
     ld a, [hl]
     ld [hl], $00
     jp ClearObjectOam
-L_06_6741::
+LoadCutsceneFontTiles::  ; copy the bank-12 text tiles from $4280 to $8800 and $4440 to $8a00 (7 blocks each)
     ld hl, D_06_4280
     ld de, $8800
     ld bc, $0c07
@@ -1073,11 +1073,11 @@ L_06_6741::
     ld de, $8a00
     ld bc, $0c07
     jp CopyTilesToVram
-L_06_6759::
+RunCutsceneScript::  ; HL = script: bytes >= $20 are text (CutsceneShowText)
     push hl
-    call L_06_69f6
-    call L_06_6741
-    call L_06_69c4
+    call CutsceneLoadHudTiles
+    call LoadCutsceneFontTiles
+    call CutsceneBlankBgMap0
     xor a, a
     ldh [rOBP0], a
     ldh [rBGP], a
@@ -1095,7 +1095,7 @@ L_06_6759::
     ret z
     cp a, $20
     jr c, .L_06_6785
-    call L_06_662d
+    call CutsceneShowText
     jr .L_06_6779
 .L_06_6785:
     cp a, $01
@@ -1107,7 +1107,7 @@ L_06_6759::
 .L_06_678f:
     push af
     call L_00_0a58
-    call L_06_6608
+    call ReadPadOrLink
     ld [$cf46], a
     and a, $0c
     cp a, $0c
@@ -1145,24 +1145,24 @@ L_06_6759::
     push af
     call GetMetatileSlotVariantEntry
     ld de, $9c21
-    call L_06_69de
+    call QueueBgMetatile
     pop af
     inc a
     push af
     call GetMetatileSlotVariantEntry
     ld de, $9c23
-    call L_06_69de
+    call QueueBgMetatile
     pop af
     inc a
     push af
     call GetMetatileSlotVariantEntry
     ld de, $9c61
-    call L_06_69de
+    call QueueBgMetatile
     pop af
     inc a
     call GetMetatileSlotVariantEntry
     ld de, $9c63
-    call L_06_69de
+    call QueueBgMetatile
     call WaitVideoIdle
     xor a, a
     ld [$c226], a
@@ -1262,7 +1262,7 @@ L_06_6759::
     push hl
     push de
     call L_00_0a58
-    call L_06_6608
+    call ReadPadOrLink
     pop de
     pop hl
     ld [$cf46], a
@@ -1306,7 +1306,7 @@ L_06_6759::
     ld [hl], e
     inc h
     ld [hl], d
-    call L_06_66fa
+    call CutsceneLoadArea
     pop hl
     ld a, $e4
     ldh [rBGP], a
@@ -1328,7 +1328,7 @@ L_06_6759::
     jr nz, .L_06_6900
     ld a, [hl+]
     push hl
-    call L_06_6440
+    call CutsceneShowPicture
     ld a, $fd
     ld [wCurArea], a
     pop hl
@@ -1337,7 +1337,7 @@ L_06_6759::
     cp a, $0b
     jr nz, .L_06_690e
     push hl
-    call L_06_69c4
+    call CutsceneBlankBgMap0
     xor a, a
     ldh [rOBP0], a
     pop hl
@@ -1395,12 +1395,12 @@ L_06_6759::
     cp a, $0f
     jr nz, .L_06_6970
     push hl
-    call L_06_66d8
+    call ResetSceneGraphics
     ld a, $07
     call GetMetatileSlotVariantEntry
     ld a, $08
     call GetMetatileSlotVariantEntry
-    call L_06_69b2
+    call CutsceneClearOamBuffer
     ld a, $01
     ldh [hOamDmaPending], a
     pop hl
@@ -1423,7 +1423,7 @@ L_06_6759::
     cp a, $12
     jr nz, .L_06_6991
     push hl
-    call L_06_6741
+    call LoadCutsceneFontTiles
     pop hl
     jr .L_06_696d
 .L_06_6991:
@@ -1432,7 +1432,7 @@ L_06_6759::
     ld a, [hl+]
     ld e, a
     ld d, $c4
-    ld a, [$d619]
+    ld a, [wChampion]
     cp a, $0b
     jr nz, .L_06_69a2
     ld a, $01
@@ -1448,7 +1448,7 @@ L_06_6759::
 .L_06_69ac:
     call WaitForButtonPress
     jp L_00_0538
-L_06_69b2::
+CutsceneClearOamBuffer::  ; zero the OAM mirror $c000-$c09f
     ld hl, $c000
     ld c, $a0
     xor a, a
@@ -1457,14 +1457,14 @@ L_06_69b2::
     dec c
     jr nz, .L_06_69b8
     ret
-L_06_69bd::
+CutsceneBlankBgMap1::  ; fill the BG map at $9c00 with tile $ef
     ld d, $ef
     ld hl, $9c00
-    jr L_06_69c9
-L_06_69c4::
+    jr CutsceneFillBgMap
+CutsceneBlankBgMap0::  ; fill the BG map at $9800 with tile $ef
     ld d, $ef
     ld hl, $9800
-L_06_69c9::
+CutsceneFillBgMap::  ; HL = BG map base
     ld c, $04
 .L_06_69cb:
     call WaitForVBlank
@@ -1481,7 +1481,7 @@ L_06_69c9::
     dec c
     jr nz, .L_06_69cb
     ret
-L_06_69de::
+QueueBgMetatile::  ; DE = BG map address
     rlca
     rlca
     ld b, a
@@ -1503,7 +1503,7 @@ L_06_69de::
     ldh [hBgQueueWrite], a
     ei
     ret
-L_06_69f6::
+CutsceneLoadHudTiles::  ; bank 12 $4000 to VRAM $8dc0 and $4040 to $8e00 (HUD digits; same as 2:LoadHudTiles)
     ld hl, D_06_4000
     ld de, $8dc0
     ld bc, $0c01
@@ -1512,10 +1512,10 @@ L_06_69f6::
     ld de, $8e00
     ld bc, $0c06
     jp CopyTilesToVram
-L_06_6a0e::
-    call L_06_6a14
-    call L_06_6a14
-L_06_6a14::
+CutsceneAddSprite16x3::  ; 3 CutsceneAddSprite16 in a column
+    call CutsceneAddSprite16
+    call CutsceneAddSprite16
+CutsceneAddSprite16::  ; D = Y
     ld [hl], d
     inc l
     ld [hl], e

@@ -4,48 +4,48 @@ INCLUDE "src/macros.inc"
 
 SECTION "bank02", ROMX[$4000], BANK[2]
 
-L_02_4000::
-    jr L_02_4038
-L_02_4002::
-    jp L_02_7306
-L_02_4005::
-    jp L_02_4496
-L_02_4008::
-    jp L_02_448e
-L_02_400b::
-    jp L_02_4507
-L_02_400e::
-    jp L_02_493b
-L_02_4011::
-    jp L_02_46f1
-L_02_4014::
-    jp L_02_4e9e
-L_02_4017::
-    jp L_02_58b3
-L_02_401a::
-    jp L_02_5944
-L_02_401d::
-    jp L_02_56b7
-L_02_4020::
-    jp L_02_4ada
-L_02_4023::
-    jp L_02_43e1
-L_02_4026::
-    jp L_02_4553
+BootGameEntry::  ; stub: jr BootGame; Start (0:$0f02) calls it once
+    jr BootGame
+DebugMonitorEntry::  ; stub: jp DebugMonitor (entered through 0:$0538 when the game reaches an impossible state)
+    jp DebugMonitor
+ClearRoomIfInsideEntry::  ; stub: jp ClearRoomIfInside (TakeWarp
+    jp ClearRoomIfInside
+ClearRoomAroundEntry::  ; stub: jp ClearRoomAround (map cell changes
+    jp ClearRoomAround
+BuildRoomBitmapEntry::  ; stub: jp BuildRoomBitmap (called at the end of LoadArea)
+    jp BuildRoomBitmap
+OpenInventoryEntry::  ; stub: jp OpenInventory (HandlePlayerInput)
+    jp OpenInventory
+InventoryHandleInputEntry::  ; stub: jp InventoryHandleInput
+    jp InventoryHandleInput
+ShowSceneEntry::  ; stub: jp ShowScene
+    jp ShowScene
+TalkOpenPanelEntry::  ; stub: jp TalkOpenPanel (HandlePlayerInput / events start a talk)
+    jp TalkOpenPanel
+TalkHandleInputEntry::  ; stub: jp TalkHandleInput ($c252 bit 7 / 6 set)
+    jp TalkHandleInput
+SceneHandleInputEntry::  ; stub: jp SceneHandleInput
+    jp SceneHandleInput
+LeaveModalScreenEntry::  ; stub: jp LeaveModalScreen (TalkEnd)
+    jp LeaveModalScreen
+SaveGameEntry::  ; stub: jp SaveGame (L_00_0a33)
+    jp SaveGame
+DrawModalFrameEntry::  ; stub: jp DrawModalFrame (called from the end of PlayCutscene)
+    jp DrawModalFrame
 L_02_4029::
     jp L_02_6c17
-L_02_402c::
-    jp L_02_5748
-L_02_402f::
-    jp L_02_6d05
-L_02_4032::
-    jp L_02_6d7f
+LeaveModalScreenClearEntry::  ; stub: jp LeaveModalScreenClear
+    jp LeaveModalScreenClear
+UpdateEmittersEntry::  ; stub: jp UpdateEmitters
+    jp UpdateEmitters
+TickEffectTimersEntry::  ; stub: jp TickEffectTimers
+    jp TickEffectTimers
 L_02_4035::
     jp L_02_4902
-L_02_4038::
+BootGame::  ; LCD off (waits for LY $91)
     ldh a, [rLCDC]
     or a, a
-    jr z, L_02_4049
+    jr z, BootInitAndTitle
     xor a, a
     ldh [rIE], a
 L_02_4040::
@@ -54,7 +54,7 @@ L_02_4040::
     jr nz, L_02_4040
     xor a, a
     ldh [rLCDC], a
-L_02_4049::
+BootInitAndTitle::  ; clear WRAM/HRAM/VRAM keeping hLinked and $c213
     ld hl, hLinked
     ld b, [hl]
     ld hl, $c213
@@ -111,7 +111,7 @@ L_02_4049::
     ei
     ld a, $09
     ldh [rIE], a
-    call L_02_41db
+    call LinkBootHandshake
     xor a, a
     ldh [rSCY], a
     ldh [rSCX], a
@@ -136,17 +136,17 @@ L_02_4049::
     ld [wPrevArea], a
     ld l, $95
     farcall SoundPlayEntry
-    call L_02_4e73
-    call L_02_606f
-    call L_02_5291
-    farcall L_03_4012
-    call L_02_606f
-    call L_02_4553
-    call L_02_6214
-    call L_02_4196
+    call LoadHudTiles
+    call BlankBgMap1
+    call ClearOamBuffer
+    farcall ShowSplashScreenEntry
+    call BlankBgMap1
+    call DrawModalFrame
+    call TitleScreen
+    call CheckLinkPartner
     jr nz, .L_02_4103
-    call L_02_41db
-    call z, L_02_4196
+    call LinkBootHandshake
+    call z, CheckLinkPartner
 .L_02_4103:
     ld hl, hRandom
     ld [hl], $93
@@ -161,10 +161,10 @@ L_02_4049::
     ldh a, [hLinked]
     or a, a
     ret z
-    ld hl, $c950
+    ld hl, wActorTable
     ld de, $d660
     ld c, $60
-    call L_02_4452
+    call CopyBytesCE
     ld hl, wInventory
     call ChecksumBlock
     ld [hl], a
@@ -173,19 +173,19 @@ L_02_4049::
     ld [$cf45], a
     xor a, a
     ldh [rOBP0], a
-    jp L_02_6df3
+    jp ShowLinkWaitScreen
 D_02_413a::
     INCBIN "assets/bank_02/413a.bin"
 D_02_4149::
     INCBIN "assets/bank_02/4149.bin"
-L_02_4196::
+CheckLinkPartner::  ; when not linked and a serial byte arrived ($c214 set) fall into StartLinkSession; Z when no partner
     ldh a, [hLinked]
     or a, a
     ret nz
     ld a, [$c214]
     or a, a
     ret z
-L_02_419f::
+StartLinkSession::  ; hLinked = $ff
     di
     ld a, $ff
     ldh [hLinked], a
@@ -217,7 +217,7 @@ L_02_419f::
     ld [hl], d
     ei
     ret
-L_02_41db::
+LinkBootHandshake::  ; master side: send $ff with the internal clock (SC = $81)
     ldh a, [hLinked]
     or a, a
     ret nz
@@ -252,8 +252,8 @@ L_02_41db::
     di
     ld a, $80
     ld [$c213], a
-    jp L_02_419f
-L_02_4216::
+    jp StartLinkSession
+DrawHudWindow::  ; draw the 2-tile-wide status window column at BG $9c00 from the tile pairs at D_02_413a (hearts
     ld hl, D_02_413a
     ld de, $9c00
     call WaitForVBlank
@@ -272,43 +272,43 @@ L_02_4216::
     inc d
 .L_02_422f:
     jr .L_02_421f
-L_02_4231::
+AddInventoryItem1::  ; store item id A at [HL+] and count 1 at [DE+]
     ld [hl+], a
     ld a, $01
     ld [de], a
     inc e
     ret
-L_02_4237::
+GiveAllItems::  ; fill the inventory with 14 items
     ld hl, wInventory
     ld de, $d620
     ld a, $34
-    call L_02_4231
+    call AddInventoryItem1
     ld a, $37
-    call L_02_4231
+    call AddInventoryItem1
     ld a, $33
-    call L_02_4231
+    call AddInventoryItem1
     ld a, $36
-    call L_02_4231
+    call AddInventoryItem1
     ld a, $38
-    call L_02_4231
+    call AddInventoryItem1
     ld a, $32
-    call L_02_4231
+    call AddInventoryItem1
     ld a, $2f
-    call L_02_4231
+    call AddInventoryItem1
     ld a, $35
-    call L_02_4231
+    call AddInventoryItem1
     ld a, $30
-    call L_02_4231
+    call AddInventoryItem1
     ld a, $31
-    call L_02_4231
+    call AddInventoryItem1
     ld a, $42
-    call L_02_4231
+    call AddInventoryItem1
     ld a, $20
-    call L_02_4231
+    call AddInventoryItem1
     ld a, $40
-    call L_02_4231
+    call AddInventoryItem1
     ld a, $3e
-    call L_02_4231
+    call AddInventoryItem1
     dec e
     ld a, $99
     ld [de], a
@@ -322,26 +322,26 @@ L_02_4237::
     ld [$d636], a
     ld [$d635], a
     ld a, $01
-    ld [$d619], a
+    ld [wChampion], a
     ld a, $ff
     ld [$d637], a
     ld [$c8e0], a
     ret
-L_02_42ac::
+ContinueSavedGame::  ; after LoadSaveRam: restore the champion from the saved block (health
     farcall SoundFadeOutIfPlayingEntry
-    call L_02_6076
+    call BlankBgMap0
     ld a, $e4
     ldh [rBGP], a
     ld a, $c4
     ldh [rOBP0], a
     ld hl, $d660
-    ld de, $c950
+    ld de, wActorTable
     ld c, $60
-    call L_02_4452
+    call CopyBytesCE
     ld hl, $cce0
     ld a, [$d633]
     ld [hl], a
-    ld de, $d63e
+    ld de, wSavedPos
     ld h, $c1
     ld a, [de]
     ld [hl], a
@@ -350,7 +350,7 @@ L_02_42ac::
     ld a, [de]
     ld [hl], a
     ld h, $c4
-    ld a, [$d619]
+    ld a, [wChampion]
     call L_00_04f4
     ld [hl], a
     inc h
@@ -359,19 +359,19 @@ L_02_42ac::
     ld [hl], $40
     ld a, [$d637]
     ld [$c8e0], a
-    ld a, [$d63d]
+    ld a, [wDifficulty]
     ld [wActorAggression], a
     farcall L_00_0b6a, 1
-    call L_02_6cf9
+    call StoreLinkedFlag
     jp SavePlayerPositions
-L_02_42fe::
+InitNewGameState::  ; new game for champion $d619: copy the 26-entry actor table from 3:$5c2b to $c950
     ld bc, $001a
     ld a, c
     add a, a
     add a, c
     ld c, a
     ld hl, $5c2b
-    ld de, $c950
+    ld de, wActorTable
     ld a, $03
     call FarCopyBytes
     ld a, $5e
@@ -379,11 +379,11 @@ L_02_42fe::
     ld a, $04
     ld [$d639], a
     ld a, $7f
-    ld [$d63c], a
-    ld a, [$d619]
+    ld [wStoryPending], a
+    ld a, [wChampion]
     cp a, $0b
     jr nz, .L_02_432c
-    call L_02_4237
+    call GiveAllItems
     jp .L_02_43b3
 .L_02_432c:
     or a, a
@@ -462,26 +462,26 @@ L_02_42fe::
     inc h
     ld [hl], $12
     ld h, $c4
-    ld a, [$d619]
+    ld a, [wChampion]
     call L_00_04f4
     ld [hl], a
     inc h
     ld [hl], $0b
     ld h, $ce
     ld [hl], $40
-    ld a, [$d63d]
+    ld a, [wDifficulty]
     ld [wActorAggression], a
-    call L_02_6cf9
-    call L_02_60d7
-L_02_43e1::
+    call StoreLinkedFlag
+    call SaveGameToRam
+SaveGame::  ; save the game: MarkAreaVisited
     ldh a, [hAreaFlags]
     and a, $08
     ret nz
-    call L_02_6102
+    call MarkAreaVisited
     ld hl, $cce0
     ld a, [hl]
     ld [$d633], a
-    ld de, $d63e
+    ld de, wSavedPos
     ld h, $c1
     ld a, [hl]
     ld [de], a
@@ -490,16 +490,16 @@ L_02_43e1::
     ld a, [hl]
     ld [de], a
     ld a, [wCurArea]
-    ld [$d612], a
+    ld [wSaveArea], a
     ld hl, wInventory
     ld de, wTalkBuffer
     ld c, $fe
-    call L_02_4452
-    call L_02_609c
+    call CopyBytesCE
+    call LoadSaveRam
     ld hl, wTalkBuffer
     ld de, wInventory
     ld c, $60
-    call L_02_4452
+    call CopyBytesCE
     ldh a, [hLinked]
     or a, a
     jr z, .L_02_443c
@@ -524,28 +524,28 @@ L_02_43e1::
     dec c
     jr nz, .L_02_4427
 .L_02_443c:
-    ld hl, $c950
+    ld hl, wActorTable
     ld de, $d660
     ld c, $60
-    call L_02_4452
-    call L_02_60d7
+    call CopyBytesCE
+    call SaveGameToRam
     ld de, wInventory
     ld hl, wTalkBuffer
     ld c, $fe
-L_02_4452::
+CopyBytesCE::  ; copy C bytes from [HL] to [DE]; E wraps inside its page (C = 0 copies 256)
     ld a, [hl+]
     ld [de], a
     inc e
     dec c
-    jr nz, L_02_4452
+    jr nz, CopyBytesCE
     ret
-L_02_4459::
+FloodPushVertical::  ; A = row offset of a cell neighbour: FloodPush for the cell above or below
     ld d, b
     add a, e
     bit 7, a
     ret nz
     ld l, a
-L_02_445f::
+FloodPush::  ; push (cell address
     ld a, [hl]
     and a, d
     ret z
@@ -561,11 +561,11 @@ L_02_445f::
     ld h, $d7
     inc c
     ret
-L_02_4471::
+FloodPushRight::  ; FloodPush for the cell to the right (not past the map edge)
     ld l, e
     ld d, b
     rrc d
-    jr nc, L_02_445f
+    jr nc, FloodPush
     ldh a, [hScrollStepX]
     ld l, a
     and a, e
@@ -573,28 +573,28 @@ L_02_4471::
     ret z
     ld l, e
     inc l
-    jr L_02_445f
-L_02_4481::
+    jr FloodPush
+FloodPushLeft::  ; FloodPush for the cell to the left
     ld l, e
     ld d, b
     rlc d
-    jr nc, L_02_445f
+    jr nc, FloodPush
     ldh a, [hScrollStepX]
     and a, l
     ret z
     dec l
-    jr L_02_445f
-L_02_448e::
+    jr FloodPush
+ClearRoomAround::  ; $c26e = 0
     ld c, $80
     xor a, a
-    ld [$c26e], a
-    jr L_02_449d
-L_02_4496::
+    ld [wRoomChanged], a
+    jr FloodClearRoom
+ClearRoomIfInside::  ; unless hAreaFlags bit 5: FloodClearRoom from HL when the start cell is set
     ld c, $00
     ldh a, [hAreaFlags]
     and a, $20
     ret nz
-L_02_449d::
+FloodClearRoom::  ; HL = wMap address
     ld de, $0201
     ldh a, [hMapWidthHalf]
     cp a, $20
@@ -642,17 +642,17 @@ L_02_449d::
     xor a, b
     ld [hl], a
     ld a, $01
-    ld [$c26e], a
+    ld [wRoomChanged], a
 .L_02_44e1:
     ld e, l
     ldh a, [hScrollStepY]
     cpl
     inc a
-    call L_02_4459
+    call FloodPushVertical
     ldh a, [hScrollStepY]
-    call L_02_4459
-    call L_02_4471
-    call L_02_4481
+    call FloodPushVertical
+    call FloodPushRight
+    call FloodPushLeft
 .L_02_44f4:
     ld a, c
     or a, a
@@ -669,15 +669,15 @@ L_02_449d::
     and a, b
     jr z, .L_02_44f4
     jr .L_02_44d9
-L_02_4507::
+BuildRoomBitmap::  ; bitmap $d700 (1 bit per wMap cell
     ldh a, [hAreaFlags]
     and a, $20
     jr z, .L_02_4516
-    ld hl, wCellHidden
+    ld hl, wHiddenRoomCells
     ld bc, $0080
     jp FillBytes
 .L_02_4516:
-    ld de, wCellHidden
+    ld de, wHiddenRoomCells
     ld hl, wMap
 .L_02_451c:
     ld bc, $0008
@@ -717,8 +717,8 @@ L_02_4507::
     cp a, h
     jr nz, .L_02_451c
     ret
-L_02_4553::
-    call L_02_4216
+DrawModalFrame::  ; draw the rounded border of the full-screen panels (talk
+    call DrawHudWindow
     ld hl, $9c0e
     ld d, h
     ld e, l
@@ -765,7 +765,7 @@ L_02_4553::
     rrca
     ld [hl], a
     jp SoundUpdateIfPending
-L_02_4595::
+QueueBgBlock::  ; DE = BG map address
     rlca
     rlca
     ld b, a
@@ -787,24 +787,24 @@ L_02_4595::
     ldh [hBgQueueWrite], a
     ei
     ret
-L_02_45ad::
+PutBcdByte::  ; A = BCD byte: two digit tiles ($dc + digit) at [HL+]
     ld b, a
     swap a
-    call L_02_45b4
+    call PutDigit
     ld a, b
-L_02_45b4::
+PutDigit::  ; A low nibble + $dc -> tile at [HL+]
     and a, $0f
     add a, $dc
     ld [hl+], a
     ret
-L_02_45ba::
+PutBcdByteTrimmed::  ; byte [DE+] as two digits at HL
     ld a, [de]
     inc e
     ld b, a
     swap a
-    call L_02_45c3
+    call PutDigitTrimmed
     ld a, b
-L_02_45c3::
+PutDigitTrimmed::  ; low nibble of A as a digit tile at [HL]; a leading zero only advances HL
     and a, $0f
     jr nz, .L_02_45cb
     bit 7, c
@@ -816,11 +816,11 @@ L_02_45c3::
 .L_02_45cf:
     inc l
     ret
-L_02_45d1::
+PutBcdScore::  ; 3 BCD bytes at [DE+] -> up to 6 digits at HL with leading zeros removed
     ld c, $00
-    call L_02_45ba
-    call L_02_45ba
-    call L_02_45ba
+    call PutBcdByteTrimmed
+    call PutBcdByteTrimmed
+    call PutBcdByteTrimmed
     ld a, $dc
     ld [hl], a
     ret
@@ -832,7 +832,7 @@ L_02_45e0::
     inc l
     ld [hl], a
     ret
-L_02_45e8::
+DrawInventoryCursor::  ; A = slot (bit 7 ignored): put the 2-sprite cursor on the grid and draw the item count at $9d1a; runs OAM DMA
     and a, $7f
     ld e, a
     ld hl, $c000
@@ -867,10 +867,10 @@ L_02_45e8::
     call WaitForVBlank
     ld hl, $9d1a
     ld a, [de]
-    call L_02_45ad
+    call PutBcdByte
     call $ff80
     jp SoundUpdateIfPending
-L_02_4626::
+CountVisibleMetatiles::  ; count the distinct metatile cache slots used by the 10 x 10 visible cells and store it in $c261
     ld hl, wTalkBuffer
     ld d, h
     ld bc, $0028
@@ -906,9 +906,9 @@ L_02_4626::
     ld b, a
     dec c
     jr nz, .L_02_4657
-    ld [$c261], a
+    ld [wVisibleMetatiles], a
     ret
-L_02_4661::
+DecrementItemCount::  ; HL = item slot ($d6xx): BCD count at +$20 minus 1; the slot is emptied when it reaches 0
     set 5, l
     ld a, [hl]
     or a, a
@@ -922,11 +922,11 @@ L_02_4661::
     res 5, l
     ld [hl], a
     ret
-L_02_4671::
+RedrawInventorySlot::  ; HL = item slot: draw its metatile in the inventory grid (empty = tile 5) and the cursor
     push hl
-    ld hl, $c250
+    ld hl, wInvCursor1
     ld a, [hl]
-    call L_02_45e8
+    call DrawInventoryCursor
     pop hl
     ld a, l
     and a, $7f
@@ -959,8 +959,8 @@ L_02_4671::
     ld [wMetatileVariant], a
     call GetMetatileSlotEntry
     pop de
-    jp L_02_4595
-L_02_46a8::
+    jp QueueBgBlock
+UseConsumable::  ; A = item id
     cp a, $26
     ret z
     cp a, $27
@@ -998,7 +998,7 @@ L_02_46a8::
     ld a, b
 .L_02_46db:
     ld [de], a
-    call L_02_4661
+    call DecrementItemCount
     ld a, l
     rlca
     jr nc, .L_02_46e5
@@ -1006,12 +1006,12 @@ L_02_46a8::
     ret
 .L_02_46e5:
     res 5, l
-    call L_02_4671
+    call RedrawInventorySlot
     ld a, $02
     call RequestVBlankUpdate
     xor a, a
     ret
-L_02_46f1::
+InventoryHandleInput::  ; H = pad
     ld a, l
     ld [$c253], a
     ld a, h
@@ -1043,7 +1043,7 @@ L_02_46f1::
     cp a, $55
     ret z
     ld a, [hl]
-    jp L_02_45e8
+    jp DrawInventoryCursor
 .L_02_471d:
     rla
     jr nc, .L_02_472b
@@ -1088,10 +1088,10 @@ L_02_46f1::
     ld [hl], a
     ld a, l
     cp a, $50
-    jp z, L_02_4ada
-    ld a, [$c252]
+    jp z, LeaveModalScreen
+    ld a, [wPanelFlags]
     and a, $fd
-    ld [$c252], a
+    ld [wPanelFlags], a
     ret
 .L_02_4766:
     rla
@@ -1099,7 +1099,7 @@ L_02_46f1::
     ldh a, [hAreaFlags]
     and a, $10
     ret nz
-    ld a, [$c261]
+    ld a, [wVisibleMetatiles]
     cp a, $23
     ret nc
     ld de, wItemCells
@@ -1177,7 +1177,7 @@ L_02_46f1::
     ld a, [hl]
     ld [de], a
     ld [wMetatileVariant], a
-    call L_02_4661
+    call DecrementItemCount
     inc d
     ld a, b
     ld [de], a
@@ -1231,13 +1231,13 @@ L_02_46f1::
     sfx $33
     ld a, l
     and a, $80
-    jp z, L_02_4ada
-    ld a, [$c252]
+    jp z, LeaveModalScreen
+    ld a, [wPanelFlags]
     and a, $fd
-    ld [$c252], a
+    ld [wPanelFlags], a
     ret
 .L_02_4839:
-    call L_02_46a8
+    call UseConsumable
     ret z
     ld a, [de]
     cp a, $5d
@@ -1381,7 +1381,7 @@ L_02_46f1::
 .L_02_48f5:
     call RequestVBlankUpdate
 .L_02_48f8:
-    jp L_02_4671
+    jp RedrawInventorySlot
 .L_02_48fb:
     ld c, $01
     rla
@@ -1423,11 +1423,11 @@ L_02_4902::
     dec c
     jr nz, .L_02_4910
     ret
-L_02_493b::
-    call L_02_4626
-    ld a, [$c252]
+OpenInventory::  ; draw the inventory panel: the 18 item slots
+    call CountVisibleMetatiles
+    ld a, [wPanelFlags]
     or a, $01
-    ld [$c252], a
+    ld [wPanelFlags], a
     call WaitVideoIdle
     call ResetMetatileCache
     call ResetSpritesAndMissiles
@@ -1487,7 +1487,7 @@ L_02_493b::
     ld [hl+], a
     inc l
     ld a, [$d613]
-    call L_02_45ad
+    call PutBcdByte
     ld l, $79
     ld a, $12
     ld [hl+], a
@@ -1495,7 +1495,7 @@ L_02_493b::
     ld [hl+], a
     inc l
     ld a, [$d614]
-    call L_02_45ad
+    call PutBcdByte
     ld l, $99
     ld a, $15
     ld [hl+], a
@@ -1503,14 +1503,14 @@ L_02_493b::
     ld [hl+], a
     inc l
     ld a, [$d615]
-    call L_02_45ad
+    call PutBcdByte
     ld l, $b5
     ld a, $18
     ld [hl+], a
     ld a, $ee
     ld [hl+], a
-    ld de, $d61a
-    call L_02_45d1
+    ld de, wScore
+    call PutBcdScore
     ld hl, $9d11
     ld a, $0e
     ld [hl+], a
@@ -1545,7 +1545,7 @@ L_02_493b::
     push de
     call GetMetatileSlotVariantEntry
     pop de
-    call L_02_4595
+    call QueueBgBlock
     pop bc
     pop hl
 .L_02_4a17:
@@ -1575,7 +1575,7 @@ L_02_493b::
     ld a, c
     call GetMetatileSlotVariantEntry
     pop de
-    call L_02_4595
+    call QueueBgBlock
     pop bc
 .L_02_4a45:
     inc c
@@ -1589,13 +1589,13 @@ L_02_493b::
     jr z, .L_02_4a5c
     call GetMetatileSlotVariantEntry
     ld de, $9d75
-    call L_02_4595
+    call QueueBgBlock
 .L_02_4a5c:
     call WaitVideoIdle
     xor a, a
     ld [$c226], a
     ld de, $9d50
-    ld a, [$d619]
+    ld a, [wChampion]
     rlca
     rlca
     add a, $60
@@ -1607,7 +1607,7 @@ L_02_493b::
     ld a, b
     call GetMetatileSlotVariantEntry
     pop de
-    call L_02_4595
+    call QueueBgBlock
     pop bc
     inc b
     inc e
@@ -1629,11 +1629,11 @@ L_02_493b::
     ld [$c002], a
     add a, $02
     ld [$c006], a
-    ld a, [$c250]
+    ld a, [wInvCursor1]
     or a, $80
-    ld [$c250], a
-    jp L_02_45e8
-L_02_4aad::
+    ld [wInvCursor1], a
+    jp DrawInventoryCursor
+ClearModalPanel::  ; fill the 16 x 16 body of the panel at BG $9c2f with the blank tile $ef (two halves
     ld hl, $9c2f
     ld c, $02
 .L_02_4ab2:
@@ -1669,16 +1669,16 @@ L_02_4aad::
     dec c
     jr nz, .L_02_4ab2
     ret
-L_02_4ada::
+LeaveModalScreen::  ; close a talk/inventory/scene panel: reset caches and sprites
     call WaitVideoIdle
     call ResetMetatileCache
     call ResetSpritesAndMissiles
-    call L_02_4aad
+    call ClearModalPanel
     xor a, a
     ldh [rBGP], a
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $7e
-    ld [$c252], a
+    ld [wPanelFlags], a
     ldh a, [hScrollX]
     ldh [rSCX], a
     ldh a, [hScrollY]
@@ -1704,7 +1704,7 @@ L_02_4ada::
     jp EnableLcd
 L_02_4b20::
     ret
-L_02_4b21::
+CelebrationBlinkSpot::  ; cycle hScrollStepX 0-5 over six BG spots and toggle the 2 x 2 block there between tiles $bc-$bf and $fc-$ff
     ldh a, [hScrollStepX]
     ld c, a
     inc a
@@ -1760,7 +1760,7 @@ L_02_4b21::
     inc l
     ld [hl], $bf
     ret
-L_02_4b72::
+CelebrationScrollStep::  ; one step of the celebration scene: move the crowd sprites (4c0a) and stream the next 64-byte block (bank 11) to VRAM
     call L_02_4c0a
     ldh a, [hScrollStepY]
     ld c, a
@@ -1814,19 +1814,19 @@ L_02_4b72::
     ld e, a
     ld bc, $0b01
     jp CopyTilesToVram
-L_02_4bc3::
+PutFigureSprites11::  ; 11 blocks of PutSprite16 at $c000 in three columns (3
     ld de, $3020
     ld c, $00
-    call L_02_4bd7
+    call PutSprite16x3
     ld de, $2030
-    call L_02_4bd4
+    call PutSprite16x4
     ld de, $2040
-L_02_4bd4::
-    call L_02_4bdd
-L_02_4bd7::
-    call L_02_4bdd
-    call L_02_4bdd
-L_02_4bdd::
+PutSprite16x4::  ; 4 PutSprite16 in a column
+    call PutSprite16
+PutSprite16x3::  ; 3 PutSprite16 in a column
+    call PutSprite16
+    call PutSprite16
+PutSprite16::  ; D = Y
     ld [hl], d
     inc l
     ld [hl], e
@@ -1849,7 +1849,7 @@ L_02_4bdd::
     inc l
     inc l
     ret
-L_02_4bf5::
+ShiftSpritesUpLeft::  ; move the 28 used OAM sprites (Y != 0) up and left by one pixel
     ld hl, $c000
     ld d, $1c
 .L_02_4bfa:
@@ -1888,16 +1888,16 @@ L_02_4c0a::
     add a, $08
     ld e, a
     ld d, $01
-    call L_02_4c82
+    call PutSprite16Free
     ld a, e
     add a, $10
     ld e, a
-    call L_02_4c82
+    call PutSprite16Free
     ld a, e
     add a, $10
     ld e, a
     ld d, $11
-    call L_02_4c82
+    call PutSprite16Free
 .L_02_4c3f:
     ldh a, [rSCX]
     cp a, $60
@@ -1950,7 +1950,7 @@ L_02_4c0a::
     dec d
     jr nz, .L_02_4c75
     ret
-L_02_4c82::
+PutSprite16Free::  ; D = Y
     ld hl, $c070
     ld b, $06
 .L_02_4c87:
@@ -1967,7 +1967,7 @@ L_02_4c82::
     ret
 .L_02_4c97:
     ld c, $70
-    jp L_02_4bdd
+    jp PutSprite16
 L_02_4c9c::
     cp a, b
     jr nz, .L_02_4cb3
@@ -2058,7 +2058,7 @@ L_02_4cbe::
     dec e
     jr nz, .L_02_4cc4
     ret
-L_02_4d18::
+ToggleSpriteTileBank::  ; tile numbers of the 14 sprite pairs at $c002 +/- $38 (flip between two animation banks)
     ld hl, $c002
     ld e, $0e
 .L_02_4d1d:
@@ -2082,7 +2082,7 @@ L_02_4d18::
     dec e
     jr nz, .L_02_4d1d
     ret
-L_02_4d36::
+ShiftSpritesDownLeft::  ; move the 28 used OAM sprites (Y != 0) down by one and left by one pixel
     ld hl, $c000
     ld d, $1c
 .L_02_4d3b:
@@ -2101,7 +2101,7 @@ L_02_4d36::
     dec d
     jr nz, .L_02_4d3b
     ret
-L_02_4d4b::
+CelebrationLoadPicture::  ; HL = 0 or a bank-11 tile address ($6600
     push hl
     ld hl, $c000
     ld c, $70
@@ -2124,7 +2124,7 @@ L_02_4d4b::
     push de
     call WaitForVBlank
     call SoundUpdateIfPending
-    call L_02_4b72
+    call CelebrationScrollStep
     call $ff80
     pop de
     ld hl, D_02_7b00
@@ -2143,7 +2143,7 @@ L_02_4d4b::
 .L_02_4d90:
     push hl
     push de
-    call L_02_4b72
+    call CelebrationScrollStep
     call L_02_4b20
     pop de
     pop hl
@@ -2159,7 +2159,7 @@ L_02_4d4b::
 .L_02_4da9:
     push hl
     push de
-    call L_02_4b72
+    call CelebrationScrollStep
     call $ff80
     pop de
     pop hl
@@ -2181,7 +2181,7 @@ L_02_4d4b::
     push de
     call WaitForVBlank
     call SoundUpdateIfPending
-    call L_02_4b72
+    call CelebrationScrollStep
     call L_02_4b20
     pop de
     pop hl
@@ -2189,7 +2189,7 @@ L_02_4d4b::
     call CopyTilesToVram
     push hl
     push de
-    call L_02_4b72
+    call CelebrationScrollStep
     call $ff80
     pop de
     pop hl
@@ -2197,13 +2197,13 @@ L_02_4d4b::
     call CopyTilesToVram
     push hl
     push de
-    call L_02_4b72
+    call CelebrationScrollStep
     call L_02_4b20
     pop de
     pop hl
     ld bc, $0902
     call CopyTilesToVram
-    call L_02_4b72
+    call CelebrationScrollStep
     call $ff80
     jr .L_02_4e2c
 .L_02_4e07:
@@ -2212,7 +2212,7 @@ L_02_4d4b::
     call CopyTilesToVram
     push hl
     push de
-    call L_02_4b72
+    call CelebrationScrollStep
     call $ff80
     pop de
     pop hl
@@ -2220,7 +2220,7 @@ L_02_4d4b::
     call CopyTilesToVram
     push hl
     push de
-    call L_02_4b72
+    call CelebrationScrollStep
     call L_02_4b20
     pop de
     pop hl
@@ -2231,14 +2231,14 @@ L_02_4d4b::
     ld hl, $c000
     ld de, $30a0
     ld c, $00
-    call L_02_4bdd
+    call PutSprite16
     ld de, ApplyCellEffects
-    call L_02_4bd4
+    call PutSprite16x4
     ld de, $10c0
-    call L_02_4bdd
-    call L_02_4bd4
+    call PutSprite16
+    call PutSprite16x4
     ld de, $10d0
-    call L_02_4bd4
+    call PutSprite16x4
     ld a, $01
     ldh [hOamDmaPending], a
     ld b, $96
@@ -2246,20 +2246,20 @@ L_02_4d4b::
     push bc
     ld a, b
     and a, $07
-    call z, L_02_4d18
-    call L_02_4b72
+    call z, ToggleSpriteTileBank
+    call CelebrationScrollStep
     call $ff80
-    call L_02_4b72
-    call L_02_4b72
-    call L_02_4b72
+    call CelebrationScrollStep
+    call CelebrationScrollStep
+    call CelebrationScrollStep
     call L_02_4b20
     pop bc
-    call L_02_4d36
+    call ShiftSpritesDownLeft
     dec b
     jr nz, .L_02_4e52
     ret
-L_02_4e73::
-    ld hl, $4000
+LoadHudTiles::  ; copy bank 12 $4000 (1 block) to VRAM $8dc0 and $4040 (6 blocks) to $8e00: the HUD digit and panel tiles
+    ld hl, BootGameEntry
     ld de, $8dc0
     ld bc, $0c01
     call CopyTilesToVram
@@ -2267,15 +2267,15 @@ L_02_4e73::
     ld de, $8e00
     ld bc, $0c06
     jp CopyTilesToVram
-L_02_4e8b::
-    call L_02_4e73
-    ld a, [$c252]
+EndScene::  ; after a full-screen scene: reload the HUD tiles
+    call LoadHudTiles
+    ld a, [wPanelFlags]
     and a, $cf
-    ld [$c252], a
+    ld [wPanelFlags], a
     ld a, $18
     call RequestVBlankUpdate
-    jp L_02_57b2
-L_02_4e9e::
+    jp InvalidateGraphicsCaches
+ShowScene::  ; H = player (0/1)
     ld a, h
     add a, $03
     ld e, a
@@ -2285,7 +2285,7 @@ L_02_4e9e::
     push hl
     ld l, h
     ld bc, $1020
-    call L_02_588d
+    call BeginModalScreen
     pop hl
     jr z, .L_02_4ec0
     ld b, l
@@ -2305,15 +2305,15 @@ L_02_4e9e::
     or a, a
     jr z, .L_02_4edf
     dec a
-    jp z, L_02_5594
+    jp z, SceneGameOver
     dec a
-    jp z, L_02_5333
+    jp z, SceneAreaMap
     dec a
-    jp z, L_02_65b4
+    jp z, SceneWhirlpool
     dec a
-    jp z, L_02_6b0b
+    jp z, SceneCavernTitle
     dec a
-    jp z, L_02_6c4e
+    jp z, SceneTeleportFlash
     jp L_00_0538
 .L_02_4edf:
     farcall SoundResetEntry
@@ -2405,21 +2405,21 @@ L_02_4e9e::
     ldh [$ff91], a
     ld a, $07
     ldh [$ff96], a
-    call L_02_5291
+    call ClearOamBuffer
     ld l, $00
-    call L_02_4bc3
+    call PutFigureSprites11
     ld de, $4050
     ld c, $5c
-    call L_02_4bdd
+    call PutSprite16
     ld de, $4060
     ld c, $5c
-    call L_02_4bdd
+    call PutSprite16
     ld de, D_02_7060
-    call L_02_4c82
+    call PutSprite16Free
     ld de, $8050
-    call L_02_4c82
+    call PutSprite16Free
     ld de, $8070
-    call L_02_4c82
+    call PutSprite16Free
     ld a, $c7
     ldh [rLCDC], a
     ldh [hOamDmaPending], a
@@ -2428,7 +2428,7 @@ L_02_4e9e::
     push bc
     ld a, b
     cp a, $20
-    call z, L_02_50e8
+    call z, PlayCelebrationMusic
     pop bc
     push bc
     ld a, b
@@ -2452,7 +2452,7 @@ L_02_4e9e::
     add a, $10
     ld d, a
     push de
-    call L_02_4c82
+    call PutSprite16Free
     pop de
     ld a, d
     add a, $10
@@ -2461,20 +2461,20 @@ L_02_4e9e::
     sub a, $10
     ld e, a
     push de
-    call L_02_4c82
+    call PutSprite16Free
     pop de
     ld a, e
     add a, $20
     ld e, a
-    call L_02_4c82
+    call PutSprite16Free
 .L_02_5002:
-    call L_02_4b72
+    call CelebrationScrollStep
     call $ff80
-    call L_02_4b72
-    call L_02_4b72
-    call L_02_4b72
+    call CelebrationScrollStep
+    call CelebrationScrollStep
+    call CelebrationScrollStep
     call L_02_4b20
-    call L_02_4bf5
+    call ShiftSpritesUpLeft
     pop bc
     inc b
     ld a, b
@@ -2486,37 +2486,37 @@ L_02_4e9e::
     bit 2, [hl]
     jr z, .L_02_5040
     ld hl, RstReset
-    call L_02_4d4b
+    call CelebrationLoadPicture
     ld hl, $6600
-    call L_02_4d4b
+    call CelebrationLoadPicture
     ld hl, $6d00
-    call L_02_4d4b
+    call CelebrationLoadPicture
     ld hl, $7400
     jr .L_02_5053
 .L_02_5040:
     ld hl, $6600
-    call L_02_4d4b
+    call CelebrationLoadPicture
     ld hl, $7400
     ld a, [$d638]
     and a, $30
     jr z, .L_02_5053
     ld hl, $6d00
 .L_02_5053:
-    call L_02_4d4b
+    call CelebrationLoadPicture
     ld b, $32
 .L_02_5058:
     push bc
-    call L_02_4b72
+    call CelebrationScrollStep
     call $ff80
-    call L_02_4b72
-    call L_02_4b72
+    call CelebrationScrollStep
+    call CelebrationScrollStep
     call L_02_4b20
     pop bc
     dec b
     jr nz, .L_02_5058
     xor a, a
     ldh [rBGP], a
-    call L_02_4e8b
+    call EndScene
     ld de, $1000
     xor a, a
     call AddBcdToCounter
@@ -2565,7 +2565,7 @@ L_02_4e9e::
     ld [wTalkSpeaker], a
     push af
     ld l, $00
-    call L_02_58b3
+    call TalkOpenPanel
     ldh a, [hLinked]
     or a, a
     jr z, .L_02_50e0
@@ -2573,13 +2573,13 @@ L_02_4e9e::
     push af
     ld [$c9bb], a
     ld l, $01
-    call L_02_58b3
+    call TalkOpenPanel
 .L_02_50e0:
     pop af
     pop af
     ld [wCurArea], a
-    jp L_02_57b2
-L_02_50e8::
+    jp InvalidateGraphicsCaches
+PlayCelebrationMusic::  ; pick the song by the highest set bit of $d638 ($84-$8c
     ld hl, $d63b
     bit 2, [hl]
     ld l, $92
@@ -2612,9 +2612,9 @@ L_02_50e8::
     ld l, $46
     farcall SoundPlayEntryB
     ret
-L_02_5124::
-    call L_02_5127
-L_02_5127::
+CopyBgBlock10x18::  ; copy 10 x 18 bytes from [HL] to BG map rows at DE (row stride $20)
+    call CopyBgBlock10x9
+CopyBgBlock10x9::  ; copy 10 x 9 bytes from [HL] to BG map rows at DE (row stride $20)
     ld b, $09
     call WaitForVBlank
 .L_02_512c:
@@ -2656,7 +2656,7 @@ L_02_5127::
     dec b
     jr nz, .L_02_512c
     jp SoundUpdateIfPending
-L_02_5156::
+DrawMapTileRow::  ; write 16 tiles A
     ld [hl+], a
     add a, e
     ld [hl+], a
@@ -2695,7 +2695,7 @@ L_02_5156::
     inc h
 .L_02_517c:
     ret
-L_02_517d::
+PlotMapCell::  ; D = y
     ldh a, [hAreaFlags]
     and a, $03
     cp a, $03
@@ -2859,7 +2859,7 @@ L_02_517d::
     or a, b
     ld [hl], a
     ret
-L_02_5251::
+PlaceMapPlayerMarkers::  ; one blinking sprite per live player at its cell on the map panel (not in area $5f)
     ld a, [wCurArea]
     cp a, $5f
     ret z
@@ -2906,7 +2906,7 @@ L_02_5251::
     jr nz, .L_02_5287
     ldh [hOamDmaPending], a
     ret
-L_02_5291::
+ClearOamBuffer::  ; zero the OAM mirror $c000-$c09f
     ld hl, $c000
     ld c, $a0
     xor a, a
@@ -2915,7 +2915,7 @@ L_02_5291::
     dec c
     jr nz, .L_02_5297
     ret
-L_02_529c::
+ShowBritanniaMap::  ; area $5f: draw the picture of Britannia and one marker sprite for every shrine flag still clear in $d638/$d63a/$d63c
     xor a, a
     ld [$cf44], a
     ld hl, D_02_7300
@@ -2938,11 +2938,11 @@ L_02_529c::
     dec c
     jr nz, .L_02_52c6
     call SoundUpdateIfPending
-    call L_02_5291
+    call ClearOamBuffer
     ld c, $08
     ld hl, $c000
     ld de, D_02_72ea
-    ld a, [$d63c]
+    ld a, [wStoryPending]
     cpl
     ld b, a
     ld a, [$d63a]
@@ -2983,7 +2983,7 @@ L_02_529c::
     push bc
     ld a, [hl+]
     push hl
-    call L_02_4595
+    call QueueBgBlock
     pop hl
     pop bc
     inc e
@@ -3003,8 +3003,8 @@ L_02_529c::
     xor a, a
     ld [$c226], a
     call L_02_5875
-    jp L_02_557b
-L_02_5333::
+    jp FinishMapScene
+SceneAreaMap::  ; scene 2: the area map panel; in area $5f the world map (ShowBritanniaMap)
     ld a, $80
     ld [$ce05], a
     ld a, $07
@@ -3013,14 +3013,14 @@ L_02_5333::
     call GetMetatileSlotVariantEntry
     ld a, [wCurArea]
     cp a, $5f
-    jp z, L_02_529c
+    jp z, ShowBritanniaMap
     ld a, $09
     call GetMetatileSlotVariantEntry
-L_02_534f::
+RenderAreaMap::  ; plot every half-cell of wMap with PlotMapCell into 2-bit tiles
     xor a, a
     ld [$cf44], a
     ld a, $01
-    ld hl, $4000
+    ld hl, BootGameEntry
     ld de, $c000
     ld bc, $00a0
     call FarCopyBytes
@@ -3125,7 +3125,7 @@ L_02_534f::
     jr .L_02_53f1
 .L_02_53f7:
     ld c, a
-    call L_02_517d
+    call PlotMapCell
 .L_02_53fb:
     inc e
     ldh a, [hMapWidthHalf]
@@ -3160,10 +3160,10 @@ L_02_534f::
     call WaitForVBlank
 .L_02_5432:
     ld a, d
-    call L_02_5156
+    call DrawMapTileRow
     ld a, d
     inc a
-    call L_02_5156
+    call DrawMapTileRow
     ld a, d
     add a, $20
     ld d, a
@@ -3373,9 +3373,9 @@ L_02_534f::
     dec c
     jr nz, .L_02_5570
     call SoundUpdateIfPending
-    call L_02_5291
-L_02_557b::
-    call L_02_5251
+    call ClearOamBuffer
+FinishMapScene::  ; PlaceMapPlayerMarkers
+    call PlaceMapPlayerMarkers
     ld a, $e4
     ldh [rBGP], a
     ld a, $8b
@@ -3388,7 +3388,7 @@ L_02_557b::
     ld a, $80
     ldh [hOamDmaPending], a
     ret
-L_02_5594::
+SceneGameOver::  ; scene 1: skull and crossbones with twinkling stars
     ld hl, $54d7
     ld de, $9000
     ld bc, $0314
@@ -3450,7 +3450,7 @@ L_02_5594::
     call FarCopyBytes
     ld hl, wTalkBuffer
     ld de, $9800
-    call L_02_5124
+    call CopyBgBlock10x18
     ld hl, wTalkBuffer
     ld de, $d509
     ld bc, $0ab4
@@ -3471,7 +3471,7 @@ L_02_5594::
     jr nz, .L_02_560a
     ld hl, $d500
     ld de, $980a
-    call L_02_5124
+    call CopyBgBlock10x18
     call WaitForVBlank
     ld hl, D_02_71e7
     ld de, $8a00
@@ -3498,20 +3498,20 @@ L_02_5594::
     xor a, a
     ld [$ce06], a
     ld hl, $c020
-    call L_02_582d
+    call AddDeathSparkle
     ld l, $44
-    call L_02_582d
+    call AddDeathSparkle
     ld l, $68
-    call L_02_582d
+    call AddDeathSparkle
     ld l, $22
     xor a, a
-    call L_02_585c
+    call SetDeathSparkleFrame
     ld l, $46
     ld a, $01
-    call L_02_585c
+    call SetDeathSparkleFrame
     ld l, $6a
     ld a, $02
-    call L_02_585c
+    call SetDeathSparkleFrame
     ld hl, $ce07
     ld a, $04
     ld [hl+], a
@@ -3537,7 +3537,7 @@ L_02_5594::
     inc l
     ld [hl], a
     ret
-L_02_56b7::
+SceneHandleInput::  ; H = pad
     ld c, l
     ld b, h
     ld hl, $ce05
@@ -3569,14 +3569,14 @@ L_02_56b7::
     ldh [rOBP0], a
     ld a, [$cf44]
     or a, a
-    jp z, L_02_5251
+    jp z, PlaceMapPlayerMarkers
     ld a, [wCurArea]
     cp a, $5f
-    jp z, L_02_5251
+    jp z, PlaceMapPlayerMarkers
     call WaitVideoIdle
-    jp L_02_534f
+    jp RenderAreaMap
 .L_02_56f1:
-    call L_02_57ca
+    call DeathScreenSparkles
     ld a, [$ce0b]
     dec a
     ld [$ce0b], a
@@ -3616,7 +3616,7 @@ L_02_56b7::
     ret
 .L_02_5727:
     ld b, [hl]
-    ld hl, $c252
+    ld hl, wPanelFlags
     ld de, wTalkSpeaker
     ld a, $20
     bit 0, c
@@ -3634,10 +3634,10 @@ L_02_56b7::
 .L_02_5741:
     ld a, b
     rlca
-    jr nc, L_02_578b
+    jr nc, StartTalkAfterScene
     bit 0, c
     ret nz
-L_02_5748::
+LeaveModalScreenClear::  ; blank the text rows of the panel
     ld hl, $9c8e
     ld bc, $0508
     call WaitForVBlank
@@ -3674,9 +3674,9 @@ L_02_5748::
     ld hl, wSpriteKeys
     ld bc, rWAVE
     call FillBytes
-    call L_02_4ada
+    call LeaveModalScreen
     jp L_00_09a4
-L_02_578b::
+StartTalkAfterScene::  ; a scene was closed with A and $ce05 bit 7 is clear: fake area $ff
     ld a, [wCurArea]
     push af
     ld a, $ff
@@ -3688,17 +3688,17 @@ L_02_578b::
     bit 0, c
     jr nz, .L_02_57a5
     push bc
-    call L_02_4aad
+    call ClearModalPanel
     pop bc
 .L_02_57a5:
     ld l, c
-    call L_02_58b3
+    call TalkOpenPanel
     pop af
     ld [wCurArea], a
     ld a, [wTalkPlayer]
     or a, a
     ret nz
-L_02_57b2::
+InvalidateGraphicsCaches::  ; $de00 page = $ff (BG cell slots)
     ld hl, $de00
     ld a, $ff
 .L_02_57b7:
@@ -3710,7 +3710,7 @@ L_02_57b2::
     ld hl, wSpriteKeys
     ld bc, rWAVE
     jp FillBytes
-L_02_57ca::
+DeathScreenSparkles::  ; per frame on the game-over screen: random chance to add a star (AddDeathSparkle) and step the star frames every $40 ticks
     ld hl, $c020
     ldh a, [hFrameRandom]
     ld b, a
@@ -3742,7 +3742,7 @@ L_02_57ca::
 .L_02_57fb:
     ld a, b
     and a, $f0
-    call z, L_02_582d
+    call z, AddDeathSparkle
     ld hl, $ce07
 .L_02_5804:
     ld a, [hl]
@@ -3766,14 +3766,14 @@ L_02_57ca::
     ld l, $6a
 .L_02_5820:
     ld a, c
-    call L_02_585c
+    call SetDeathSparkleFrame
     pop hl
     ld a, l
     cp a, $0a
     jr nz, .L_02_5804
     ldh [hOamDmaPending], a
     ret
-L_02_582d::
+AddDeathSparkle::  ; HL = OAM entry: place a star sprite from the table at 2:$7227/$725e indexed by $ce06
     ld a, [$ce06]
 .L_02_5830:
     push af
@@ -3812,7 +3812,7 @@ L_02_582d::
     inc l
     inc l
     jr .L_02_584e
-L_02_585c::
+SetDeathSparkleFrame::  ; A = frame (0-2): write the 9 tile numbers of a 3 x 3 star sprite group from 2:$723a + 9 * A at [HL] (every 4th byte)
     ld c, a
     rlca
     rlca
@@ -3845,19 +3845,19 @@ L_02_5875::
     ld l, $3f
     ld [hl], $07
     jp SoundUpdateIfPending
-L_02_588d::
+BeginModalScreen::  ; L = player: wTalkPlayer = L and the panel flag in $c252 (B for player 2
     ld a, l
     ld [wTalkPlayer], a
     or a, a
     jr z, .L_02_589c
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     or a, b
-    ld [$c252], a
+    ld [wPanelFlags], a
     ret
 .L_02_589c:
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     or a, c
-    ld [$c252], a
+    ld [wPanelFlags], a
     call WaitVideoIdle
     call ResetMetatileCache
     call ResetSpritesAndMissiles
@@ -3865,9 +3865,9 @@ L_02_588d::
     xor a, a
     ldh [rBGP], a
     ret
-L_02_58b3::
+TalkOpenPanel::  ; L = player: draw the talk panel (speaker portrait from wTalkSpeaker
     ld bc, $4080
-    call L_02_588d
+    call BeginModalScreen
     jp nz, .L_02_5933
     ld a, $cf
     ldh [rLCDC], a
@@ -3914,24 +3914,24 @@ L_02_58b3::
     push af
     call GetMetatileSlotVariantEntry
     ld de, $9c50
-    call L_02_4595
+    call QueueBgBlock
     pop af
     inc a
     push af
     call GetMetatileSlotVariantEntry
     ld de, $9c52
-    call L_02_4595
+    call QueueBgBlock
     pop af
     inc a
     push af
     call GetMetatileSlotVariantEntry
     ld de, $9c90
-    call L_02_4595
+    call QueueBgBlock
     pop af
     inc a
     call GetMetatileSlotVariantEntry
     ld de, $9c92
-    call L_02_4595
+    call QueueBgBlock
     call WaitVideoIdle
     ld a, $e4
     ldh [rBGP], a
@@ -3945,7 +3945,7 @@ L_02_58b3::
 .L_02_5941:
     set 7, [hl]
     ret
-L_02_5944::
+TalkHandleInput::  ; H = pad
     ld c, l
     ld b, h
     ld a, b
@@ -3983,16 +3983,16 @@ L_02_5944::
     ld [de], a
     ld a, c
     or a, a
-    jp z, L_02_4ada
-    ld a, [$c252]
+    jp z, LeaveModalScreen
+    ld a, [wPanelFlags]
     and a, $bf
-    ld [$c252], a
+    ld [wPanelFlags], a
     ret
 .L_02_597e:
     dec hl
     call L_00_09e6
     cp a, $06
-    jr z, L_02_59c5
+    jr z, TalkClearAndResume
     ld a, b
     and a, $f0
     jr nz, .L_02_5997
@@ -4002,7 +4002,7 @@ L_02_5944::
     ld a, [de]
     or a, $40
     ld [de], a
-    jr L_02_59c5
+    jr TalkClearAndResume
 .L_02_5997:
     ld a, e
     cp a, $ba
@@ -4016,15 +4016,15 @@ L_02_5944::
     ld bc, $0bef
 .L_02_59aa:
     ld de, $9dcf
-    call L_02_59b3
+    call PutTileInVBlank
     ld e, $ef
     ld b, c
-L_02_59b3::
+PutTileInVBlank::  ; B = tile written to [DE] once LY is in the VBlank window ($91-$99)
     ldh a, [rLY]
     cp a, $91
-    jr c, L_02_59b3
+    jr c, PutTileInVBlank
     cp a, $9a
-    jr nc, L_02_59b3
+    jr nc, PutTileInVBlank
     ld a, b
     ld [de], a
     ret
@@ -4033,12 +4033,12 @@ L_02_59c0::
     xor a, $40
     ld [de], a
     ret
-L_02_59c5::
+TalkClearAndResume::  ; HL = resume pointer: player 1 clears the text lines at BG $9cef
     push hl
     ld a, c
     ld [wTalkPlayer], a
     or a, a
-    jr nz, L_02_59ef
+    jr nz, TalkResumeScript
     ld hl, $9cef
     ld c, $02
 L_02_59d2::
@@ -4062,29 +4062,29 @@ L_02_59d7::
     call SoundUpdateIfPending
     dec c
     jr nz, L_02_59d2
-L_02_59ef::
+TalkResumeScript::  ; pop HL and far-call TalkRunScriptEntry (continue the talk script)
     pop hl
     farcall TalkRunScriptEntry
     ret
-L_02_59f5::
-    call L_02_5a09
+QueueMetatileQuad::  ; C = first slot: queue 4 consecutive metatiles as a 2x2 block of 16x16 blocks at DE (portraits)
+    call QueueNextBgBlock
     inc de
     inc de
-    call L_02_5a09
+    call QueueNextBgBlock
     ld a, e
     add a, $3e
     ld e, a
     jr nc, .L_02_5a04
     inc d
 .L_02_5a04:
-    call L_02_5a09
+    call QueueNextBgBlock
     inc de
     inc de
-L_02_5a09::
+QueueNextBgBlock::  ; QueueBgBlock for slot C
     ld a, c
     inc c
-    jp L_02_4595
-L_02_5a0e::
+    jp QueueBgBlock
+PutSpritePair::  ; A = Y
     ld [hl+], a
     ld [hl], b
     inc l
@@ -4100,7 +4100,7 @@ L_02_5a0e::
     ld [hl+], a
     inc l
     ret
-L_02_5a1f::
+DrawChampionCards::  ; draw the four champion card frames on the BG map
     call WaitForVBlank
     ld hl, $9800
     ld a, $70
@@ -4179,7 +4179,7 @@ L_02_5a1f::
     ld hl, $992a
     ld [hl], $7e
     jp SoundUpdateIfPending
-L_02_5a93::
+HighlightCardBottomRight::  ; highlight frame of the bottom-right champion card
     call WaitForVBlank
     ld hl, $992a
     ld c, $08
@@ -4258,7 +4258,7 @@ L_02_5a93::
     inc l
     ld [hl], $00
     jp SoundUpdateIfPending
-L_02_5b04::
+HighlightCardBottomLeft::  ; highlight frame of the bottom-left champion card
     call WaitForVBlank
     ld hl, $9940
     ld bc, $6708
@@ -4336,15 +4336,15 @@ L_02_5b04::
     inc l
     ld [hl], $10
     jp SoundUpdateIfPending
-L_02_5b79::
+HighlightChampionCard::  ; hScrollStepY = selected card (0 top-left
     ldh a, [hScrollStepY]
     or a, a
     jr z, .L_02_5b87
     dec a
     jr z, .L_02_5c00
     dec a
-    jr z, L_02_5b04
-    jp L_02_5a93
+    jr z, HighlightCardBottomLeft
+    jp HighlightCardBottomRight
 .L_02_5b87:
     call WaitForVBlank
     ld hl, $9800
@@ -4498,7 +4498,7 @@ L_02_5c2b::
     inc l
     ld [hl], $00
     jp SoundUpdateIfPending
-L_02_5c6d::
+CopyFourMetatilesToVram::  ; copy 4 x 64 bytes from [DE] to VRAM at HL (two per VBlank) with Copy64Bytes
     call WaitForVBlank
     call Copy64Bytes
     inc e
@@ -4510,30 +4510,30 @@ L_02_5c6d::
     inc e
     call Copy64Bytes
     jp SoundUpdateIfPending
-L_02_5c88::
+SelectChampion::  ; New Game: erase-save prompt (3:ConfirmEraseSave) when a save exists (old score goes to the high scores)
     xor a, a
     ldh [rBGP], a
     ldh [rOBP0], a
-    call L_02_6076
+    call BlankBgMap0
     ld hl, wTalkBuffer
     ld b, $01
     call ClearPages
-    call L_02_609c
+    call LoadSaveRam
     jr nz, .L_02_5cca
-    call L_02_606f
-    call L_02_5291
-    farcall L_03_400c
+    call BlankBgMap1
+    call ClearOamBuffer
+    farcall ConfirmEraseSaveEntry
     ld a, [wFoundFloorCell]
     or a, a
     jr z, .L_02_5cb6
-    call L_02_606f
-    call L_02_4553
+    call BlankBgMap1
+    call DrawModalFrame
     or a, $ff
     ret
 .L_02_5cb6:
-    call L_02_64e3
+    call CopyScoreToTable
     ld hl, $d6c0
-    call L_02_64a5
+    call SortHighScores
     ld hl, $d6c0
     ld de, $d4c0
 .L_02_5cc5:
@@ -4618,31 +4618,31 @@ L_02_5c88::
     ld [$c226], a
     ld c, $00
     ld de, $9841
-    call L_02_59f5
+    call QueueMetatileQuad
     ld de, $9961
-    call L_02_59f5
+    call QueueMetatileQuad
     ld de, $984b
-    call L_02_59f5
+    call QueueMetatileQuad
     ld de, $996b
-    call L_02_59f5
+    call QueueMetatileQuad
     ld de, $9847
-    call L_02_5a09
+    call QueueNextBgBlock
     ld de, $9851
-    call L_02_5a09
+    call QueueNextBgBlock
     ld de, $9967
-    call L_02_5a09
+    call QueueNextBgBlock
     ld de, $9971
-    call L_02_5a09
+    call QueueNextBgBlock
     ld de, $99b1
-    call L_02_5a09
+    call QueueNextBgBlock
     ld de, $9887
     ld c, $20
-    call L_02_5a09
+    call QueueNextBgBlock
     dec c
     ld de, $99a7
-    call L_02_5a09
+    call QueueNextBgBlock
     ld de, $9891
-    call L_02_5a09
+    call QueueNextBgBlock
     call WaitVideoIdle
     xor a, a
     ld [$c226], a
@@ -4726,16 +4726,16 @@ L_02_5c88::
     ld hl, $c000
     ld bc, $4000
     ld a, $44
-    call L_02_5a0e
+    call PutSpritePair
     ld bc, $9208
     ld a, $44
-    call L_02_5a0e
+    call PutSpritePair
     ld bc, $4210
     ld a, $8a
-    call L_02_5a0e
+    call PutSpritePair
     ld bc, $9218
     ld a, $8a
-    call L_02_5a0e
+    call PutSpritePair
     ld bc, rTAC
     ld hl, wTalkBuffer
     xor a, a
@@ -4941,7 +4941,7 @@ L_02_5c88::
     call SoundUpdateIfPending
     ld de, wTalkBuffer
     ld hl, $9700
-    call L_02_5c6d
+    call CopyFourMetatilesToVram
     ld hl, $d500
     xor a, a
 .L_02_5f73:
@@ -4950,7 +4950,7 @@ L_02_5c88::
     jr nz, .L_02_5f73
     ld de, $d500
     ld hl, $9600
-    call L_02_5c6d
+    call CopyFourMetatilesToVram
     ld hl, wMap
     xor a, a
 .L_02_5f84:
@@ -4974,13 +4974,13 @@ L_02_5c88::
     jr nz, .L_02_5f95
     ld de, wMap
     ld hl, $8200
-    call L_02_5c6d
-    call L_02_5a1f
+    call CopyFourMetatilesToVram
+    call DrawChampionCards
     ld a, $04
     ldh [rSCY], a
     xor a, a
     ldh [hScrollStepY], a
-    call L_02_5b79
+    call HighlightChampionCard
     ld a, $e4
     ldh [rBGP], a
     ldh [rOBP1], a
@@ -5006,7 +5006,7 @@ L_02_5c88::
     dec d
 .L_02_5fd6:
     ld hl, $9600
-    call L_02_5c6d
+    call CopyFourMetatilesToVram
     jr .L_02_5fe4
 .L_02_5fde:
     ldh a, [rLY]
@@ -5047,12 +5047,12 @@ L_02_5c88::
     ld a, b
     and a, $30
     jr z, .L_02_6028
-    call L_02_5a1f
+    call DrawChampionCards
     ldh a, [hScrollStepY]
     xor a, $01
 .L_02_601a:
     ldh [hScrollStepY], a
-    call L_02_5b79
+    call HighlightChampionCard
     ld a, $01
     ldh [hOamDmaPending], a
     ld b, a
@@ -5062,7 +5062,7 @@ L_02_5c88::
     ld a, b
     and a, $c0
     jr z, .L_02_6036
-    call L_02_5a1f
+    call DrawChampionCards
     ldh a, [hScrollStepY]
     xor a, $02
     jr .L_02_601a
@@ -5085,7 +5085,7 @@ L_02_5c88::
     jr nz, .L_02_6052
     ld a, $02
 .L_02_6052:
-    ld [$d619], a
+    ld [wChampion], a
     xor a, a
     ldh [rOBP1], a
     ldh [rBGP], a
@@ -5097,20 +5097,20 @@ L_02_5c88::
     jr nz, .L_02_605f
     inc a
     ldh [hOamDmaPending], a
-    call L_02_6076
+    call BlankBgMap0
     ld a, $e4
     ldh [rBGP], a
     xor a, a
     ret
-L_02_606f::
+BlankBgMap1::  ; fill the BG map at $9c00 with tile $ef (blank)
     ld d, $ef
     ld hl, $9c00
-    jr L_02_607b
-L_02_6076::
+    jr FillBgMap
+BlankBgMap0::  ; fill the BG map at $9800 with tile $ef (blank)
     ld d, $ef
-L_02_6078::
+FillBgMap0::  ; D = tile: fill the BG map at $9800
     ld hl, $9800
-L_02_607b::
+FillBgMap::  ; HL = BG map base
     ld c, $04
 .L_02_607d:
     call WaitForVBlank
@@ -5127,7 +5127,7 @@ L_02_607b::
     dec c
     jr nz, .L_02_607d
     ret
-L_02_6090::
+ReadSaveNibblePair::  ; B = byte rebuilt from the two nibbles at [HL+] (low nibble first); the MBC2 RAM holds 4 bits per cell
     ld a, [hl+]
     and a, $0f
     ld b, a
@@ -5137,14 +5137,14 @@ L_02_6090::
     or a, b
     ld b, a
     ret
-L_02_609c::
+LoadSaveRam::  ; enable MBC2 RAM
     ld a, $0a
     ld de, RstReset
     ld [de], a
     ld c, e
     ld hl, $a000
 .L_02_60a6:
-    call L_02_6090
+    call ReadSaveNibblePair
     ld a, b
     xor a, d
     rlca
@@ -5159,11 +5159,11 @@ L_02_609c::
     ld a, c
     cp a, $fe
     jr nz, .L_02_60a6
-    call L_02_6090
+    call ReadSaveNibblePair
     inc d
     cp a, d
     jr nz, .L_02_60c5
-    call L_02_6090
+    call ReadSaveNibblePair
     cp a, e
 .L_02_60c5:
     push af
@@ -5171,7 +5171,7 @@ L_02_609c::
     ld [$0000], a
     pop af
     ret
-L_02_60cc::
+StoreNibblePair::  ; write A as two nibbles (low first) to [HL+]
     ld b, a
     and a, $0f
     ld [hl+], a
@@ -5180,7 +5180,7 @@ L_02_60cc::
     and a, $0f
     ld [hl+], a
     ret
-L_02_60d7::
+SaveGameToRam::  ; enable MBC2 RAM
     ld a, $0a
     ld de, RstReset
     ld [de], a
@@ -5189,7 +5189,7 @@ L_02_60d7::
 .L_02_60e1:
     ld b, $d6
     ld a, [bc]
-    call L_02_60cc
+    call StoreNibblePair
     ld a, b
     xor a, d
     rlca
@@ -5203,13 +5203,13 @@ L_02_60d7::
     jr nz, .L_02_60e1
     ld a, d
     inc a
-    call L_02_60cc
+    call StoreNibblePair
     ld a, e
-    call L_02_60cc
+    call StoreNibblePair
     xor a, a
     ld [$0000], a
     ret
-L_02_6102::
+MarkAreaVisited::  ; set the area bit in the visited table ($d640 + area / 8; player 2 +$80); the first visit adds $0100 (BCD) to the score (AddBcdToCounter); linked games skip it in areas with hAreaFlags bits 3/4
     ldh a, [hLinked]
     or a, a
     jr z, .L_02_610c
@@ -5266,10 +5266,10 @@ L_02_6102::
     ld a, $80
     ld de, Entry
     jp AddBcdToCounter
-L_02_614f::
+PutSprite16Row::  ; B figures: PutSprite16 with E += 16 between them
     push bc
     push de
-    call L_02_4bdd
+    call PutSprite16
     pop de
     ld a, c
     pop bc
@@ -5278,9 +5278,9 @@ L_02_614f::
     add a, $10
     ld e, a
     dec b
-    jr nz, L_02_614f
+    jr nz, PutSprite16Row
     ret
-L_02_6160::
+TitleCursorLift::  ; move the 6 pen-cursor sprites ($c080) up and right for 6 frames
     ld c, $06
 L_02_6162::
     ld b, $06
@@ -5303,7 +5303,7 @@ L_02_616e::
     dec c
     jr nz, L_02_6162
     ret
-L_02_617f::
+TitleCursorMoveVertical::  ; D bit 1 = direction: move the pen cursor 27 frames up or down
     ld d, a
     ld c, $1b
 .L_02_6182:
@@ -5327,7 +5327,7 @@ L_02_617f::
     call WaitVideoIdle
     dec c
     jr nz, .L_02_6182
-L_02_619f::
+TitleCursorLower::  ; move the pen cursor sprites back down 6 frames
     ld c, $06
 .L_02_61a1:
     ld b, $06
@@ -5350,7 +5350,7 @@ L_02_619f::
     dec c
     jr nz, .L_02_61a1
     ret
-L_02_61be::
+TitleCursorShift::  ; one frame of cursor motion for 6 sprites; E bit 7/bit 0 and D bit 0 give the step in X and Y
     ld b, $06
     ld hl, $c080
 .L_02_61c3:
@@ -5378,7 +5378,7 @@ L_02_61be::
     ld a, $01
     ldh [hOamDmaPending], a
     jp WaitVideoIdle
-L_02_61e4::
+TitleCursorMoveHorizontal::  ; D bit 0 = direction: move the pen cursor 25 frames sideways with the shift step
     ld d, a
     ld c, $19
 .L_02_61e7:
@@ -5388,13 +5388,13 @@ L_02_61e4::
     jr nz, .L_02_61f0
     ld e, $80
 .L_02_61f0:
-    call L_02_61be
+    call TitleCursorShift
     dec c
     jr nz, .L_02_61e7
     ld c, $17
     ld e, $00
 .L_02_61fa:
-    call L_02_61be
+    call TitleCursorShift
     dec c
     jr nz, .L_02_61fa
     ld c, $19
@@ -5405,15 +5405,15 @@ L_02_61e4::
     jr nz, .L_02_620b
     ld e, $01
 .L_02_620b:
-    call L_02_61be
+    call TitleCursorShift
     dec c
     jr nz, .L_02_6202
-    jp L_02_619f
-L_02_6214::
+    jp TitleCursorLower
+TitleScreen::  ; the title screen: New Game
     ld b, $00
 .L_02_6216:
     push bc
-    ld hl, $4000
+    ld hl, BootGameEntry
     ld de, $9000
     ld bc, $0940
     call CopyTilesToVram
@@ -5458,26 +5458,26 @@ L_02_6214::
     call SoundUpdateIfPending
     dec b
     jr nz, .L_02_6248
-    call L_02_5291
+    call ClearOamBuffer
     ld bc, $0500
     ld l, c
     ld de, $1008
-    call L_02_614f
+    call PutSprite16Row
     ld de, $2018
     ld b, $05
-    call L_02_614f
+    call PutSprite16Row
     ld b, $03
     ld de, $3018
-    call L_02_614f
+    call PutSprite16Row
     ld c, $34
     ld de, $6015
-    call L_02_4bdd
+    call PutSprite16
     ld c, $34
     ld de, D_02_7c15
-    call L_02_4bdd
+    call PutSprite16
     ld c, $34
     ld de, D_02_7c5e
-    call L_02_4bdd
+    call PutSprite16
     ld a, c
     pop bc
     push bc
@@ -5488,27 +5488,27 @@ L_02_6214::
     dec b
     jr nz, .L_02_62c2
     ld de, $616e
-    call L_02_4bdd
+    call PutSprite16
     ld de, D_02_715e
-    call L_02_4bdd
+    call PutSprite16
     ld de, D_02_716e
-    call L_02_4bdd
+    call PutSprite16
     jr .L_02_62e8
 .L_02_62c2:
     ld de, $466e
-    call L_02_4bdd
+    call PutSprite16
     ld de, $565e
-    call L_02_4bdd
+    call PutSprite16
     ld de, $566e
-    call L_02_4bdd
+    call PutSprite16
     jr .L_02_62e8
 .L_02_62d6:
     ld de, $6125
-    call L_02_4bdd
+    call PutSprite16
     ld de, D_02_7115
-    call L_02_4bdd
+    call PutSprite16
     ld de, D_02_7125
-    call L_02_4bdd
+    call PutSprite16
 .L_02_62e8:
     ld b, $06
     ld hl, $c083
@@ -5556,74 +5556,74 @@ L_02_6214::
     and a, $c0
     jr z, .L_02_630b
     push bc
-    call L_02_6160
+    call TitleCursorLift
     pop bc
     ld a, b
     xor a, $02
     ld b, a
     push bc
-    call L_02_617f
+    call TitleCursorMoveVertical
     jr .L_02_630c
 .L_02_633a:
     push bc
-    call L_02_6160
+    call TitleCursorLift
     pop bc
     ld a, b
     xor a, $01
     ld b, a
     push bc
-    call L_02_61e4
+    call TitleCursorMoveHorizontal
     jr .L_02_630c
 .L_02_6349:
     push bc
-    call L_02_5291
+    call ClearOamBuffer
     inc a
     ldh [hOamDmaPending], a
     xor a, a
     ldh [rBGP], a
     ldh [rOBP0], a
     ldh [rOBP1], a
-    call L_02_4e73
+    call LoadHudTiles
     ld a, $18
     call RequestVBlankUpdate
     call WaitVideoIdle
-    call L_02_4196
+    call CheckLinkPartner
     jr nz, .L_02_636d
-    call L_02_41db
-    call z, L_02_4196
+    call LinkBootHandshake
+    call z, CheckLinkPartner
 .L_02_636d:
     pop bc
     inc b
     dec b
     jr nz, .L_02_637a
-    call L_02_609c
-    jp z, L_02_42ac
+    call LoadSaveRam
+    jp z, ContinueSavedGame
     ld b, $02
 .L_02_637a:
     dec b
     jr nz, .L_02_6385
-    call L_02_63ca
+    call ShowHighScores
     ld b, $01
     jp .L_02_6216
 .L_02_6385:
     dec b
     jr nz, .L_02_63a7
-    call L_02_5c88
-    jp nz, L_02_6214
-    call L_02_606f
-    call L_02_5291
-    farcall L_03_4003
+    call SelectChampion
+    jp nz, TitleScreen
+    call BlankBgMap1
+    call ClearOamBuffer
+    farcall PickInitialsAndDifficultyEntry
     ld l, $ff
-    farcall L_06_6000
-    call L_02_42fe
+    farcall PlayCutsceneEntry
+    call InitNewGameState
     ld a, $fd
     ld [wCurArea], a
     ret
 .L_02_63a7:
-    farcall L_06_6003
+    farcall ScrollCreditsEntry
     ld b, $03
     jp .L_02_6216
-L_02_63b0::
+PutInitialChar::  ; HL = BG address of a score row
     inc l
     ld a, [de]
     inc e
@@ -5645,13 +5645,13 @@ L_02_63b0::
     add a, $7f
     ld [hl], a
     ret
-L_02_63ca::
-    call L_02_6076
-    call L_02_65a9
+ShowHighScores::  ; draw the "High Scores" panel: the saved table ($d6c0
+    call BlankBgMap0
+    call ClearOamBuffer2
     ld a, $87
     ldh [rLCDC], a
     ldh [hOamDmaPending], a
-    call L_02_609c
+    call LoadSaveRam
     jr z, .L_02_63e3
     ld hl, wInventory
     ld b, $01
@@ -5661,11 +5661,11 @@ L_02_63ca::
     ld de, $d4c0
     ld a, $40
     call CopyBytesA
-    ld hl, $d61a
+    ld hl, wScore
     ld de, $d4c0
-    call L_02_64e9
+    call CopyScoreEntry
     ld hl, $d4c0
-    call L_02_64a5
+    call SortHighScores
     ld hl, $41c0
     ld de, $9000
     ld bc, $0c02
@@ -5733,11 +5733,11 @@ L_02_63ca::
     push hl
     push de
     call WaitForVBlank
-    call L_02_45d1
+    call PutBcdScore
     inc l
-    call L_02_63b0
-    call L_02_63b0
-    call L_02_63b0
+    call PutInitialChar
+    call PutInitialChar
+    call PutInitialChar
     call SoundUpdateIfPending
     pop de
     ld a, e
@@ -5758,7 +5758,7 @@ L_02_63ca::
     ldh [rOBP0], a
     ldh [rBGP], a
     ret
-L_02_64a5::
+SortHighScores::  ; bubble-sort the 10 entries of 6 bytes at HL descending by the first 3 bytes (BCD score); repeats until no swap
     ld c, $00
     push hl
     ld d, h
@@ -5812,11 +5812,11 @@ L_02_64a5::
     ld a, c
     or a, a
     ret z
-    jr L_02_64a5
-L_02_64e3::
-    ld hl, $d61a
+    jr SortHighScores
+CopyScoreToTable::  ; copy this game's score and initials ($d61a
+    ld hl, wScore
     ld de, $d6c0
-L_02_64e9::
+CopyScoreEntry::  ; copy 6 bytes [HL+] -> [DE+]
     ld c, $06
 .L_02_64eb:
     ld a, [hl+]
@@ -5825,7 +5825,7 @@ L_02_64e9::
     dec c
     jr nz, .L_02_64eb
     ret
-L_02_64f2::
+WhirlpoolSpiralPos::  ; DE = angle/radius counter: D
     xor a, a
     sub a, e
     ld l, a
@@ -5847,7 +5847,7 @@ L_02_64f2::
     inc h
 .L_02_650b:
     ld a, [hl]
-    call L_02_6769
+    call MultiplySigned8
     ld a, h
     rl l
     rla
@@ -5868,7 +5868,7 @@ L_02_64f2::
     inc h
 .L_02_6529:
     ld a, [hl]
-    call L_02_6769
+    call MultiplySigned8
     ld a, h
     rl l
     rla
@@ -5878,7 +5878,7 @@ L_02_64f2::
     pop de
     ld e, a
     ret
-L_02_6539::
+WhirlpoolMoveSprites::  ; step the 7 ship/debris sprites along their paths (records at wTalkBuffer)
     ld hl, wTalkBuffer
 .L_02_653c:
     ld e, [hl]
@@ -5950,7 +5950,7 @@ L_02_6539::
     inc l
     pop de
     push hl
-    call L_02_64f2
+    call WhirlpoolSpiralPos
     pop hl
     push hl
     ld a, l
@@ -5976,7 +5976,7 @@ L_02_6539::
     jr nz, .L_02_653c
     ldh [hOamDmaPending], a
     ret
-L_02_65a9::
+ClearOamBuffer2::  ; zero the OAM mirror $c000-$c09f (a second copy of ClearOamBuffer)
     ld hl, $c000
     ld c, $a0
     xor a, a
@@ -5985,10 +5985,10 @@ L_02_65a9::
     dec c
     jr nz, .L_02_65af
     ret
-L_02_65b4::
-    ld a, [$c252]
+SceneWhirlpool::  ; scene 3: a rotating whirlpool of tiles (GenerateRotatedTile) with ships being sucked in
+    ld a, [wPanelFlags]
     and a, $a1
-    ld [$c252], a
+    ld [wPanelFlags], a
     farcall SoundResetEntry
     sfx $47
     ld hl, $5440
@@ -6030,13 +6030,13 @@ L_02_65b4::
     call FarCopyBytes
     ld de, $d440
     ld a, $60
-    call L_02_67cd
+    call GenerateRotatedTile
     ld de, $d480
     ld a, $40
-    call L_02_67cd
+    call GenerateRotatedTile
     ld de, $d4c0
     ld a, $20
-    call L_02_67cd
+    call GenerateRotatedTile
     pop de
     push de
     ld hl, wTalkBuffer
@@ -6061,7 +6061,7 @@ L_02_65b4::
     dec b
     jr nz, .L_02_6616
     ld d, $00
-    call L_02_6078
+    call FillBgMap0
     ld de, $9802
     ld hl, D_02_70f1
     ld c, $08
@@ -6072,7 +6072,7 @@ L_02_65b4::
     push bc
     ld a, [hl+]
     push hl
-    call L_02_4595
+    call QueueBgBlock
     pop hl
     pop bc
     inc e
@@ -6091,23 +6091,23 @@ L_02_65b4::
     call z, WaitVideoIdle
     dec c
     jr nz, .L_02_666a
-    call L_02_65a9
+    call ClearOamBuffer2
     ld a, $01
     ldh [hOamDmaPending], a
     call WaitVideoIdle
     ld l, $00
     ld c, l
     ld de, $5050
-    call L_02_4bd4
+    call PutSprite16x4
     ld de, RstReset
-    call L_02_4bdd
+    call PutSprite16
     ld de, RstReset
     ld c, $08
-    call L_02_4bdd
+    call PutSprite16
     ld c, $04
-    call L_02_4bdd
+    call PutSprite16
     ld c, $14
-    call L_02_4bd7
+    call PutSprite16x3
     ld hl, D_02_70e3
     ld de, wTalkBuffer
     ld a, $0e
@@ -6135,7 +6135,7 @@ L_02_65b4::
     jr nz, .L_02_66de
     dec b
     jr nz, .L_02_66d8
-    call L_02_6539
+    call WhirlpoolMoveSprites
     ld hl, $c000
     ld a, [hl]
     or a, a
@@ -6219,16 +6219,16 @@ L_02_65b4::
     ld a, [$d40b]
     cp a, $03
     jr nz, .L_02_66d6
-    call L_02_65a9
+    call ClearOamBuffer2
     ld a, $aa
     ldh [rBGP], a
     ldh [hOamDmaPending], a
-    call L_02_4e8b
-    call L_02_4ada
+    call EndScene
+    call LeaveModalScreen
     ld a, $80
     ldh [rLCDC], a
     ret
-L_02_6769::
+MultiplySigned8::  ; HL = A * C (signed 8 x 8 -> 16)
     ld h, a
     xor a, c
     push af
@@ -6311,7 +6311,7 @@ L_02_6769::
     inc h
 .L_02_67cc:
     ret
-L_02_67cd::
+GenerateRotatedTile::  ; A = angle index
     push de
     push af
     ld c, $f0
@@ -6360,13 +6360,13 @@ L_02_67cd::
     push bc
     ld c, a
     ld a, [$ce11]
-    call L_02_6769
+    call MultiplySigned8
     ld e, l
     ld d, h
     ld a, [$ce12]
     ld c, a
     ld a, [$ce10]
-    call L_02_6769
+    call MultiplySigned8
     ld a, e
     sub a, l
     ld l, a
@@ -6384,13 +6384,13 @@ L_02_67cd::
     ld a, [$ce13]
     ld c, a
     ld a, [$ce10]
-    call L_02_6769
+    call MultiplySigned8
     ld e, l
     ld d, h
     ld a, [$ce12]
     ld c, a
     ld a, [$ce11]
-    call L_02_6769
+    call MultiplySigned8
     pop af
     or a, $f0
     ld c, a
@@ -6472,7 +6472,7 @@ L_02_67cd::
     ld hl, $d500
     ld a, $40
     jp CopyBytesA
-L_02_68bd::
+WaitFourFrames::  ; wait four times for the scanline $10 to pass
     ld c, $04
 .L_02_68bf:
     ldh a, [rLY]
@@ -6485,7 +6485,7 @@ L_02_68bd::
     dec c
     jr nz, .L_02_68bf
     ret
-L_02_68cf::
+CavernSceneStep::  ; 4 rounds: shift the figure sprites left
     ld b, $04
 .L_02_68d1:
     ld hl, $c000
@@ -6498,17 +6498,17 @@ L_02_68cf::
     inc l
     dec c
     jr nz, .L_02_68d6
-    call L_02_6937
-    call L_02_696f
-    call L_02_6921
+    call CavernUpdateBats
+    call CavernMoveFlyers
+    call CavernBatFlap
     ld a, $01
     ldh [hOamDmaPending], a
-    call L_02_68bd
-    call L_02_6921
+    call WaitFourFrames
+    call CavernBatFlap
     dec b
     jr nz, .L_02_68d1
     ret
-L_02_68f5::
+CavernRaiseSprites::  ; move the 12 sprites that are below Y $18 up by $18
     ld hl, $c002
     ld bc, $180c
     ld a, [hl]
@@ -6526,7 +6526,7 @@ L_02_68f5::
     jr nz, .L_02_6902
     ldh [hOamDmaPending], a
     ret
-L_02_690e::
+CavernSpritesDown::  ; move 14 sprites down 2 pixels
     ld c, $0e
     ld hl, $c000
 .L_02_6913:
@@ -6541,7 +6541,7 @@ L_02_690e::
     ld a, $01
     ldh [hOamDmaPending], a
     ret
-L_02_6921::
+CavernBatFlap::  ; cycle the tile of a bat sprite ($c032) between $38 and $42 in steps of 4
     ld hl, $c032
     ld a, [hl]
     add a, $04
@@ -6557,7 +6557,7 @@ L_02_6921::
     ld [hl], a
     ldh [hOamDmaPending], a
     ret
-L_02_6937::
+CavernUpdateBats::  ; 7 bat sprites: count down their timers and read the next position/tile from their script pointers
     ld c, $07
     ld hl, wTalkBuffer
     ld de, $c03a
@@ -6606,7 +6606,7 @@ L_02_6937::
     dec c
     jr nz, .L_02_693f
     ret
-L_02_696f::
+CavernMoveFlyers::  ; move 4 flyer sprites by their (dy
     push bc
     ld c, $04
     ld hl, $d480
@@ -6621,9 +6621,9 @@ L_02_696f::
     push hl
     ld h, $c0
     ld l, b
-    call L_02_6993
+    call MoveSpriteFlap
     inc l
-    call L_02_6993
+    call MoveSpriteFlap
     pop hl
 .L_02_698a:
     ld a, b
@@ -6633,7 +6633,7 @@ L_02_696f::
     jr nz, .L_02_6977
     pop bc
     ret
-L_02_6993::
+MoveSpriteFlap::  ; HL = OAM entry
     ld a, [hl]
     add a, d
     ld [hl+], a
@@ -6644,7 +6644,7 @@ L_02_6993::
     xor a, $04
     ld [hl+], a
     ret
-L_02_699e::
+CavernNextFlyerStep::  ; 4 flyers: when a flyer's timer is 0 read its next move (CavernReadFlyerScript)
     ld c, $04
     ld hl, wTalkBuffer
     ld de, $d480
@@ -6658,7 +6658,7 @@ L_02_699e::
     ld b, a
     inc e
     ld a, [de]
-    call L_02_69c5
+    call CavernReadFlyerScript
     pop de
     pop hl
     ldh a, [$ff96]
@@ -6675,7 +6675,7 @@ L_02_699e::
     dec c
     jr nz, .L_02_69a6
     ret
-L_02_69c5::
+CavernReadFlyerScript::  ; read the next record of a flyer's script (2:$7023 table by flyer); $80 hides the sprite
     or a, b
     jr nz, .L_02_69e1
     push hl
@@ -6876,7 +6876,7 @@ DrawCavernTitle::  ; draw the name of cavern [hFFAD] from CavernNames (FORMATS 7
     pop hl
     inc d
     jp .L_02_6a4a
-L_02_6ad5::
+CavernDrawTitleTiles::  ; centre the $ffa8 title tiles ($80...) on BG row $9a20
     ldh a, [$ffa8]
     ld c, a
     ld a, $14
@@ -6893,14 +6893,14 @@ L_02_6ad5::
     dec c
     jr nz, .L_02_6ae7
     jp SoundUpdateIfPending
-L_02_6aef::
+QueueMetatileGrid10::  ; HL = list of metatile slots
     ld b, $0a
     push de
 .L_02_6af2:
     push bc
     ld a, [hl+]
     push hl
-    call L_02_4595
+    call QueueBgBlock
     pop hl
     pop bc
     inc e
@@ -6915,9 +6915,9 @@ L_02_6aef::
     inc d
 .L_02_6b07:
     dec c
-    jr nz, L_02_6aef
+    jr nz, QueueMetatileGrid10
     ret
-L_02_6b0b::
+SceneCavernTitle::  ; scene 4: cave mouth picture with a running silhouette and bats
     ld hl, $6680
     ld de, $9000
     ld bc, $0920
@@ -6941,24 +6941,24 @@ L_02_6b0b::
     ld c, $04
     ld hl, D_02_7089
     ld de, $9800
-    call L_02_6aef
+    call QueueMetatileGrid10
     call WaitVideoIdle
     ld c, $05
-    call L_02_6aef
+    call QueueMetatileGrid10
     call WaitVideoIdle
     call DrawCavernTitle
     ld a, c
     ldh [$ffa8], a
-    call L_02_5291
+    call ClearOamBuffer
     ld l, $00
     ld de, $3266
     ld c, $00
-    call L_02_4bd7
+    call PutSprite16x3
     ld de, $3276
-    call L_02_4bd7
+    call PutSprite16x3
     ld de, $2463
     ld c, $38
-    call L_02_4bdd
+    call PutSprite16
     ld a, l
     ldh [hScrollStepX], a
     ld hl, D_02_6fd8
@@ -6992,7 +6992,7 @@ L_02_6b0b::
     ldh a, [hScrollStepX]
     ld l, a
     ld h, $c0
-    call L_02_4bdd
+    call PutSprite16
     ld a, l
     ldh [hScrollStepX], a
     pop hl
@@ -7017,33 +7017,33 @@ L_02_6b0b::
     sfx $8b
     ld b, $14
 .L_02_6bd3:
-    call L_02_68bd
-    call L_02_6921
+    call WaitFourFrames
+    call CavernBatFlap
     dec b
     jr nz, .L_02_6bd3
-    call L_02_68f5
+    call CavernRaiseSprites
     ld bc, $001e
 .L_02_6be2:
     push bc
     ld a, c
     cp a, $0f
-    call z, L_02_6ad5
-    call L_02_68cf
-    call L_02_68f5
-    call L_02_690e
-    call L_02_699e
+    call z, CavernDrawTitleTiles
+    call CavernSceneStep
+    call CavernRaiseSprites
+    call CavernSpritesDown
+    call CavernNextFlyerStep
     pop bc
     dec c
     jr nz, .L_02_6be2
-    call L_02_65a9
+    call ClearOamBuffer2
     xor a, a
     ldh [rBGP], a
     inc a
     ldh [hOamDmaPending], a
-    call L_02_4e8b
+    call EndScene
     ld hl, $d639
     set 5, [hl]
-    call L_02_4ada
+    call LeaveModalScreen
     ld a, $80
     ldh [rLCDC], a
     ld hl, $d639
@@ -7079,7 +7079,7 @@ L_02_6c17::
     inc l
     jr nz, .L_02_6c24
     ret
-L_02_6c44::
+FillTileWithPair::  ; HL = buffer
     ld c, $08
 .L_02_6c46:
     ld [hl], d
@@ -7089,14 +7089,14 @@ L_02_6c44::
     dec c
     jr nz, .L_02_6c46
     ret
-L_02_6c4e::
+SceneTeleportFlash::  ; scene 5: concentric squares drawn from 2:$6e7a and flashed by rotating BGP (stepping on cell $2b)
     ld hl, wTalkBuffer
     ld bc, rNR10
     call FillBytes
     ld de, rP1
-    call L_02_6c44
+    call FillTileWithPair
     ld de, $00ff
-    call L_02_6c44
+    call FillTileWithPair
     ld bc, $0010
     call FillBytes
     ld hl, wTalkBuffer
@@ -7184,9 +7184,9 @@ L_02_6c4e::
     ldh [rBGP], a
     ld a, $c4
     ldh [rOBP0], a
-    call L_02_4e8b
-    jp L_02_4ada
-L_02_6cf9::
+    call EndScene
+    jp LeaveModalScreen
+StoreLinkedFlag::  ; $d63b bit 0 = hLinked is set
     ld hl, $d63b
     res 0, [hl]
     ldh a, [hLinked]
@@ -7194,16 +7194,16 @@ L_02_6cf9::
     ret z
     set 0, [hl]
     ret
-L_02_6d05::
-    ld a, [$cf05]
+UpdateEmitters::  ; each frame: open the map scene (4e9e
+    ld a, [wMapRequest]
     or a, a
     jr z, .L_02_6d17
     sub a, $e0
     ld l, $02
     ld h, a
     xor a, a
-    ld [$cf05], a
-    call L_02_4e9e
+    ld [wMapRequest], a
+    call ShowScene
 .L_02_6d17:
     ld h, $cf
     ld a, [wActorPhase]
@@ -7240,7 +7240,7 @@ L_02_6d05::
     cp a, $30
     jr c, .L_02_6d20
     ret
-L_02_6d52::
+TickMagicRegen::  ; DE = counter ($cf58
     ld a, [de]
     inc a
     cp a, $c8
@@ -7274,13 +7274,13 @@ L_02_6d52::
 .L_02_6d7d:
     ld [de], a
     ret
-L_02_6d7f::
+TickEffectTimers::  ; each frame: magic regen for both players
     ld de, $cf58
-    call L_02_6d52
+    call TickMagicRegen
     inc e
     ldh a, [hLinked]
     or a, a
-    call nz, L_02_6d52
+    call nz, TickMagicRegen
     ld hl, $c7b0
     ld c, $10
 .L_02_6d91:
@@ -7355,7 +7355,7 @@ L_02_6d7f::
 .L_02_6df0:
     pop hl
     jr .L_02_6dd8
-L_02_6df3::
+ShowLinkWaitScreen::  ; link game
     call WaitVideoIdle
     call ResetMetatileCache
     call ResetSpritesAndMissiles
@@ -7369,7 +7369,7 @@ L_02_6df3::
     xor a, a
     ldh [rSCY], a
     ld a, $01
-    ld [$c252], a
+    ld [wPanelFlags], a
     call L_02_5875
     ld a, $07
 .L_02_6e17:
@@ -7469,7 +7469,7 @@ D_02_72fa::
     INCBIN "assets/bank_02/72fa.bin"
 D_02_7300::
     INCBIN "assets/bank_02/7300.bin"
-L_02_7306::
+DebugMonitor::  ; GAMEBOY MONITOR crash screen: saves registers at $df00
     di
     ld [$df07], a
     ld a, h
@@ -7490,7 +7490,7 @@ L_02_7306::
     ld a, [$df01]
     ld h, a
     ld sp, hl
-    call L_02_74f1
+    call MonitorWaitPadIdle
     xor a, a
     ldh [rNR50], a
     ldh [rNR52], a
@@ -7518,7 +7518,7 @@ L_02_7306::
     ld a, b
     or a, c
     jr nz, .L_02_7350
-    call L_02_73b2
+    call DrawMonitorScreen
     ld a, $00
     ldh [rSCY], a
     ldh [rSCX], a
@@ -7526,8 +7526,8 @@ L_02_7306::
     ldh [rBGP], a
     ld a, $81
     ldh [rLCDC], a
-    call L_02_7845
-    call L_02_74f1
+    call MonitorEditMemory
+    call MonitorWaitPadIdle
     jp EntryTable
 L_02_7372::
     ld sp, $df00
@@ -7542,7 +7542,7 @@ L_02_7372::
     ld h, a
     ld a, [$df07]
     jp EntryTable
-L_02_7388::
+PutMonitorChar::  ; A = ASCII (space
     cp a, $20
     jr nz, .L_02_7390
     ld a, $00
@@ -7558,14 +7558,14 @@ L_02_7388::
     sub a, $2f
     ld [hl+], a
     ret
-L_02_739c::
+PutMonitorString::  ; B characters from [DE+] drawn with PutMonitorChar at HL
     ld a, [de]
     inc de
-    call L_02_7388
+    call PutMonitorChar
     dec b
-    jr nz, L_02_739c
+    jr nz, PutMonitorString
     ret
-L_02_73a5::
+PutMonitorHexByte::  ; A -> two tiles (nibble + 1) at [HL+]
     ld b, a
     swap a
     and a, $0f
@@ -7576,7 +7576,7 @@ L_02_73a5::
     inc a
     ld [hl+], a
     ret
-L_02_73b2::
+DrawMonitorScreen::  ; clear BG
     ld hl, $9800
     ld de, HalfCellsToMapAddr
     ld b, $00
@@ -7590,13 +7590,13 @@ L_02_73b2::
     ld hl, $9802
     ld de, D_02_752a
     ld b, $10
-    call L_02_739c
+    call PutMonitorString
     ld hl, $9848
     ld de, D_02_7545
     ld c, $10
 .L_02_73d4:
     ld b, $07
-    call L_02_739c
+    call PutMonitorString
     inc hl
     push hl
     ld a, [de]
@@ -7614,15 +7614,15 @@ L_02_73b2::
     pop hl
     push af
     ld a, b
-    call L_02_73a5
+    call PutMonitorHexByte
     pop af
-    call L_02_73a5
+    call PutMonitorHexByte
     ld a, $14
     jr .L_02_73fe
 .L_02_73f7:
     ld a, [hl]
     pop hl
-    call L_02_73a5
+    call PutMonitorHexByte
     ld a, $16
 .L_02_73fe:
     add a, l
@@ -7635,12 +7635,12 @@ L_02_73b2::
     ld hl, $9840
     ld de, D_02_753a
     ld b, $02
-    call L_02_739c
+    call PutMonitorString
     inc hl
     ld a, [$df09]
-    call L_02_73a5
+    call PutMonitorHexByte
     ld a, [$df08]
-    call L_02_73a5
+    call PutMonitorHexByte
     ld a, $19
     add a, l
     ld l, a
@@ -7648,12 +7648,12 @@ L_02_73b2::
     adc a, h
     ld h, a
     ld b, $02
-    call L_02_739c
+    call PutMonitorString
     inc hl
     ld a, [$df01]
-    call L_02_73a5
+    call PutMonitorHexByte
     ld a, [$df00]
-    call L_02_73a5
+    call PutMonitorHexByte
     ld a, $3a
     add a, l
     ld l, a
@@ -7661,10 +7661,10 @@ L_02_73b2::
     adc a, h
     ld h, a
     ld b, $01
-    call L_02_739c
+    call PutMonitorString
     inc hl
     ld a, [$df07]
-    call L_02_73a5
+    call PutMonitorHexByte
     ld a, $1d
     add a, l
     ld l, a
@@ -7677,36 +7677,36 @@ L_02_73b2::
     jr z, .L_02_7460
     ld a, $43
 .L_02_7460:
-    call L_02_7388
+    call PutMonitorChar
     ld a, [$df06]
     bit 5, a
     ld a, $20
     jr z, .L_02_746e
     ld a, $48
 .L_02_746e:
-    call L_02_7388
+    call PutMonitorChar
     ld a, [$df06]
     bit 6, a
     ld a, $20
     jr z, .L_02_747c
     ld a, $4e
 .L_02_747c:
-    call L_02_7388
+    call PutMonitorChar
     ld a, [$df06]
     bit 7, a
     ld a, $20
     jr z, .L_02_748a
     ld a, $5a
 .L_02_748a:
-    call L_02_7388
+    call PutMonitorChar
     ld hl, $9900
     ld b, $02
-    call L_02_739c
+    call PutMonitorString
     inc hl
     ld a, [$df05]
-    call L_02_73a5
+    call PutMonitorHexByte
     ld a, [$df04]
-    call L_02_73a5
+    call PutMonitorHexByte
     ld a, $19
     add a, l
     ld l, a
@@ -7714,12 +7714,12 @@ L_02_73b2::
     adc a, h
     ld h, a
     ld b, $02
-    call L_02_739c
+    call PutMonitorString
     inc hl
     ld a, [$df03]
-    call L_02_73a5
+    call PutMonitorHexByte
     ld a, [$df02]
-    call L_02_73a5
+    call PutMonitorHexByte
     ld a, $19
     add a, l
     ld l, a
@@ -7727,36 +7727,36 @@ L_02_73b2::
     adc a, h
     ld h, a
     ld b, $02
-    call L_02_739c
+    call PutMonitorString
     inc hl
     ld a, [$df0b]
-    call L_02_73a5
+    call PutMonitorHexByte
     ld a, [$df0a]
-    call L_02_73a5
+    call PutMonitorHexByte
     ret
-L_02_74d7::
+MonitorWaitKeyPress::  ; clear hHeld/hPressed
     ld a, $00
     ldh [hHeld], a
     ldh [hPressed], a
 .L_02_74dd:
     xor a, a
-    call L_02_74f9
+    call MonitorReadPad
     ldh a, [hPressed]
     cp a, $00
     jr z, .L_02_74dd
 .L_02_74e7:
-    call L_02_74f9
+    call MonitorReadPad
     ldh a, [hPressed]
     cp a, $00
     jr nz, .L_02_74e7
     ret
-L_02_74f1::
-    call L_02_74f9
+MonitorWaitPadIdle::  ; poll MonitorReadPad until no button is held
+    call MonitorReadPad
     ld a, c
     or a, a
-    jr nz, L_02_74f1
+    jr nz, MonitorWaitPadIdle
     ret
-L_02_74f9::
+MonitorReadPad::  ; read the joypad into hHeld/hPressed (a private copy of ReadJoypad); C = buttons held
     ld a, $20
     ldh [rP1], a
     ldh a, [rP1]
@@ -7794,7 +7794,7 @@ D_02_7545::
     INCBIN "assets/bank_02/7545.bin"
 D_02_75e5::
     INCBIN "assets/bank_02/75e5.bin"
-L_02_7845::
+MonitorEditMemory::  ; hex memory editor of the debug monitor: D-pad moves between address/byte fields and changes them
     xor a, a
     ld [$df10], a
 .L_02_7849:
@@ -7809,16 +7809,16 @@ L_02_7845::
     ld [$df0e], a
     ld hl, $99a0
     ld a, [$df0d]
-    call L_02_73a5
+    call PutMonitorHexByte
     ld a, [$df0c]
-    call L_02_73a5
+    call PutMonitorHexByte
     inc hl
     ld a, [$df0e]
-    call L_02_73a5
+    call PutMonitorHexByte
     ld hl, $99c0
     ld de, D_02_79af
     ld b, $07
-    call L_02_739c
+    call PutMonitorString
     ld a, [$df10]
     add a, $c0
     ld l, a
@@ -7826,9 +7826,9 @@ L_02_7845::
     adc a, $00
     ld h, a
     ld a, $5b
-    call L_02_7388
+    call PutMonitorChar
 .L_02_788c:
-    call L_02_74f9
+    call MonitorReadPad
     ldh a, [hPressed]
     and a, $04
     ret nz

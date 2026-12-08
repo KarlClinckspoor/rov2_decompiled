@@ -4070,7 +4070,7 @@ ActorBehavior37RouteScript::  ; behaviour 37 (townsfolk
     call ActorIsSpeaker
     ret z
     push hl
-    farcall L_03_5c7c
+    farcall CopySpecialTalkText
     pop hl
     ld d, $d4
     ld h, $cf
@@ -5671,7 +5671,7 @@ UpdateAmbientSounds::  ; per frame: random overworld sounds $49-$4c
     ldh a, [hFrameCount]
     and a, $0e
     ret nz
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     ret nz
     ld hl, $c1e0
@@ -6180,7 +6180,7 @@ SetUpAreaEntries::  ; area-entry set-up (stub 1:$410c): stops sounds
     ld de, $c500
     call CopyBytesA
     ld c, $1a
-    ld hl, $c950
+    ld hl, wActorTable
     ld de, $cde3
 .L_01_6c5b:
     push bc
@@ -6970,8 +6970,8 @@ RunEntryAction::  ; B = arrival bits
     cp a, $2e
     jr nz, .L_01_70bf
     call HalfCellsToMapAddr
-    farcall L_02_4008
-    ld a, [$c26e]
+    farcall ClearRoomAroundEntry
+    ld a, [wRoomChanged]
     or a, a
     ret z
     ld [$cf4c], a

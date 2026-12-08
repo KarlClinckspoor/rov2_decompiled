@@ -76,7 +76,25 @@ DEF wShakeStep      EQU $c9b9 ; screen shake step (0 = none), index into the tab
 DEF wMarkedPos      EQU $cf07 ; x, y in half-cells set by kind-2 action $2a ($80,$80 = none); read by behaviour 40
 DEF wAmbientSounds  EQU $cf30 ; bits of the looping ambient effects playing ($cf31 this frame, $cf32 last frame, $cf33 count)
 DEF wActorRng       EQU $cf40 ; running sum of hFrameRandom, updated by RunActorBehavior; bits gate attacks
-DEF wActorAggression EQU $cf42 ; mask of the wActorRng bits ActorCannotAttack checks (0 = always may attack)
+DEF wActorAggression EQU $cf42 ; mask of the wActorRng bits ActorCannotAttack checks (0 = always may attack); doubles + 1 on a death, halves every 3rd area load down to wDifficulty (notes-c4)
 DEF wBlockedCell    EQU $cf4d ; the cell value IsBlocked found in front of the mover
-DEF wCellHidden     EQU $d700 ; 128 bytes: 1 bit per wMap cell (32 wide); set = drawn as wOutsideCell
+DEF wHiddenRoomCells EQU $d700 ; 128 bytes: 1 bit per wMap cell (32 wide); set = room not entered yet, drawn as wOutsideCell (BuildRoomBitmap, FloodClearRoom)
 DEF hActorMoveVector EQU $ffad ; the vector ActorTryMove last tried
+
+; Naming lane C4 (banks 2, 3, 6: screens, save, areas, cutscenes; names/notes-c4.md)
+DEF wInvCursor1     EQU $c250 ; player 1 inventory cursor (slot 0-17; bit 7 = a button was seen); player 2 at $c255
+DEF wPanelFlags     EQU $c252 ; bit 0/1 inventory open (p1/p2), 5/4 scene on, 7/6 talk panel waits for a button
+DEF wVisibleMetatiles EQU $c261 ; distinct metatile cache slots used by the 10 x 10 visible cells (CountVisibleMetatiles)
+DEF wRoomChanged    EQU $c26e ; 1 when FloodClearRoom cleared a bit
+DEF wActorTable     EQU $c950 ; 26 x (x, y, type): the overworld actors' persistent state (copy saved at $d660)
+DEF wMapRequest     EQU $cf05 ; $e0 + player: UpdateEmitters shows the area map (scene 2) for that player
+DEF wScenesEnabled  EQU $cf35 ; 0 until play starts; scenes and cutscenes in LoadArea need it
+DEF wSaveArea       EQU $d612 ; the saved area (player 1; +$80 player 2)
+DEF wBItem          EQU $d617 ; item equipped as the B item (inventory index), $d618 the A item
+DEF wChampion       EQU $d619 ; 0-3 champion card (card order to champion not checked); $0b test kit
+DEF wScore          EQU $d61a ; 3 BCD bytes, low byte at $d61c
+DEF wInitials       EQU $d61d ; 3 bytes, 0-25 = A-Z, 26 = blank
+DEF wStoryPending   EQU $d63c ; bits 6..1: cutscenes 0-5 not yet played (starts $7f; CheckStoryProgress)
+DEF wDifficulty     EQU $d63d ; 3 Easy, 1 Medium, 0 Hard
+DEF wSavedPos       EQU $d63e ; x, y of the saved position (half-cells)
+DEF wVisitedAreas   EQU $d640 ; 32 bytes, one bit per area (area >> 3, bit 7 - area & 7); $d6c0 is player 2's copy and also where SaveGame keeps the high scores (10 x 6 bytes): not resolved

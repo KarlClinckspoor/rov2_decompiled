@@ -615,7 +615,7 @@ ReplaceMapCell::  ; store cell A at wMap address HL and
     call ResolveEventCell
 .L_00_043a:
     ld d, a
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     ret nz
     ldh a, [hAreaFlags]
@@ -806,7 +806,7 @@ L_00_0538::
     ld a, $02
     rst $08
     pop af
-    jp L_02_4002
+    jp DebugMonitorEntry
 ClearObjectOam::  ; A = an object's OAM index + 2 ($c6xx): zero its two OAM entries and request OAM DMA
     push hl
     sub a, $02
@@ -1824,7 +1824,7 @@ BcdAddByte::  ; [HL] += E + carry (BCD)
     ld [hl-], a
     ret
 L_00_0a33::
-    farcall L_02_4023
+    farcall SaveGameEntry
 SavePlayerPositions::  ; copy both players' x and y (c1e0
     ld hl, $cf00
     ld bc, $c1e0
@@ -2597,7 +2597,7 @@ VBlankScrollAndOam::  ; VBlank case: clear hFF92 and wC20E
     xor a, a
     ldh [hOamDmaPending], a
     ld [$c20e], a
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     jr nz, L_00_0f00
     call $ff80
@@ -2612,7 +2612,7 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     ld sp, $dfff
     ld a, $02
     rst $08
-    call L_02_4000
+    call BootGameEntry
     ld a, $01
     rst $08
     ld hl, wSpriteKeys
@@ -2627,11 +2627,11 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     call ResetMetatileCache
     ld a, $80
     ldh [rLCDC], a
-    ld a, [$d612]
+    ld a, [wSaveArea]
     call EnterArea
     call L_00_3cfc
     ld a, $1b
-    ld [$cf35], a
+    ld [wScenesEnabled], a
     call RequestVBlankUpdate
     ldh a, [rSCX]
     ldh [hScrollX], a
@@ -2758,10 +2758,10 @@ L_00_101f::
     or a, a
     jr nz, IdleLoop
 EndFrame::  ; end of a frame of play: 3:$400f hook
-    farcall L_03_400f
+    farcall PushObjectsOnArrowCellsEntry
     call NextRandom
     ldh [hFrameRandom], a
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     call z, UpdateAreaAnimationEntry
 IdleLoop::  ; halt until VBlankHandler sets hFFA7 (the main loop waits here once a frame)
@@ -2886,7 +2886,7 @@ UpdateGameFrame::  ; per-frame game update
     ld a, [$c263]
     or a, a
     jr z, .L_00_10f6
-    farcall L_03_4006
+    farcall LinkStartTwoPlayerGameEntry
 .L_00_10f6:
     call MoveAllObjects
     ld a, [$c9b1]
@@ -2897,7 +2897,7 @@ UpdateGameFrame::  ; per-frame game update
     jr nz, .L_00_1111
     xor a, a
     ld [$c9b1], a
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     call z, RedrawScreen
 .L_00_1111:
@@ -2906,23 +2906,23 @@ UpdateGameFrame::  ; per-frame game update
     call CheckMissileHits
     call TickTriggerTimers
     call UpdateEventTimersEntry
-    farcall L_02_4032
+    farcall TickEffectTimersEntry
     call UpdateActors
     call L_00_3844
     call L_00_3d4f
     call UpdateScreenShakeEntry
     call L_00_3e34
     call L_00_3eed
-    farcall L_02_402f
+    farcall UpdateEmittersEntry
     ld a, [$c262]
     or a, a
     call nz, L_00_276b
     ld a, [$cf4c]
     or a, a
     jr z, .L_00_114b
-    farcall L_03_4009
+    farcall HideObjectsInOtherRoomsEntry
 .L_00_114b:
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     ret nz
     call UpdateObjectSpritesEntry
@@ -3001,7 +3001,7 @@ StartObjectMoveSliding::  ; object L
     pop bc
     jp SetObjectSprite
 L_00_11bc::
-    farcall L_06_6006
+    farcall PauseGameEntry
     ret
 HandleInput::  ; read the pad (or the link partner's)
     ldh a, [hLinked]
@@ -3024,7 +3024,7 @@ HandleInput::  ; read the pad (or the link partner's)
 .L_00_11de:
     ld b, a
     ld [$c259], a
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     bit 7, a
     jr nz, .L_00_11f8
     bit 5, a
@@ -3033,17 +3033,17 @@ HandleInput::  ; read the pad (or the link partner's)
     jr nc, HandlePlayerInput
     ld h, b
     ld l, $50
-    farcall L_02_4011
+    farcall InventoryHandleInputEntry
     ret
 .L_00_11f8:
     ld h, b
     ld l, $00
-    farcall L_02_401a
+    farcall TalkHandleInputEntry
     ret
 L_00_1200::
     ld h, b
     ld l, $00
-    farcall L_02_401d
+    farcall SceneHandleInputEntry
     ret
 HandlePlayerInput::  ; player 1 (slot $e0): turn the pad into a move (StartObjectMoveSliding)
     ld de, $c269
@@ -3052,12 +3052,12 @@ HandlePlayerInput::  ; player 1 (slot $e0): turn the pad into a move (StartObjec
     ld a, [$c259]
     or a, a
     jr nz, .L_00_1220
-    ld a, [$c250]
+    ld a, [wInvCursor1]
     and a, $7f
-    ld [$c250], a
+    ld [wInvCursor1], a
     ret
 .L_00_1220:
-    ld a, [$c250]
+    ld a, [wInvCursor1]
     rlca
     ret c
     ld a, b
@@ -3105,13 +3105,13 @@ HandlePlayerInput::  ; player 1 (slot $e0): turn the pad into a move (StartObjec
 .L_00_1265:
     rla
     jr nc, L_00_126d
-    farcall L_02_400e
+    farcall OpenInventoryEntry
     ret
 L_00_126d::
     rla
     jp c, L_00_11bc
 L_00_1271::
-    ld de, $d617
+    ld de, wBItem
     ld hl, $c9e0
     rla
     push af
@@ -3123,7 +3123,7 @@ L_00_1271::
     ret nc
     jp L_00_2b89
 L_00_1288::
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     bit 0, a
     jr z, .L_00_1294
     farcall L_02_4035
@@ -4548,7 +4548,7 @@ FindEntranceTo::  ; find the overworld entrance (kind-3 entry) whose destination
     ld e, l
     ret
 DrawScrollEdges::  ; after a scroll step (hFF8F dy
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     ret nz
     call SwitchOverworldSection
@@ -4858,15 +4858,15 @@ L_00_1b6f::
     res 1, [hl]
     cp a, $e0
     jr nz, .L_00_1c2f
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     jr z, .L_00_1c2f
     push hl
-    farcall L_02_402c
+    farcall LeaveModalScreenClearEntry
     pop hl
 .L_00_1c2f:
     xor a, a
-    ld [$c252], a
+    ld [wPanelFlags], a
     ld h, $c6
     ld a, [hl]
     or a, a
@@ -5441,8 +5441,8 @@ L_00_1f90::
     ret nc
 L_00_1f9a::
     push hl
-    farcall L_02_4008
-    ld a, [$c26e]
+    farcall ClearRoomAroundEntry
+    ld a, [wRoomChanged]
     or a, a
     jr z, .L_00_1fab
     ld [$cf4c], a
@@ -5476,11 +5476,11 @@ BumpCell::  ; called from IsBlocked for the cell HL an object runs into: doors $
     ldh a, [hCurObject]
     cp a, $e2
     jr nc, .L_00_1fdd
-    ld a, [$cf05]
+    ld a, [wMapRequest]
     or a, a
     jr nz, .L_00_1fdd
     ldh a, [hCurObject]
-    ld [$cf05], a
+    ld [wMapRequest], a
 .L_00_1fdd:
     ld a, $4e
 .L_00_1fdf:
@@ -5928,7 +5928,7 @@ StepObject::  ; object L: advance its move by one tick (sub-step counters $c7xx)
     ldh a, [hScrollX]
     add a, e
     ldh [hScrollX], a
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     jr nz, .L_00_22c8
     call ShiftObjectSprites
@@ -5936,7 +5936,7 @@ StepObject::  ; object L: advance its move by one tick (sub-step counters $c7xx)
     ld [$c20e], a
     jr .L_00_22c8
 .L_00_22a2:
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     jr nz, .L_00_22c8
     ld b, h
@@ -6146,7 +6146,7 @@ L_00_2382::
     or a, a
     jr nz, .L_00_23d8
     ld hl, $0005
-    farcall L_02_4014
+    farcall ShowSceneEntry
     xor a, a
     ldh [rBGP], a
     ldh [rOBP0], a
@@ -6390,7 +6390,7 @@ TakeWarp::  ; warp through the entry at HL-1: load area byte 2, place the player
 .L_00_2546:
     call L_00_3cfc
     call GetPlayerMapAddr
-    farcall L_02_4005
+    farcall ClearRoomIfInsideEntry
     call L_00_0a33
     call L_00_3e34
     ldh a, [rLCDC]
@@ -6516,7 +6516,7 @@ ApplyVBlankUpdates::  ; VBlank: do the HUD work requested in hFF9A (see RequestV
     jr nc, L_00_263c
     ld de, $8fc0
     ld b, $f7
-    ld a, [$d617]
+    ld a, [wBItem]
 LoadItemIconTiles::  ; A = item (0 means 5)
     or a, a
     jr nz, .L_00_261c
@@ -6615,7 +6615,7 @@ HandlePlayer2Input::  ; player 2 (slot $e1
     ldh [hScrollStepY], a
     ld b, a
 .L_00_26a6:
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     bit 6, a
     jr nz, .L_00_26c1
     bit 4, a
@@ -6626,21 +6626,21 @@ HandlePlayer2Input::  ; player 2 (slot $e1
     call L_00_024d
     ld h, a
     ld l, $55
-    farcall L_02_4011
+    farcall InventoryHandleInputEntry
     ret
 .L_00_26c1:
     ld c, b
     call L_00_024d
     ld h, a
     ld l, $01
-    farcall L_02_401a
+    farcall TalkHandleInputEntry
     ret
 .L_00_26cd:
     ld c, b
     call L_00_024d
     ld h, a
     ld l, $01
-    farcall L_02_401d
+    farcall SceneHandleInputEntry
     ret
 .L_00_26d9:
     ld de, $c26a
@@ -6699,7 +6699,7 @@ HandlePlayer2Input::  ; player 2 (slot $e1
     and a, $07
     cp a, $05
     jr nz, .L_00_273a
-    farcall L_06_6006
+    farcall PauseGameEntry
     ret
 .L_00_273a:
     cp a, $06
@@ -6707,9 +6707,9 @@ HandlePlayer2Input::  ; player 2 (slot $e1
     cp a, $04
     jr nz, .L_00_2753
 .L_00_2742:
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     or a, $02
-    ld [$c252], a
+    ld [wPanelFlags], a
     ld a, [$c255]
     or a, $80
     ld [$c255], a
@@ -6777,13 +6777,13 @@ L_00_276b::
 .L_00_27c3:
     ld a, $c4
     ldh [rOBP0], a
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     or a, a
     jr z, .L_00_27d1
-    farcall L_02_402c
+    farcall LeaveModalScreenClearEntry
 .L_00_27d1:
     xor a, a
-    ld [$c252], a
+    ld [wPanelFlags], a
     ld [wTalkSpeaker], a
     ld [$c9bb], a
     call RedrawScreenBlank
@@ -9395,7 +9395,7 @@ L_00_367b::
     ld [$c268], a
     ret
 L_00_368f::
-    ld hl, $d640
+    ld hl, wVisitedAreas
     ldh a, [hLinked]
     or a, a
     jr z, .L_00_3699
@@ -9437,13 +9437,13 @@ L_00_36ab::
     or a, $01
     ld [wActorAggression], a
 .L_00_36d5:
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     jr z, .L_00_36e0
-    farcall L_02_402c
+    farcall LeaveModalScreenClearEntry
 .L_00_36e0:
     xor a, a
-    ld [$c252], a
+    ld [wPanelFlags], a
     ld [wTalkSpeaker], a
     ld [$c9bb], a
     pop hl
@@ -9460,12 +9460,12 @@ L_00_36ab::
     jr .L_00_36f5
 .L_00_36ff:
     ld hl, $0001
-    farcall L_02_4014
+    farcall ShowSceneEntry
     ldh a, [hLinked]
     or a, a
     jr z, .L_00_3723
     ld hl, $0101
-    farcall L_02_4014
+    farcall ShowSceneEntry
     ld a, [$c21d]
     or a, a
     jr z, .L_00_3723
@@ -9519,18 +9519,18 @@ L_00_3727::
     ld a, l
     cp a, $e0
     jr nz, .L_00_378d
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     jr z, .L_00_3795
-    farcall L_02_402c
-    ld a, [$c252]
+    farcall LeaveModalScreenClearEntry
+    ld a, [wPanelFlags]
     and a, $5e
     jr .L_00_3792
 .L_00_378d:
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
 .L_00_3792:
-    ld [$c252], a
+    ld [wPanelFlags], a
 .L_00_3795:
     pop hl
     jp L_00_0551
@@ -10268,8 +10268,8 @@ L_00_3b94::
     and a, $20
     ret nz
     call HalfCellsToMapAddr
-    farcall L_02_4008
-    ld a, [$c26e]
+    farcall ClearRoomAroundEntry
+    ld a, [wRoomChanged]
     or a, a
     ret z
     ld [$cf4c], a
@@ -10278,7 +10278,7 @@ L_00_3ba9::
     cp a, $e0
     jr nz, .L_00_3bbf
     call L_00_3b94
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     ret nz
     call SnapScrollToCell
@@ -10289,10 +10289,10 @@ L_00_3ba9::
     jr nz, .L_00_3bd8
     push hl
     call z, L_00_3b94
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $52
     jr nz, .L_00_3bd7
-    ld a, [$c26e]
+    ld a, [wRoomChanged]
     or a, a
     jr z, .L_00_3bd7
     ld [$c9b1], a
@@ -10582,7 +10582,7 @@ L_00_3d4f::
     ret nz
     push hl
     ld hl, $0003
-    farcall L_02_4014
+    farcall ShowSceneEntry
     pop hl
     ld h, $c1
     ld [hl], $45
@@ -10625,7 +10625,7 @@ L_00_3d4f::
     ldh [hScrollStepX], a
     call SwitchOverworldSection
     call SavePlayerPositions
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     jr nz, .L_00_3dc9
     call RedrawScreenBlank
@@ -10700,7 +10700,7 @@ L_00_3e34::
     jr z, .L_00_3e4e
 .L_00_3e46:
     ld hl, RstReset
-    farcall L_02_4014
+    farcall ShowSceneEntry
     ret
 .L_00_3e4e:
     cp a, $13
@@ -10752,16 +10752,16 @@ L_00_3e34::
     ld [wTalkSpeaker], a
     set 2, [hl]
     ld hl, RstReset
-    farcall L_02_4014
+    farcall ShowSceneEntry
     ret
 .L_00_3eaa:
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     rlca
     jr c, .L_00_3eb9
     xor a, a
-    ld [$cf05], a
+    ld [wMapRequest], a
     ld l, a
-    farcall L_02_4017
+    farcall TalkOpenPanelEntry
 .L_00_3eb9:
     ld a, [$c9bb]
     or a, a
@@ -10777,30 +10777,30 @@ L_00_3e34::
     ld [$c9bb], a
     set 2, [hl]
     ld hl, RstReset
-    farcall L_02_4014
+    farcall ShowSceneEntry
     ret
 .L_00_3edc:
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     rlca
     rlca
     ret c
     xor a, a
-    ld [$cf05], a
+    ld [wMapRequest], a
     ld l, $01
-    farcall L_02_4017
+    farcall TalkOpenPanelEntry
     ret
 L_00_3eed::
     ld hl, $d639
     bit 5, [hl]
     ret z
     res 5, [hl]
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     jr z, .L_00_3f00
-    farcall L_02_402c
+    farcall LeaveModalScreenClearEntry
 .L_00_3f00:
     xor a, a
-    ld [$c252], a
+    ld [wPanelFlags], a
     ld [wTalkSpeaker], a
     ld [$c9bb], a
     ld hl, $c5e0
@@ -10856,7 +10856,7 @@ L_00_3eed::
     call L_00_3cfc
     call L_00_2322
     call GetPlayerMapAddr
-    farcall L_02_4005
+    farcall ClearRoomIfInsideEntry
     call RedrawScreenBlank
     ld a, $c4
     ldh [rOBP0], a

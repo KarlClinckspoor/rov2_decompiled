@@ -6,18 +6,18 @@ SECTION "bank03", ROMX[$4000], BANK[3]
 
 Bank3EntryTable::  ; 7 jumps; entry 0 is LoadArea
     jp LoadArea
-L_03_4003::
-    jp L_03_617b
-L_03_4006::
-    jp L_03_6432
-L_03_4009::
-    jp L_03_65a5
-L_03_400c::
-    jp L_03_660d
-L_03_400f::
-    jp L_03_670c
-L_03_4012::
-    jp L_03_67f4
+PickInitialsAndDifficultyEntry::  ; stub: jp PickInitialsAndDifficulty (TitleScreen
+    jp PickInitialsAndDifficulty
+LinkStartTwoPlayerGameEntry::  ; stub: jp LinkStartTwoPlayerGame (UpdateGameFrame when $c263 is set)
+    jp LinkStartTwoPlayerGame
+HideObjectsInOtherRoomsEntry::  ; stub: jp HideObjectsInOtherRooms (UpdateGameFrame while $cf4c is set)
+    jp HideObjectsInOtherRooms
+ConfirmEraseSaveEntry::  ; stub: jp ConfirmEraseSave (SelectChampion)
+    jp ConfirmEraseSave
+PushObjectsOnArrowCellsEntry::  ; stub: jp PushObjectsOnArrowCells (EndFrame)
+    jp PushObjectsOnArrowCells
+ShowSplashScreenEntry::  ; stub: jp ShowSplashScreen (BootInitAndTitle)
+    jp ShowSplashScreen
 OverworldWalk::  ; overworld walkability: one bit per half-cell, 144 a row, set = blocked (FORMATS 1)
     INCBIN "assets/bank_03/4015_OverworldWalk.bin"
 D_03_4240::
@@ -30,7 +30,7 @@ D_03_4dc0::
     INCBIN "assets/bank_03/4dc0.bin"
 D_03_5c2d::
     INCBIN "assets/bank_03/5c2d.bin"
-L_03_5c7c::
+CopySpecialTalkText::  ; object L: look up (speaker $cdxx - 1
     ld h, $cd
     ld a, [hl]
     dec a
@@ -82,8 +82,8 @@ ReadBitsB::  ; read B bits MSB first into A from the stream at HL (byte in E; bi
     dec b
     jr nz, .L_03_5cac
     ret
-L_03_5cba::
-    ld a, [$c252]
+ResetTileCaches::  ; the tileset class of the area changed (hAreaFlags bits 3/4): wait for queued metatile loads
+    ld a, [wPanelFlags]
     and a, $81
     ret nz
 .L_03_5cc0:
@@ -94,7 +94,7 @@ L_03_5cba::
     ld hl, $de00
     ld bc, rP1
     jp FillBytes
-L_03_5cd2::
+SwapBytesCE::  ; swap C bytes between [HL+] and [DE+] (E wraps in its page)
     ld b, [hl]
     ld a, [de]
     ld [hl+], a
@@ -102,16 +102,16 @@ L_03_5cd2::
     ld [de], a
     inc e
     dec c
-    jr nz, L_03_5cd2
+    jr nz, SwapBytesCE
     ret
-L_03_5cdc::
+CopyBytesFromDE::  ; copy C bytes from [DE+] to [HL+] (E wraps in its page)
     ld a, [de]
     ld [hl+], a
     inc e
     dec c
-    jr nz, L_03_5cdc
+    jr nz, CopyBytesFromDE
     ret
-L_03_5ce3::
+SwapOrSaveAreaState::  ; B = area being entered: when it is wPrevArea swap the current map and object arrays with the saved ones (wPrevMap $d900
     ld a, [$cf04]
     or a, a
     jr z, .L_03_5cee
@@ -165,23 +165,23 @@ L_03_5ce3::
     ld de, wEventTimers
     ld hl, $c880
     ld c, $10
-    call L_03_5cd2
-    ld de, wCellHidden
+    call SwapBytesCE
+    ld de, wHiddenRoomCells
     ld hl, $c800
     ld c, $80
-    call L_03_5cd2
+    call SwapBytesCE
     ld de, wItemCells
     ld hl, $c890
     ld c, $10
-    call L_03_5cd2
+    call SwapBytesCE
     ld de, $c5b0
     ld hl, $c8a0
     ld c, $10
-    call L_03_5cd2
+    call SwapBytesCE
     ld de, $c6b0
     ld hl, $c8b0
     ld c, $10
-    call L_03_5cd2
+    call SwapBytesCE
     jr .L_03_5dc2
 .L_03_5d69:
     ld hl, wMap
@@ -205,23 +205,23 @@ L_03_5ce3::
     ld de, wEventTimers
     ld hl, $c880
     ld c, $10
-    call L_03_5cdc
-    ld de, wCellHidden
+    call CopyBytesFromDE
+    ld de, wHiddenRoomCells
     ld hl, $c800
     ld c, $80
-    call L_03_5cdc
+    call CopyBytesFromDE
     ld de, wItemCells
     ld hl, $c890
     ld c, $10
-    call L_03_5cdc
+    call CopyBytesFromDE
     ld de, $c5b0
     ld hl, $c8a0
     ld c, $10
-    call L_03_5cdc
+    call CopyBytesFromDE
     ld de, $c6b0
     ld hl, $c8b0
     ld c, $10
-    call L_03_5cdc
+    call CopyBytesFromDE
 .L_03_5dc2:
     ld a, [wCurArea]
     cp a, $09
@@ -259,7 +259,7 @@ SetAreaSize::  ; area flags A: hAreaFlags, width, height and the last map page (
     ld a, c
     ld [wOutsideCell], a
     ret
-L_03_5dfb::
+SaveOverworldActors::  ; leaving the overworld: write x
     ld a, b
     cp a, $09
     ret c
@@ -322,7 +322,7 @@ L_03_5dfb::
     jr nz, .L_03_5e07
     push bc
     ld hl, D_03_5c2d
-    ld bc, $c950
+    ld bc, wActorTable
     ld e, $e3
 .L_03_5e50:
     ld d, $cd
@@ -381,7 +381,7 @@ L_03_5dfb::
 .L_03_5e91:
     pop bc
     ret
-L_03_5e93::
+PatchOverworldCells::  ; when $d639 bit 6 is set: write the (cell
     ld a, [$d639]
     and a, $40
     ret z
@@ -409,7 +409,7 @@ L_03_5e93::
     inc hl
     ld [de], a
     jr .L_03_5eb4
-L_03_5ebf::
+DecayAssistLevel::  ; not linked: every third call halve $cf42 (the assist level that each death raises) down to the chosen difficulty $d63d
     ldh a, [hLinked]
     or a, a
     ret nz
@@ -417,7 +417,7 @@ L_03_5ebf::
     inc a
     cp a, $03
     jr nz, .L_03_5edc
-    ld a, [$d63d]
+    ld a, [wDifficulty]
     ld b, a
     ld a, [wActorAggression]
     cp a, b
@@ -432,8 +432,8 @@ L_03_5ebf::
     ret
 LoadArea::  ; enter area A: find the record, decode the map into wMap and the lists after it (FORMATS 2-3)
     push af
-    call L_03_63d1
-    call L_03_5ebf
+    call CheckStoryProgress
+    call DecayAssistLevel
     pop af
     ld b, a
     push af
@@ -447,12 +447,12 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
 .L_03_5ef5:
     ldh a, [hAreaFlags]
     and a, $10
-    call nz, L_03_5dfb
+    call nz, SaveOverworldActors
     xor a, a
     ld [$c209], a
     inc a
     ldh [$ffb2], a
-    call L_03_5ce3
+    call SwapOrSaveAreaState
     ld a, [wCurArea]
     ld c, a
     pop af
@@ -468,7 +468,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     and a, $10
     jr z, .L_03_5f3a
 .L_03_5f1f:
-    ld a, [$cf35]
+    ld a, [wScenesEnabled]
     or a, a
     jr z, .L_03_5f3a
     ld hl, CavernTitleAreas
@@ -481,10 +481,10 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     push de
     ldh [hActorMoveVector], a
     ld hl, $0004
-    farcall L_02_4014
+    farcall ShowSceneEntry
     pop de
 .L_03_5f3a:
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     rrca
     jr c, .L_03_5f7c
     ld hl, $c228
@@ -544,7 +544,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     ld hl, $c750
     ld bc, $0010
     call FillBytes
-    call L_03_65ed
+    call ClearObjectHiddenFlags
     xor a, a
     ld [$c9b4], a
     ld a, $07
@@ -733,14 +733,14 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     ld de, $cf38
     call CopyBytesA
 .L_03_60db:
-    call L_03_5e93
+    call PatchOverworldCells
     ldh a, [hAreaFlags]
     ld b, a
     ld a, [$c21e]
     ld c, a
     xor a, b
     and a, $18
-    call nz, L_03_5cba
+    call nz, ResetTileCaches
     ld a, c
     and a, b
     and a, $10
@@ -751,7 +751,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     inc b
     call ClearPages
     farcall SetUpAreaEntriesEntry
-    ld a, [$cf35]
+    ld a, [wScenesEnabled]
     or a, a
     jr z, .L_03_610f
     ld hl, $c9b2
@@ -771,7 +771,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     ld [$c21c], a
     ld [$c21d], a
     ld [wActorPhase], a
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $a1
     jr nz, .L_03_613c
     call ResetSpritesAndMissiles
@@ -807,20 +807,20 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     ld a, [$c209]
     or a, a
     ret nz
-    farcall L_02_400b
+    farcall BuildRoomBitmapEntry
     ret
-L_03_616f::
+PutTextTilesAfterVBlank::  ; WaitForVBlank
     call WaitForVBlank
-L_03_6172::
+PutTextTiles::  ; draw the zero-ended string at [HL+] as tiles (character + $3b) at [DE+]
     ld a, [hl+]
     or a, a
     ret z
     add a, $3b
     ld [de], a
     inc e
-    jr L_03_6172
-L_03_617b::
-    call L_03_629a
+    jr PutTextTiles
+PickInitialsAndDifficulty::  ; new game: EnterInitials
+    call EnterInitials
     xor a, a
     ldh [rBGP], a
     ldh [rOBP0], a
@@ -847,19 +847,19 @@ L_03_617b::
     jr nz, .L_03_6198
     ld de, $9c81
     ld hl, D_03_6942
-    call L_03_616f
+    call PutTextTilesAfterVBlank
     call SoundUpdateIfPending
     ld de, $9d08
     ld hl, D_03_6954
-    call L_03_616f
+    call PutTextTilesAfterVBlank
     call SoundUpdateIfPending
     ld de, $9d28
     ld hl, D_03_6959
-    call L_03_616f
+    call PutTextTilesAfterVBlank
     call SoundUpdateIfPending
     ld de, $9d48
     ld hl, D_03_6960
-    call L_03_616f
+    call PutTextTilesAfterVBlank
     call SoundUpdateIfPending
     ld hl, $c000
     ld [hl], $50
@@ -955,9 +955,9 @@ L_03_617b::
     jr z, .L_03_626c
     xor a, a
 .L_03_626c:
-    ld [$d63d], a
+    ld [wDifficulty], a
     ret
-L_03_6270::
+InitMenuScreen::  ; LCDC = $8f
     ld a, $8f
     ldh [rLCDC], a
     ld hl, D_03_4280
@@ -976,11 +976,11 @@ L_03_6270::
     ldh [rSCY], a
     ldh [rSCX], a
     ret
-L_03_629a::
-    call L_03_6270
+EnterInitials::  ; Enter Your Initials screen: 9 x 3 letter grid (A-Z and a blank)
+    call InitMenuScreen
     ld de, $9c20
     ld hl, D_03_6914
-    call L_03_616f
+    call PutTextTilesAfterVBlank
     ld hl, $9c88
     ld a, $e6
     ld [hl+], a
@@ -1024,10 +1024,10 @@ L_03_629a::
     call SoundUpdateIfPending
     ld de, $9e04
     ld hl, D_03_6928
-    call L_03_616f
+    call PutTextTilesAfterVBlank
     ld e, $23
     ld hl, D_03_6934
-    call L_03_6172
+    call PutTextTiles
     call SoundUpdateIfPending
     ld hl, $c000
     ld a, $0e
@@ -1168,20 +1168,20 @@ L_03_629a::
     ld [hl], a
     call SoundUpdateIfPending
     jp .L_03_631c
-L_03_63d1::
+CheckStoryProgress::  ; A = area just entered (not the overworld
     cp a, $09
     ret c
     cp a, $19
     ret z
     cp a, $1a
     ret z
-    ld a, [$cf35]
+    ld a, [wScenesEnabled]
     or a, a
     ret z
     ldh a, [$ffb3]
     or a, a
     ret nz
-    ld hl, $d640
+    ld hl, wVisitedAreas
     ldh a, [hLinked]
     or a, a
     jr z, .L_03_63ed
@@ -1201,7 +1201,7 @@ L_03_63d1::
     dec c
     jr nz, .L_03_63f0
     ld hl, D_03_68ec
-    ld de, $d63c
+    ld de, wStoryPending
     ld a, [de]
     ld e, $40
     rlca
@@ -1218,7 +1218,7 @@ L_03_63d1::
     ld a, b
     cp a, [hl]
     ret c
-    ld hl, $d63c
+    ld hl, wStoryPending
     ld a, e
     cp a, $02
     jr nz, .L_03_6422
@@ -1232,17 +1232,17 @@ L_03_63d1::
     ld a, $07
     sub a, c
     ld l, a
-    farcall L_06_6000
+    farcall PlayCutsceneEntry
     ld a, $80
     ldh [rLCDC], a
     ret
-L_03_6432::
+LinkStartTwoPlayerGame::  ; link game: the partner's block arrived in wTalkBuffer ($c263 set by the serial handlers): copy it to $d680
     xor a, a
     ld [$c263], a
     ld [wActorRng], a
     ldh [hFrameRandom], a
     ld [$c272], a
-    ld [$c252], a
+    ld [wPanelFlags], a
     ld a, $e4
     ldh [rBGP], a
     ld hl, RstReset
@@ -1285,7 +1285,7 @@ L_03_6432::
     rrca
     jr nc, .L_03_6489
     ld hl, $d460
-    ld de, $c950
+    ld de, wActorTable
     ld a, $60
     call CopyBytesA
 .L_03_6489:
@@ -1293,7 +1293,7 @@ L_03_6432::
     ld de, $d680
     ld a, $7e
     call CopyBytesA
-    ld a, [$d63d]
+    ld a, [wDifficulty]
     ld b, a
     ld a, [$d6bd]
     cp a, b
@@ -1344,7 +1344,7 @@ L_03_6432::
     and a, [hl]
     ld [hl], a
     ld hl, $d6c0
-    ld de, $d640
+    ld de, wVisitedAreas
     ld c, $1e
 .L_03_64e3:
     ld a, [de]
@@ -1359,13 +1359,13 @@ L_03_6432::
     ld [de], a
     inc e
     ld [de], a
-    ld de, $d63e
+    ld de, wSavedPos
     ld a, [$c213]
     rrca
     jr nc, .L_03_6501
     set 7, e
     ld a, [$d692]
-    ld [$d612], a
+    ld [wSaveArea], a
 .L_03_6501:
     ld hl, $c1e0
     ld a, [de]
@@ -1385,7 +1385,7 @@ L_03_6432::
     ld a, [$d6b3]
     ld [$cce1], a
     ld hl, $c4e0
-    ld de, $d619
+    ld de, wChampion
     ld a, [$c213]
     cp a, $81
     jr z, .L_03_6532
@@ -1411,11 +1411,11 @@ L_03_6432::
     ldh a, [rSCY]
     ldh [hScrollY], a
     xor a, a
-    ld [$cf35], a
-    ld a, [$d612]
+    ld [wScenesEnabled], a
+    ld a, [wSaveArea]
     call LoadArea
     ld a, $01
-    ld [$cf35], a
+    ld [wScenesEnabled], a
     ld a, $c4
     ldh [rOBP0], a
     call ResetSpritesAndMissiles
@@ -1424,7 +1424,7 @@ L_03_6432::
     and a, $20
     jr nz, .L_03_657e
     call GetPlayerMapAddr
-    farcall L_02_4008
+    farcall ClearRoomAroundEntry
 .L_03_657e:
     farcall RedrawScreenEntry, 1
     ld a, $1b
@@ -1433,9 +1433,9 @@ L_03_6432::
     ld a, $01
     ld [$cf4c], a
     ld a, [$c4e1]
-    call L_03_6598
+    call PreloadSpriteTiles
     ld a, [$c4e0]
-L_03_6598::
+PreloadSpriteTiles::  ; A = sprite number: GetSpriteTileSlotEntry for A + 1 .. A + 5
     inc a
     ld b, a
     ld c, $05
@@ -1446,8 +1446,8 @@ L_03_6598::
     dec c
     jr nz, .L_03_659c
     ret
-L_03_65a5::
-    call L_03_65ed
+HideObjectsInOtherRooms::  ; for every live object (bit 1 of $c5xx): when its cell bit in the room bitmap $d700 is still set (another room)
+    call ClearObjectHiddenFlags
     ldh a, [hAreaFlags]
     and a, $20
     ret nz
@@ -1499,7 +1499,7 @@ L_03_65a5::
     inc l
     jr nz, .L_03_65af
     ret
-L_03_65ed::
+ClearObjectHiddenFlags::  ; $cf4c = 0; clear bit 7 of $c0e0-$c0ff and bit 6 of every missile record flag
     xor a, a
     ld [$cf4c], a
     ld hl, $c0e0
@@ -1521,8 +1521,8 @@ L_03_65ed::
     cp a, $ff
     jr nz, .L_03_65ff
     ret
-L_03_660d::
-    call L_03_6270
+ConfirmEraseSave::  ; Erase Existing Saved Game? Yes / No menu with a blinking cursor; $c256 = 0 (Yes) or 1 (No)
+    call InitMenuScreen
     ld hl, D_03_4400
     ld de, $8b80
     ld bc, $0c01
@@ -1533,19 +1533,19 @@ L_03_660d::
     call CopyTilesToVram
     ld de, $9ca3
     ld hl, D_03_68f2
-    call L_03_616f
+    call PutTextTilesAfterVBlank
     call SoundUpdateIfPending
     ld de, $9ce3
     ld hl, D_03_6901
-    call L_03_616f
+    call PutTextTilesAfterVBlank
     call SoundUpdateIfPending
     ld de, $9d48
     ld hl, D_03_690d
-    call L_03_616f
+    call PutTextTilesAfterVBlank
     call SoundUpdateIfPending
     ld de, $9d68
     ld hl, D_03_6911
-    call L_03_616f
+    call PutTextTilesAfterVBlank
     call SoundUpdateIfPending
     ld hl, $c000
     ld [hl], $60
@@ -1665,7 +1665,7 @@ L_03_66df::
     ret nz
     ld c, $cd
     jr .L_03_66f2
-L_03_670c::
+PushObjectsOnArrowCells::  ; each frame
     ldh a, [hAreaFlags]
     and a, $18
     ret nz
@@ -1809,10 +1809,10 @@ L_03_670c::
     bit 1, c
     jr nz, .L_03_67be
     jr .L_03_67be
-L_03_67f4::
+ShowSplashScreen::  ; boot splash: "FCI
     ld a, $01
     ldh [hOamDmaPending], a
-    call L_03_6270
+    call InitMenuScreen
     ld hl, D_03_4400
     ld de, $8b80
     ld bc, $0c01
@@ -1840,7 +1840,7 @@ L_03_67f4::
     or a, a
     jr z, .L_03_683b
     ld d, a
-    call L_03_616f
+    call PutTextTilesAfterVBlank
     push hl
     call SoundUpdateIfPending
     pop hl

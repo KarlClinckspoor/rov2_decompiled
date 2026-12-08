@@ -213,7 +213,7 @@ TalkInterpret::  ; talk interpreter: copy characters to the buffer at $d400
     call TalkSelectPlayer
     cp a, [hl]
     jr z, .L_05_4119
-    ld hl, $d617
+    ld hl, wBItem
     call TalkSelectPlayer
     cp a, [hl]
     jr z, .L_05_4119
@@ -952,13 +952,13 @@ TalkEnd::  ; end of the talk: if text is left in the buffer draw it
     jr z, .L_05_456a
     inc l
     ld [hl], $00
-    ld a, [$c252]
+    ld a, [wPanelFlags]
     and a, $bf
-    ld [$c252], a
+    ld [wPanelFlags], a
     ret
 .L_05_456a:
     ld [hl], $00
-    farcall L_02_4020
+    farcall LeaveModalScreenEntry
     ret
 TalkDrawCharOrSpace::  ; A = text code: $01 (space) only advances the column
     dec a
