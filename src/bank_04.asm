@@ -63,7 +63,7 @@ SoundLoadWave::  ; A = wave index; copy 16 bytes from the pointer table SoundWav
     ret
 SoundStepWaveCycle::  ; ping-pong the wave index in $ca5d between $0d and $14 (bit 7 = going down) and load that wave; used for new wave-channel notes while $ca5e is set
     push bc
-    ld a, [$ca5d]
+    ld a, [wSoundWaveIndex]
     bit 7, a
     jr nz, .L_04_4057
     inc a
@@ -77,20 +77,20 @@ SoundStepWaveCycle::  ; ping-pong the wave index in $ca5d between $0d and $14 (b
     jr nz, .L_04_405e
     ld a, $0d
 .L_04_405e:
-    ld [$ca5d], a
+    ld [wSoundWaveIndex], a
     and a, $7f
     call SoundLoadWave
     pop bc
     ret
 SoundCmdFadeOut::  ; script command: $ca5a = next byte (fade-out speed)
     ld a, [hl+]
-    ld [$ca5a], a
+    ld [wSoundFadeOutSpeed], a
     xor a, a
-    ld [$ca59], a
+    ld [wSoundFadeOutAcc], a
     jp SoundScriptStep
 SoundCmdFadeIn::  ; script command: $ca5c = next byte (fade-in speed)
     ld a, [hl+]
-    ld [$ca5c], a
+    ld [wSoundFadeInSpeed], a
     ld a, $11
     ldh [rNR50], a
     jp SoundScriptStep
@@ -150,10 +150,10 @@ SoundCmdExtended::  ; script command group 0: next byte selects wave
     ld a, [hl+]
     push af
     and a, $80
-    ld [$ca5e], a
+    ld [wSoundWaveCycle], a
     pop af
     and a, $7f
-    ld [$ca5d], a
+    ld [wSoundWaveIndex], a
     call SoundLoadWave
     jr SoundCmdNext
 SoundCmdDispatch::  ; a script command ($3d-$3f in the low 6 bits): the high bits and bit 0 select extended
@@ -284,7 +284,7 @@ SoundScriptStep::  ; read the channel script at HL: a note (low 6 bits $00-$3b
     ld a, d
     cp a, $cc
     jr nz, .L_04_417f
-    ld a, [$ca5e]
+    ld a, [wSoundWaveCycle]
     or a, a
     call nz, SoundStepWaveCycle
 .L_04_417f:
@@ -326,7 +326,7 @@ SoundScriptStep::  ; read the channel script at HL: a note (low 6 bits $00-$3b
 .L_04_41ad:
     pop hl
     ld a, [hl+]
-    ld bc, $ca60
+    ld bc, wSoundDurations
     rlca
     rlca
     and a, $03
@@ -350,13 +350,13 @@ SoundScriptStep::  ; read the channel script at HL: a note (low 6 bits $00-$3b
     ld [de], a
     ret
 SoundUpdate::  ; one driver tick: every channel (pages $ca-$cd) steps its pitch slide or arpeggio
-    ld a, [$ca50]
+    ld a, [wSoundBusy]
     or a, a
     ret nz
-    ld a, [$ca5a]
+    ld a, [wSoundFadeOutSpeed]
     or a, a
     jr nz, .L_04_41e1
-    ld a, [$ca5c]
+    ld a, [wSoundFadeInSpeed]
     or a, a
     jr nz, .L_04_41e1
     ld a, $77
@@ -440,13 +440,13 @@ SoundUpdate::  ; one driver tick: every channel (pages $ca-$cd) steps its pitch 
     cp a, $ce
     jp c, .L_04_41e3
     call SoundServiceQueue
-    ld a, [$ca5a]
+    ld a, [wSoundFadeOutSpeed]
     or a, a
     jr z, .L_04_4275
     ld c, a
-    ld a, [$ca59]
+    ld a, [wSoundFadeOutAcc]
     add a, c
-    ld [$ca59], a
+    ld [wSoundFadeOutAcc], a
     jr nc, .L_04_4275
     ldh a, [rNR50]
     ld c, a
@@ -460,13 +460,13 @@ SoundUpdate::  ; one driver tick: every channel (pages $ca-$cd) steps its pitch 
 .L_04_4272:
     call SoundReset
 .L_04_4275:
-    ld a, [$ca5c]
+    ld a, [wSoundFadeInSpeed]
     or a, a
     jr z, .L_04_429b
     ld c, a
-    ld a, [$ca5b]
+    ld a, [wSoundFadeInAcc]
     add a, c
-    ld [$ca5b], a
+    ld [wSoundFadeInAcc], a
     jr nc, .L_04_429b
     ldh a, [rNR50]
     ld c, a
@@ -480,7 +480,7 @@ SoundUpdate::  ; one driver tick: every channel (pages $ca-$cd) steps its pitch 
     jr .L_04_429b
 .L_04_4297:
     xor a, a
-    ld [$ca5c], a
+    ld [wSoundFadeInSpeed], a
 .L_04_429b:
     ld d, $ca
 .L_04_429d:
@@ -734,7 +734,7 @@ SoundNextEnvelope::  ; read the next envelope record (duration
     ld [hl], b
     ret
 SoundQueueSfx::  ; an effect that cannot start now: for ids $26 $29 $2a $30 $3b store (channel page D
-    ld a, [$ca5f]
+    ld a, [wSoundCurSfx]
     cp a, $26
     jr z, .L_04_440f
     cp a, $29
@@ -747,15 +747,15 @@ SoundQueueSfx::  ; an effect that cannot start now: for ids $26 $29 $2a $30 $3b 
     ret nz
 .L_04_440f:
     ld b, a
-    ld a, [$ca52]
+    ld a, [wSfxQueueRead]
     ld c, a
-    ld a, [$ca51]
+    ld a, [wSfxQueueWrite]
     ld l, a
     add a, $02
     and a, $1f
     cp a, c
     ret z
-    ld [$ca51], a
+    ld [wSfxQueueWrite], a
     ld a, l
     add a, $70
     ld l, a
@@ -765,9 +765,9 @@ SoundQueueSfx::  ; an effect that cannot start now: for ids $26 $29 $2a $30 $3b 
     ld [hl], b
     ret
 SoundServiceQueue::  ; start the oldest queued effect once its channel is free (or has an ended effect)
-    ld a, [$ca51]
+    ld a, [wSfxQueueWrite]
     ld c, a
-    ld a, [$ca52]
+    ld a, [wSfxQueueRead]
     cp a, c
     ret z
     add a, $70
@@ -791,16 +791,16 @@ SoundServiceQueue::  ; start the oldest queued effect once its channel is free (
     ld l, [hl]
     call SoundStartSfx
 .L_04_4452:
-    ld a, [$ca52]
+    ld a, [wSfxQueueRead]
     add a, $02
     and a, $1f
-    ld [$ca52], a
+    ld [wSfxQueueRead], a
     ret
 SoundStartSfx::  ; L = effect record index: look it up in SoundSfxRecords (9 bytes each)
     ld a, $77
     ldh [rNR50], a
     ld a, l
-    ld [$ca5f], a
+    ld [wSoundCurSfx], a
     ld h, $00
     ld d, h
     ld e, l
@@ -966,16 +966,16 @@ SoundStartSfx::  ; L = effect record index: look it up in SoundSfxRecords (9 byt
     ld [de], a
     ld e, $9c
     ld [de], a
-    ld a, [$ca5f]
+    ld a, [wSoundCurSfx]
     ld e, $b3
     ld [de], a
     pop hl
     ld a, [hl]
     bit 6, a
     ret z
-    ld a, [$ca5f]
+    ld a, [wSoundCurSfx]
     inc a
-    ld [$ca5f], a
+    ld [wSoundCurSfx], a
     ld a, l
     add a, $09
     ld l, a
@@ -985,12 +985,12 @@ SoundStartSfx::  ; L = effect record index: look it up in SoundSfxRecords (9 byt
     jp .L_04_4471
 SoundReset::  ; silence everything: NR52 off then on
     ld a, $ff
-    ld [$ca50], a
+    ld [wSoundBusy], a
     xor a, a
     ldh [rNR52], a
     ldh [rNR50], a
-    ld [$ca51], a
-    ld [$ca52], a
+    ld [wSfxQueueWrite], a
+    ld [wSfxQueueRead], a
     ld [$cf30], a
     ld c, $14
     ldh [c], a
@@ -1001,8 +1001,8 @@ SoundReset::  ; silence everything: NR52 off then on
     ld c, $23
     ldh [c], a
     ld [$ce02], a
-    ld [$ca5a], a
-    ld [$ca5c], a
+    ld [wSoundFadeOutSpeed], a
+    ld [wSoundFadeInSpeed], a
     ld c, $12
     ldh [c], a
     ld c, $17
@@ -1045,7 +1045,7 @@ SoundReset::  ; silence everything: NR52 off then on
     ld [hl+], a
     ld [hl+], a
     xor a, a
-    ld [$ca50], a
+    ld [wSoundBusy], a
     ld a, $ff
     ldh [rNR51], a
     ret
@@ -1117,7 +1117,7 @@ SoundFadeOutIfPlaying::  ; if any song is playing set the fade-out speed ($ca5a 
     call SoundIsIdle
     ret z
     ld a, $05
-    ld [$ca5a], a
+    ld [wSoundFadeOutSpeed], a
     ret
 SoundSetMusicFlag::  ; $c256 = 1 if any song is playing
     xor a, a

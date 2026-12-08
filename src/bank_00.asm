@@ -6,7 +6,7 @@ SECTION "bank00", ROM0[$0000]
 
 RstReset::  ; rst $00: clear hFF93 and restart at $0150 (soft reset)
     xor a, a
-    ldh [$ff93], a
+    ldh [hLinked], a
     jp EntryTable
     INCBIN "assets/bank_00/0006.bin"
 RstBankSwitch::  ; rst $08: map bank A (kept in hCurBank)
@@ -180,7 +180,7 @@ ReadJoypad::  ; buttons held to hHeld ($ff8c) and new presses to hPressed ($ff8d
     ld c, a
     and a, $07
     cp a, $07
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     ld a, c
     ret z
@@ -422,11 +422,11 @@ FillBytes::  ; fill C bytes at HL with B
 FarCopyBytes::  ; copy BC bytes from HL to DE with bank A mapped
     push af
     ldh a, [hCurBank]
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     pop af
     rst $08
     call CopyBytes
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     rst $08
     ret
 ResolveEventCell::  ; A = cell value: event cells $d5-$ee are replaced by their disguise (list 4 at $c540
@@ -440,15 +440,15 @@ ResolveEventCell::  ; A = cell value: event cells $d5-$ee are replaced by their 
     pop de
     ret
 WaitVideoIdle::  ; spin until no metatile load ($c200)
-    ld a, [$c200]
+    ld a, [wMetatileCount]
     or a, a
     jr nz, WaitVideoIdle
-    ldh a, [$ffb0]
+    ldh a, [hBgQueueRead]
     ld b, a
-    ldh a, [$ffb1]
+    ldh a, [hBgQueueWrite]
     cp a, b
     jr nz, WaitVideoIdle
-    ldh a, [$ff92]
+    ldh a, [hOamDmaPending]
     or a, a
     jr nz, WaitVideoIdle
     ld a, [$c20e]
@@ -456,7 +456,7 @@ WaitVideoIdle::  ; spin until no metatile load ($c200)
     jr nz, WaitVideoIdle
     ret
 ResetMetatileCache::  ; empty the metatile cache: keys $c128 (40 slots) = $ff
-    ld hl, $c128
+    ld hl, wMetatileKeys
     ld bc, $ff28
     call FillBytes
     ld hl, $c228
@@ -514,14 +514,14 @@ L_00_0386::
     ld a, b
     add a, $02
     ld [hl+], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 RequestVBlankUpdate::  ; OR A into hFF9A
     ld b, a
     di
-    ldh a, [$ff9a]
+    ldh a, [hVBlankWork]
     or a, b
-    ldh [$ff9a], a
+    ldh [hVBlankWork], a
     ei
     ret
 ChecksumBlock::  ; B = rotate-and-xor checksum of the $bf bytes at HL (link transfer buffer)
@@ -549,11 +549,11 @@ NextBgCellInRow::  ; L + 1 within a 16-cell BG row (wraps from column 15 to colu
 GetBgCellIndexHere::  ; as GetBgCellIndex with the scroll position itself (BC = 0)
     ld bc, $0000
 GetBgCellIndex::  ; L = BG metatile index (row in the high nibble
-    ldh a, [$ff9b]
+    ldh a, [hScrollY]
     add a, b
     and a, $f0
     ld l, a
-    ldh a, [$ff9c]
+    ldh a, [hScrollX]
     add a, c
     swap a
     and a, $0f
@@ -575,7 +575,7 @@ GetPlayerMapAddr::  ; HL = wMap address of the cell under the player (slot $e0);
     call GlobalToSectionHalfCells
 HalfCellsToMapAddr::  ; HL = wMap address of the cell holding half-cell (E = x
     srl e
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     ld c, a
     ld a, d
     srl a
@@ -647,7 +647,7 @@ ReplaceMapCell::  ; store cell A at wMap address HL and
     and a, e
     ret nz
 .L_00_0466:
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     ld b, a
     rrca
     dec a
@@ -984,7 +984,7 @@ RunGameEvent::  ; run the event records whose trigger is $f0 + B (game events
     ld a, b
     add a, $f0
     ld b, a
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld [hl], a
     call RunEventRecords
     pop bc
@@ -1004,10 +1004,10 @@ QueueMetatileLoad::  ; queue VRAM metatile slot (L - $28) for LoadMetatiles at $
     sub a, $28
     ld b, a
     di
-    ld a, [$c200]
+    ld a, [wMetatileCount]
     ld l, a
     inc a
-    ld [$c200], a
+    ld [wMetatileCount], a
     ld a, b
     ld [hl], a
     ei
@@ -1167,7 +1167,7 @@ L_00_06bd::
     ret
 MapAddrToHalfCells::  ; HL = wMap address of a cell: E = 2 * x
     push bc
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     rrca
     dec a
     ld c, a
@@ -1202,7 +1202,7 @@ AddCellOffsetBiased::  ; as AddCellOffset after D and E are halved and reduced b
     ld e, a
 AddCellOffset::  ; HL = wMap address of the cell offset by (E
     push bc
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     rrca
     ld c, a
     dec a
@@ -1213,7 +1213,7 @@ AddCellOffset::  ; HL = wMap address of the cell offset by (E
     cp a, c
     jr nc, .L_00_076a
     ld e, a
-    ld a, [$c205]
+    ld a, [wMapHeight]
     ld b, a
     ld a, h
     and a, $03
@@ -1316,7 +1316,7 @@ SwitchOverworldSection::  ; overworld: from the player's global position plus th
     ret z
     push hl
     ld hl, $c1e0
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     sra a
     add a, [hl]
     call WrapOverworldCoord
@@ -1329,7 +1329,7 @@ SwitchOverworldSection::  ; overworld: from the player's global position plus th
     jr .L_00_07c1
 .L_00_07ca:
     inc h
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     sra a
     add a, [hl]
     call WrapOverworldCoord
@@ -1351,12 +1351,12 @@ SwitchOverworldSection::  ; overworld: from the player's global position plus th
     ret z
     call EnterArea
     ld hl, $c1e0
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     add a, [hl]
     call WrapOverworldCoord
     ld e, a
     inc h
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     add a, [hl]
     call WrapOverworldCoord
     ld d, a
@@ -1522,7 +1522,7 @@ L_00_08c6::
     ld [hl], c
 RequestOamDma::  ; hFF92 = 1: the VBlank handler runs the OAM DMA routine at $ff80
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 Copy64Bytes::  ; copy 64 bytes from DE to HL (unrolled): one metatile of 4 tiles
     ld a, [de]
@@ -2079,7 +2079,7 @@ L_00_0b82::
     jr nz, .L_00_0b89
     ret
 SnapScrollToCell::  ; round the scroll position (hFF9B
-    ld hl, $ff9b
+    ld hl, hScrollY
     ld a, [hl]
     and a, $f0
     ld [hl+], a
@@ -2127,7 +2127,7 @@ L_00_0bd6::
 L_00_0be2::
     ld a, $01
     rst $08
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     call L_00_3d15
@@ -2252,7 +2252,7 @@ L_00_0c93::
     ldh [rLYC], a
     jr L_00_0d17
 .L_00_0cc0:
-    ld hl, $d400
+    ld hl, wTalkBuffer
     call ChecksumBlock
     ld a, [hl]
     cp a, b
@@ -2335,7 +2335,7 @@ L_00_0d1e::
     ld a, [bc]
     jp .L_00_0dfa
 .L_00_0d44:
-    ld hl, $d400
+    ld hl, wTalkBuffer
     call ChecksumBlock
     ld a, [hl]
     cp a, b
@@ -2404,7 +2404,7 @@ L_00_0d1e::
     ld a, [$c219]
     or a, a
     jr nz, .L_00_0dd1
-    ldh [$ffa7], a
+    ldh [hFrameTick], a
     ld a, b
     and a, $c0
     cp a, $40
@@ -2513,37 +2513,37 @@ VBlankHandler::
     ld a, [$c20e]
     or a, a
     jr nz, VBlankScrollAndOam
-    ld a, [$c200]
+    ld a, [wMetatileCount]
     or a, a
     jr nz, VBlankLoadMetatiles
-    ldh a, [$ffb0]
+    ldh a, [hBgQueueRead]
     ld b, a
-    ldh a, [$ffb1]
+    ldh a, [hBgQueueWrite]
     cp a, b
     jr nz, VBlankFlushBgQueue
-    ld a, [$c227]
+    ld a, [wSpriteLoadCount]
     or a, a
     jr z, .L_00_0e89
     call LoadSpriteTiles
     jr VBlankFinish
 .L_00_0e89:
-    ldh a, [$ff92]
+    ldh a, [hOamDmaPending]
     or a, a
     jr z, .L_00_0e94
     xor a, a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     call $ff80
 .L_00_0e94:
-    ldh a, [$ff9a]
+    ldh a, [hVBlankWork]
     or a, a
     call nz, ApplyVBlankUpdates
 VBlankFinish::  ; end of the VBlank handler: count frames (hFFA6
-    ldh a, [$ffa6]
+    ldh a, [hFrameCount]
     inc a
-    ldh [$ffa6], a
-    ldh a, [$ffa7]
+    ldh [hFrameCount], a
+    ldh a, [hFrameTick]
     inc a
-    ldh [$ffa7], a
+    ldh [hFrameTick], a
     push hl
     push de
     ldh a, [hCurBank]
@@ -2595,15 +2595,15 @@ VBlankFlushBgQueue::  ; VBlank case: call FlushBgQueue (BG cell writes at $dd00)
     jr VBlankFinish
 VBlankScrollAndOam::  ; VBlank case: clear hFF92 and wC20E
     xor a, a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld [$c20e], a
     ld a, [$c252]
     and a, $a1
     jr nz, L_00_0f00
     call $ff80
-    ldh a, [$ff9c]
+    ldh a, [hScrollX]
     ldh [rSCX], a
-    ldh a, [$ff9b]
+    ldh a, [hScrollY]
     ldh [rSCY], a
 L_00_0f00::
     jr VBlankFinish
@@ -2615,13 +2615,13 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     call L_02_4000
     ld a, $01
     rst $08
-    ld hl, $c180
+    ld hl, wSpriteKeys
     ld bc, rWAVE
     call FillBytes
     ld hl, $de00
     ld bc, rP1
     call FillBytes
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr nz, .L_00_0f5e
     call ResetMetatileCache
@@ -2634,9 +2634,9 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
     ld [$cf35], a
     call RequestVBlankUpdate
     ldh a, [rSCX]
-    ldh [$ff9c], a
+    ldh [hScrollX], a
     ldh a, [rSCY]
-    ldh [$ff9b], a
+    ldh [hScrollY], a
     call GetPlayerMapAddr
     call L_00_1f90
     call L_00_3e34
@@ -2678,12 +2678,12 @@ Start::  ; di; SP=$dfff; bank 2 init (2:$4000)
 .L_00_0f96:
     call L_00_0fa4
     call L_00_1053
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     ld [$c273], a
     ld a, a
     jr .mainLoop
 L_00_0fa4::
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     ret z
     ld a, [$c213]
@@ -2760,12 +2760,12 @@ L_00_101f::
 EndFrame::  ; end of a frame of play: 3:$400f hook
     farcall L_03_400f
     call NextRandom
-    ldh [$ffa9], a
+    ldh [hFrameRandom], a
     ld a, [$c252]
     and a, $a1
     call z, L_01_4109
 IdleLoop::  ; halt until VBlankHandler sets hFFA7 (the main loop waits here once a frame)
-    ldh a, [$ffa7]
+    ldh a, [hFrameTick]
     or a, a
     jr z, .L_00_103e
     dec a
@@ -2775,13 +2775,13 @@ IdleLoop::  ; halt until VBlankHandler sets hFFA7 (the main loop waits here once
     jr IdleLoop
 .L_00_1041:
     xor a, a
-    ldh [$ffa7], a
-    ldh a, [$ffb0]
+    ldh [hFrameTick], a
+    ldh a, [hBgQueueRead]
     ld b, a
-    ldh a, [$ffb1]
+    ldh a, [hBgQueueWrite]
     cp a, b
     jr nz, IdleLoop
-    ldh a, [$ff9a]
+    ldh a, [hVBlankWork]
     and a, $04
     jr nz, IdleLoop
     ret
@@ -2833,7 +2833,7 @@ L_00_1053::
     ld [$c27d], a
     and a, $0f
     ret nz
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     ld bc, $0008
 .L_00_10ac:
     rlca
@@ -3004,7 +3004,7 @@ L_00_11bc::
     farcall L_06_6006
     ret
 HandleInput::  ; read the pad (or the link partner's)
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_00_11db
     call L_00_0231
@@ -3164,11 +3164,11 @@ L_00_1288::
     jr nz, .L_00_12ab
     ret
 GetMetatileSlotVariant::  ; as GetMetatileSlot with the variant (wC202) taken from A
-    ld [$c202], a
+    ld [wMetatileVariant], a
 GetMetatileSlot::  ; A = cell value: find it (with variant wC202) in the metatile cache ($c128 keys
     push hl
     push bc
-    ld hl, $c128
+    ld hl, wMetatileKeys
     ld b, a
     or a, a
     jr nz, .L_00_12d9
@@ -3208,7 +3208,7 @@ GetMetatileSlot::  ; A = cell value: find it (with variant wC202) in the metatil
     jr nz, .L_00_130f
     inc h
     dec l
-    ld a, [$c202]
+    ld a, [wMetatileVariant]
     cp a, [hl]
     push af
     inc l
@@ -3279,7 +3279,7 @@ GetMetatileSlot::  ; A = cell value: find it (with variant wC202) in the metatil
     ld a, $7f
     ld [hl], a
     xor a, a
-    ld [$c202], a
+    ld [wMetatileVariant], a
     ld a, b
     pop bc
     pop hl
@@ -3287,14 +3287,14 @@ GetMetatileSlot::  ; A = cell value: find it (with variant wC202) in the metatil
 .L_00_1374:
     dec l
     ld [hl], b
-    ld a, [$c202]
+    ld a, [wMetatileVariant]
     inc h
     ld [hl], a
     dec h
     call QueueMetatileLoad
     ld b, a
     xor a, a
-    ld [$c202], a
+    ld [wMetatileVariant], a
     ld a, b
     pop bc
     pop hl
@@ -3303,7 +3303,7 @@ GetSpriteTileSlot::  ; A = sprite number: find it in the OBJ tile cache ($c180
     push de
     push hl
     push bc
-    ld hl, $c180
+    ld hl, wSpriteKeys
     ld b, a
     ld c, $2f
 .L_00_1391:
@@ -3387,9 +3387,9 @@ QueueSpriteTileLoad::  ; queue sprite tile slot (L - $80) for LoadSpriteTiles at
     ld b, a
     ld h, $c2
     di
-    ld a, [$c227]
+    ld a, [wSpriteLoadCount]
     inc a
-    ld [$c227], a
+    ld [wSpriteLoadCount], a
     add a, $7f
     ld l, a
     ld a, b
@@ -3439,9 +3439,9 @@ QueueBgCellDraw::  ; A = metatile slot
     ld e, a
     ld h, $dd
 .L_00_143e:
-    ldh a, [$ffb0]
+    ldh a, [hBgQueueRead]
     ld c, a
-    ldh a, [$ffb1]
+    ldh a, [hBgQueueWrite]
     add a, $03
     inc a
     jr z, .L_00_1449
@@ -3450,7 +3450,7 @@ QueueBgCellDraw::  ; A = metatile slot
     cp a, c
     jr z, .L_00_143e
     di
-    ldh a, [$ffb1]
+    ldh a, [hBgQueueWrite]
     ld l, a
     ld [hl], e
     inc l
@@ -3463,7 +3463,7 @@ QueueBgCellDraw::  ; A = metatile slot
     jr z, .L_00_145b
     dec a
 .L_00_145b:
-    ldh [$ffb1], a
+    ldh [hBgQueueWrite], a
     ei
     pop bc
     pop de
@@ -3488,7 +3488,7 @@ RedrawScreen::  ; redraw the whole visible map: every metatile row from the scro
     xor a, a
     ld [$c208], a
     call GetPlayerMapAddr
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     srl a
     ld c, a
     ld b, $00
@@ -3497,7 +3497,7 @@ RedrawScreen::  ; redraw the whole visible map: every metatile row from the scro
     push hl
     call DrawRowAt
 .L_00_1491:
-    ld a, [$c200]
+    ld a, [wMetatileCount]
     or a, a
     jr nz, .L_00_1491
     pop hl
@@ -3514,12 +3514,12 @@ RedrawScreen::  ; redraw the whole visible map: every metatile row from the scro
     cp a, $a0
     jr nz, .L_00_148c
 .L_00_14a7:
-    ld a, [$c200]
+    ld a, [wMetatileCount]
     or a, a
     jr nz, .L_00_14a7
-    ldh a, [$ffb0]
+    ldh a, [hBgQueueRead]
     ld b, a
-    ldh a, [$ffb1]
+    ldh a, [hBgQueueWrite]
     cp a, b
     jr nz, .L_00_14a7
     ret
@@ -3530,7 +3530,7 @@ LoadMetatiles::  ; copy metatile graphics to VRAM; cells $11-$3c from bank 11 wh
 .L_00_14ba:
     push bc
     dec a
-    ld [$c200], a
+    ld [wMetatileCount], a
     ld l, a
     ld h, $c1
     ld a, [hl]
@@ -3616,7 +3616,7 @@ LoadMetatiles::  ; copy metatile graphics to VRAM; cells $11-$3c from bank 11 wh
     pop bc
     dec b
     jr z, .L_00_154a
-    ld a, [$c200]
+    ld a, [wMetatileCount]
     or a, a
     jp nz, .L_00_14ba
 .L_00_154a:
@@ -3632,7 +3632,7 @@ LoadSpriteTiles::  ; VBlank: copy queued sprite metatiles (bank 13
 .L_00_1556:
     push bc
     dec a
-    ld [$c227], a
+    ld [wSpriteLoadCount], a
     add a, $80
     ld l, a
     ld h, $c2
@@ -3671,7 +3671,7 @@ LoadSpriteTiles::  ; VBlank: copy queued sprite metatiles (bank 13
     pop bc
     dec b
     jr z, .L_00_159a
-    ld a, [$c227]
+    ld a, [wSpriteLoadCount]
     or a, a
     jp nz, .L_00_1556
 .L_00_159a:
@@ -3685,9 +3685,9 @@ FlushBgQueue::  ; VBlank: write the queued BG cells ($dd00
     push de
     ld c, $10
     ld d, $dd
-    ldh a, [$ffb1]
+    ldh a, [hBgQueueWrite]
     ld b, a
-    ldh a, [$ffb0]
+    ldh a, [hBgQueueRead]
     ld e, a
     ld a, [$c226]
     or a, a
@@ -3755,7 +3755,7 @@ FlushBgQueue::  ; VBlank: write the queued BG cells ($dd00
     jr nz, .L_00_15da
 .L_00_15fb:
     ld a, e
-    ldh [$ffb0], a
+    ldh [hBgQueueRead], a
     pop de
     pop hl
     ret
@@ -3970,7 +3970,7 @@ L_00_1701::
     pop de
     jr L_00_16c3
 DrawColumnRight::  ; scrolling right: draw the metatile column that comes into view at the right edge; HL = map cell of the screen
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     ld b, a
     rrca
     dec a
@@ -4018,20 +4018,20 @@ DrawColumnAt::  ; draw 10 metatiles down from map cell HL at pixel offset BC fro
     call GetBgCellIndex
     ld h, $de
     ld c, $0a
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     rrca
     ld b, a
 .L_00_1755:
     ld a, $cf
     cp a, d
     jr nc, .L_00_1760
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, d
     jr nc, .L_00_1769
 .L_00_1760:
     xor a, a
-    ld [$c202], a
-    ld a, [$c206]
+    ld [wMetatileVariant], a
+    ld a, [wOutsideCell]
     jr .L_00_1771
 .L_00_1769:
     call L_01_4100
@@ -4057,7 +4057,7 @@ DrawColumnAt::  ; draw 10 metatiles down from map cell HL at pixel offset BC fro
     jr nz, .L_00_1755
     ret
 DrawColumnLeft::  ; scrolling left: draw the metatile column that comes into view at the left edge
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     ld b, a
     rrca
     dec a
@@ -4083,7 +4083,7 @@ DrawColumnLeft::  ; scrolling left: draw the metatile column that comes into vie
 DrawRowTop::  ; scrolling up: draw the metatile row that comes into view at the top (B = $f0)
     ld b, $f0
 DrawRowAt::  ; draw 10 (11 in area $5a) metatiles along a row from map cell HL
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     ld c, a
     rrca
     dec a
@@ -4116,7 +4116,7 @@ L_00_17c4::
     jr nz, .L_00_17d7
     inc c
 .L_00_17d7:
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     rrca
     dec a
     ld b, a
@@ -4124,13 +4124,13 @@ L_00_17dc::
     ld a, $cf
     cp a, d
     jr nc, .L_00_17e7
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, d
     jr nc, .L_00_17f0
 .L_00_17e7:
     xor a, a
-    ld [$c202], a
-    ld a, [$c206]
+    ld [wMetatileVariant], a
+    ld a, [wOutsideCell]
     jr .L_00_17f8
 .L_00_17f0:
     call L_01_4100
@@ -4162,7 +4162,7 @@ L_00_1802::
     jr nz, L_00_17dc
     ret
 DrawRowBottom::  ; scrolling down: draw the metatile row that comes into view at the bottom (B = $90)
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     ld b, a
     rrca
     dec a
@@ -4348,7 +4348,7 @@ IsBlocked::  ; is the half-cell (E, D) blocked? overworld: the bitmap OverworldW
     or a, a
     ld a, $41
     jr nz, .L_00_193c
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c4
     ld a, [hl]
@@ -4372,7 +4372,7 @@ IsBlocked::  ; is the half-cell (E, D) blocked? overworld: the bitmap OverworldW
     or a, a
     jr nz, .L_00_1958
 .L_00_194e:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c5
     ld a, [hl]
@@ -4447,7 +4447,7 @@ IsBlocked::  ; is the half-cell (E, D) blocked? overworld: the bitmap OverworldW
     ld a, [$c268]
     or a, a
     ret nz
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c5
     ld a, [hl]
@@ -4476,7 +4476,7 @@ IsBlocked::  ; is the half-cell (E, D) blocked? overworld: the bitmap OverworldW
     ret
 WrapToEdge::  ; arrival 15: wrap the player's position to the opposite edge of the area
     ld h, $c1
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     sub a, $02
     ld c, a
     ld a, [hl]
@@ -4492,7 +4492,7 @@ WrapToEdge::  ; arrival 15: wrap the player's position to the opposite edge of t
     ld [hl], a
 .L_00_19fb:
     inc h
-    ld a, [$c205]
+    ld a, [wMapHeight]
     sub a, $02
     ld c, a
     ld a, [hl]
@@ -4509,7 +4509,7 @@ WrapToEdge::  ; arrival 15: wrap the player's position to the opposite edge of t
     ret
 L_00_1a0e::
     ld [$c21d], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     push hl
     ld l, a
     ld h, $c6
@@ -4561,23 +4561,23 @@ DrawScrollEdges::  ; after a scroll step (hFF8F dy
     dec c
     jr nz, .L_00_1a50
     ld [$c208], a
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     or a, a
     jr z, .L_00_1a6b
     ld b, a
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     or a, a
     jr nz, .L_00_1a75
     bit 7, b
     jp z, DrawColumnRight
     jp DrawColumnLeft
 .L_00_1a6b:
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     bit 7, a
     jp nz, DrawRowTop
     jp DrawRowBottom
 .L_00_1a75:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ldh a, [hAreaFlags]
@@ -4587,17 +4587,17 @@ DrawScrollEdges::  ; after a scroll step (hFF8F dy
     inc h
     ld d, [hl]
     call GlobalToSectionHalfCells
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     push af
     add a, e
     ld e, a
     call HalfCellsToMapAddr
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     push af
     xor a, a
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     call SwitchOverworldSection
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     bit 7, a
     jr nz, .L_00_1aa2
     call DrawColumnRight
@@ -4605,7 +4605,7 @@ DrawScrollEdges::  ; after a scroll step (hFF8F dy
 .L_00_1aa2:
     call DrawColumnLeft
 .L_00_1aa5:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ld e, [hl]
@@ -4613,14 +4613,14 @@ DrawScrollEdges::  ; after a scroll step (hFF8F dy
     ld d, [hl]
     call GlobalToSectionHalfCells
     pop af
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     add a, d
     ld d, a
     call HalfCellsToMapAddr
     xor a, a
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
     call SwitchOverworldSection
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     bit 7, a
     jr z, .L_00_1ac9
     call DrawRowTop
@@ -4629,16 +4629,16 @@ DrawScrollEdges::  ; after a scroll step (hFF8F dy
     call DrawRowBottom
 .L_00_1acc:
     pop af
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
     jp SwitchOverworldSection
 .L_00_1ad2:
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     add a, [hl]
     ld e, a
     inc h
     ld d, [hl]
     call HalfCellsToMapAddr
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     bit 7, a
     jr nz, .L_00_1ae6
     call DrawColumnRight
@@ -4646,16 +4646,16 @@ DrawScrollEdges::  ; after a scroll step (hFF8F dy
 .L_00_1ae6:
     call DrawColumnLeft
 .L_00_1ae9:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ld e, [hl]
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     inc h
     add a, [hl]
     ld d, a
     call HalfCellsToMapAddr
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     bit 7, a
     jr z, .L_00_1b02
     call DrawRowTop
@@ -4663,25 +4663,25 @@ DrawScrollEdges::  ; after a scroll step (hFF8F dy
 .L_00_1b02:
     call DrawRowBottom
 .L_00_1b05:
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     inc a
     ret nz
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     inc a
     ret nz
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     add a, [hl]
     ld e, a
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     inc h
     add a, [hl]
     ld d, a
     call HalfCellsToMapAddr
     ld b, $f0
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     ld c, a
     rrca
     dec a
@@ -4709,20 +4709,20 @@ DrawScrollEdges::  ; after a scroll step (hFF8F dy
     call GetBgCellIndex
     ld h, $de
     ld c, $0a
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     rrca
     dec a
     ld b, a
     ld a, $cf
     cp a, d
     jr nc, .L_00_1b55
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, d
     jr nc, .L_00_1b5e
 .L_00_1b55:
     xor a, a
-    ld [$c202], a
-    ld a, [$c206]
+    ld [wMetatileVariant], a
+    ld a, [wOutsideCell]
     jr .L_00_1b66
 .L_00_1b5e:
     call L_01_4100
@@ -4740,11 +4740,11 @@ L_00_1b6f::
     bit 6, [hl]
     jr nz, .L_00_1bb8
     ld h, $c1
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     sra a
     add a, [hl]
     ld e, a
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     sra a
     inc h
     add a, [hl]
@@ -4799,7 +4799,7 @@ L_00_1b6f::
     cp a, $32
     ret z
     push hl
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     cp a, $e2
     jr nz, .L_00_1bca
@@ -4844,7 +4844,7 @@ L_00_1b6f::
     push hl
     call L_00_08b4
     pop hl
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_00_1c3f
     ld a, l
@@ -4911,7 +4911,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     ret nz
     ld h, $c3
     ld a, l
-    ldh [$ffab], a
+    ldh [hCurObject], a
     cp a, $e2
     jr nc, .L_00_1c86
     ld a, [hl]
@@ -4936,9 +4936,9 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     ld e, $02
 .L_00_1ca1:
     ld a, d
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld a, e
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
     ld h, $c1
     ldh a, [hAreaFlags]
     and a, $10
@@ -4959,7 +4959,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     pop bc
     jr .L_00_1cde
 .L_00_1cc1:
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     ld c, a
     ld a, [hl]
     add a, e
@@ -4969,7 +4969,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     cp a, c
     jr z, .L_00_1cc8
     ld e, a
-    ld a, [$c205]
+    ld a, [wMapHeight]
     ld c, a
     inc h
     ld a, [hl]
@@ -4983,14 +4983,14 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     call HalfCellsToMapAddr
     push bc
     push hl
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     sra a
     add a, [hl]
     ld e, a
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     sra a
     inc h
     add a, [hl]
@@ -5022,7 +5022,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     call L_01_411b
     jr .L_00_1d45
 .L_00_1d25:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c5
     bit 4, [hl]
@@ -5048,7 +5048,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     cp a, $42
     jr nz, .L_00_1d5b
 .L_00_1d52:
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     or a, a
     jr nz, .L_00_1d5b
     bit 0, d
@@ -5058,11 +5058,11 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     jr nz, .L_00_1d9a
 .L_00_1d60:
     pop hl
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     cp a, $e0
     call z, DrawScrollEdges
     pop bc
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld a, b
     and a, $cc
@@ -5094,14 +5094,14 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     call L_00_2e70
     jr z, .L_00_1d60
 .L_00_1d9a:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c5
     bit 0, [hl]
     jr z, .L_00_1db3
     call L_01_413c
     jr z, .L_00_1d60
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     cp a, $e3
     jr nc, .L_00_1db3
     call L_00_1b6f
@@ -5109,7 +5109,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
 .L_00_1db3:
     pop hl
     pop bc
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld a, b
     jp SetObjectSpriteChecked
@@ -5117,7 +5117,7 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     ldh a, [hAreaFlags]
     and a, $40
     ret z
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     cp a, $e2
     ret nc
     ld l, a
@@ -5140,13 +5140,13 @@ StartObjectMove::  ; object L tries to start a move by vector A: busy checks
     pop af
     ret
 .L_00_1de4:
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, L_00_1e1e
     ld a, [$c21d]
     or a, a
     jr nz, L_00_1e14
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ldh [$ffb2], a
     call L_00_1a0e
     ld a, [hl]
@@ -5161,7 +5161,7 @@ L_00_1e04::
     ret
 L_00_1e06::
     ld a, [$c21d]
-    ldh [$ffab], a
+    ldh [hCurObject], a
     ld a, [$cf4e]
     push af
     ld a, [$c21c]
@@ -5179,7 +5179,7 @@ L_00_1e1f::
     call SnapScrollToCell
     pop af
     call FindEntranceTo
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     call PlaceOnArrival
     call L_00_230c
@@ -5187,8 +5187,8 @@ L_00_1e1f::
     and a, $10
     jr z, .L_00_1e40
     xor a, a
-    ldh [$ff8f], a
-    ldh [$ff90], a
+    ldh [hScrollStepY], a
+    ldh [hScrollStepX], a
     call SwitchOverworldSection
 .L_00_1e40:
     call L_00_0a33
@@ -5260,7 +5260,7 @@ ShiftObjectSprites::  ; add (-D
     add a, e
     ld [hl+], a
     ld a, $02
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     add a, l
     jr .L_00_1ea1
 .L_00_1e9e:
@@ -5296,7 +5296,7 @@ L_00_1eb0::
     jr nz, .L_00_1eb2
     ret
 CheckTriggerFiredRecently::  ; B = trigger
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     cp a, $ff
     jr z, .L_00_1ed5
     cp a, $e0
@@ -5436,7 +5436,7 @@ L_00_1f90::
     ldh a, [hAreaFlags]
     and a, $20
     ret nz
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     cp a, $e2
     ret nc
 L_00_1f9a::
@@ -5473,13 +5473,13 @@ BumpCell::  ; called from IsBlocked for the cell HL an object runs into: doors $
     call nc, ResolveEventCell
     cp a, $4e
     jr nz, .L_00_1fdf
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     cp a, $e2
     jr nc, .L_00_1fdd
     ld a, [$cf05]
     or a, a
     jr nz, .L_00_1fdd
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld [$cf05], a
 .L_00_1fdd:
     ld a, $4e
@@ -5527,7 +5527,7 @@ BumpCell::  ; called from IsBlocked for the cell HL an object runs into: doors $
     sfx $8e
     ld a, $80
     ld [$c74b], a
-    ld hl, $c128
+    ld hl, wMetatileKeys
 .L_00_202f:
     inc h
     ld a, [hl]
@@ -5563,7 +5563,7 @@ BumpCell::  ; called from IsBlocked for the cell HL an object runs into: doors $
 .L_00_205d:
     sub a, $1d
     ld b, a
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     cp a, $e0
     jr z, .L_00_2069
     cp a, $e1
@@ -5636,7 +5636,7 @@ ApplyCellEffects::  ; HL = map cell an object (hFFAB) has entered: special cells
     call nc, ResolveEventCell
     cp a, $b5
     jr nz, .L_00_20e3
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld e, a
     cp a, $e3
     ret nc
@@ -5654,7 +5654,7 @@ ApplyCellEffects::  ; HL = map cell an object (hFFAB) has entered: special cells
     or a, a
     jr nz, .L_00_20fd
     push hl
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c0
     set 4, [hl]
@@ -5679,7 +5679,7 @@ ApplyCellEffects::  ; HL = map cell an object (hFFAB) has entered: special cells
     cp a, $b0
     jr nz, L_00_2157
     push hl
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     cp a, $e2
     jr nc, .L_00_2146
@@ -5922,12 +5922,12 @@ StepObject::  ; object L: advance its move by one tick (sub-step counters $c7xx)
     ld a, l
     cp a, $e0
     jr nz, .L_00_22a2
-    ldh a, [$ff9b]
+    ldh a, [hScrollY]
     add a, d
-    ldh [$ff9b], a
-    ldh a, [$ff9c]
+    ldh [hScrollY], a
+    ldh a, [hScrollX]
     add a, e
-    ldh [$ff9c], a
+    ldh [hScrollX], a
     ld a, [$c252]
     and a, $a1
     jr nz, .L_00_22c8
@@ -5951,7 +5951,7 @@ StepObject::  ; object L: advance its move by one tick (sub-step counters $c7xx)
     ld a, [hl]
     add a, d
     ld [hl+], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld a, [hl]
     add a, e
     ld [hl+], a
@@ -5972,7 +5972,7 @@ StepObject::  ; object L: advance its move by one tick (sub-step counters $c7xx)
     ret nz
     call WrapObjectToOverworld
     ld a, l
-    ldh [$ffab], a
+    ldh [hCurObject], a
     cp a, $e2
     call c, L_00_23e7
     ld h, $c0
@@ -6016,7 +6016,7 @@ PlaceOnArrival::  ; put object L on the entry at DE: its cell doubled, or on the
     ld [hl], a
     ret
 L_00_230c::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ld e, [hl]
@@ -6025,7 +6025,7 @@ L_00_230c::
     ld a, l
     xor a, $01
     ld l, a
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, L_00_2322
     push de
@@ -6066,11 +6066,11 @@ NudgeToFree::  ; move object L to the nearest free half-cell, trying the offsets
     ldh a, [hAreaFlags]
     and a, $10
     jr nz, .L_00_2363
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     cp a, e
     jr z, .L_00_2377
     jr c, .L_00_2377
-    ld a, [$c205]
+    ld a, [wMapHeight]
     cp a, d
     jr z, .L_00_2377
     jr c, .L_00_2377
@@ -6139,10 +6139,10 @@ L_00_2382::
     cp a, $2b
     jr nz, .L_00_23d8
     sfx_near $26
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     cp a, $e0
     jr nz, .L_00_23d8
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr nz, .L_00_23d8
     ld hl, $0005
@@ -6249,7 +6249,7 @@ L_00_23e7::
     jr nz, .L_00_2442
     jr .L_00_2423
 .L_00_245c:
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, L_00_24cb
     inc l
@@ -6260,7 +6260,7 @@ L_00_23e7::
     jr nz, L_00_24a5
     ld a, l
     ld [$cf4e], a
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ld a, [hl]
@@ -6281,7 +6281,7 @@ L_00_248d::
     ld [$cf5a], a
     ld a, [$c21d]
     ld l, a
-    ldh [$ffab], a
+    ldh [hCurObject], a
     push hl
     ld a, [$cf4e]
     ld l, a
@@ -6300,7 +6300,7 @@ L_00_24a5::
     cp a, $ff
     jr z, L_00_24cb
     push hl
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ld a, [$cf5a]
@@ -6384,8 +6384,8 @@ TakeWarp::  ; warp through the entry at HL-1: load area byte 2, place the player
     and a, $10
     jr z, .L_00_2546
     xor a, a
-    ldh [$ff8f], a
-    ldh [$ff90], a
+    ldh [hScrollStepY], a
+    ldh [hScrollStepX], a
     call SwitchOverworldSection
 .L_00_2546:
     call L_00_3cfc
@@ -6419,7 +6419,7 @@ ApplyVBlankUpdates::  ; VBlank: do the HUD work requested in hFF9A (see RequestV
     push hl
     push bc
     push de
-    ldh a, [$ff9a]
+    ldh a, [hVBlankWork]
     rrca
     jr nc, .L_00_2598
     ld a, [$d632]
@@ -6553,9 +6553,9 @@ L_00_263c::
 .L_00_2649:
     ld b, $00
 L_00_264b::
-    ldh a, [$ff9a]
+    ldh a, [hVBlankWork]
     and a, b
-    ldh [$ff9a], a
+    ldh [hVBlankWork], a
     pop de
     pop bc
     pop hl
@@ -6584,11 +6584,11 @@ L_00_2654::
     pop hl
     ret
 HandlePlayer2Input::  ; player 2 (slot $e1
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     ret z
     ld a, [$c217]
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld b, a
     ld a, $ff
     ld [$c217], a
@@ -6612,7 +6612,7 @@ HandlePlayer2Input::  ; player 2 (slot $e1
     jr nz, .L_00_26a6
     ldh [$ffa4], a
     xor a, a
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld b, a
 .L_00_26a6:
     ld a, [$c252]
@@ -6646,7 +6646,7 @@ HandlePlayer2Input::  ; player 2 (slot $e1
     ld de, $c26a
     ld hl, $c9e1
     call L_00_3549
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     and a, $3f
     jr nz, .L_00_26f1
     ld a, [$c255]
@@ -6784,12 +6784,12 @@ L_00_276b::
 .L_00_27d1:
     xor a, a
     ld [$c252], a
-    ld [$c9ba], a
+    ld [wTalkSpeaker], a
     ld [$c9bb], a
     call RedrawScreenBlank
     jp EnableLcd
 FindFreeMissile::  ; find a free missile record (10 bytes from $d7c3); NZ and HL = record
-    ld hl, $d7c3
+    ld hl, wMissiles
 .L_00_27e4:
     ld a, [hl]
     or a, a
@@ -7280,7 +7280,7 @@ L_00_2a55::
     ld b, $06
 .L_00_2a9b:
     call L_01_410f
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ld e, [hl]
@@ -7457,7 +7457,7 @@ L_00_2b89::
     or a, a
     ret nz
     ld a, [de]
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     cp a, $3e
     call z, L_00_291c
     ld a, l
@@ -7482,7 +7482,7 @@ L_00_2b89::
     jr z, .L_00_2bd3
     ld c, $06
 .L_00_2bd3:
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     cp a, $36
     jr z, .L_00_2bdd
     cp a, $37
@@ -7943,9 +7943,9 @@ L_00_2eae::
     push bc
     push hl
     call L_00_2e31
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     ld b, a
-    ld a, [$c205]
+    ld a, [wMapHeight]
     ld c, a
     ldh a, [hAreaFlags]
     and a, $10
@@ -7972,7 +7972,7 @@ L_00_2eae::
     ld a, [hl]
     and a, $1f
     add a, $e0
-    ldh [$ffab], a
+    ldh [hCurObject], a
     ld hl, $c1ff
     ld [hl], e
     inc h
@@ -8425,7 +8425,7 @@ L_00_3139::
     inc e
     add a, $02
     ld [de], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_00_314d::
     cp a, $fa
@@ -8484,7 +8484,7 @@ L_00_3181::
     jr z, L_00_316a
     inc l
     ld e, [hl]
-    ld hl, $d7c3
+    ld hl, wMissiles
 .L_00_31a0:
     ld a, [hl]
     or a, a
@@ -8679,7 +8679,7 @@ L_00_326d::
     inc e
     add a, c
     ld [de], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     pop bc
     ret
 L_00_32a6::
@@ -8811,12 +8811,12 @@ L_00_32a6::
     ld a, l
     ld [de], a
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_00_3359::
     ld a, $01
     ld [$c268], a
-    ld hl, $d7c3
+    ld hl, wMissiles
 .L_00_3361:
     ld a, [hl]
     or a, a
@@ -9014,7 +9014,7 @@ L_00_3359::
     ld a, [hl]
     add a, d
     ld [hl+], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld a, [hl]
     add a, e
     ld [hl+], a
@@ -9396,7 +9396,7 @@ L_00_367b::
     ret
 L_00_368f::
     ld hl, $d640
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_00_3699
     ld l, $c0
@@ -9424,7 +9424,7 @@ L_00_36ab::
     ld hl, $cbe1
     bit 6, [hl]
     call nz, L_01_4133
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr nz, .L_00_36d5
     call L_00_368f
@@ -9444,7 +9444,7 @@ L_00_36ab::
 .L_00_36e0:
     xor a, a
     ld [$c252], a
-    ld [$c9ba], a
+    ld [wTalkSpeaker], a
     ld [$c9bb], a
     pop hl
     ld h, $c5
@@ -9461,7 +9461,7 @@ L_00_36ab::
 .L_00_36ff:
     ld hl, $0001
     farcall L_02_4014
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_00_3723
     ld hl, $0101
@@ -9483,7 +9483,7 @@ L_00_3727::
     cp a, $e2
     jr nc, .L_00_3799
     ld c, a
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jp z, L_00_36ab
     ld a, [$c21d]
@@ -9672,7 +9672,7 @@ L_00_3844::
     ld e, a
     ld d, $c0
     inc e
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     dec b
     jr z, .L_00_387b
     ld a, [de]
@@ -9999,11 +9999,11 @@ L_00_39c2::
     ld a, [de]
     or a, a
     call nz, L_00_35dd
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     push af
     call L_00_3727
     pop af
-    ldh [$ffab], a
+    ldh [hCurObject], a
     jr .L_00_3a6a
 .L_00_3a38:
     call L_00_3806
@@ -10060,7 +10060,7 @@ L_00_3a73::
     ld l, [hl]
     jr .L_00_3a78
 CheckMissileHits::  ; for every live missile record
-    ld hl, $d7c3
+    ld hl, wMissiles
 L_00_3a85::
     ld a, [hl]
     or a, a
@@ -10109,7 +10109,7 @@ L_00_3aab::
     cp a, $03
     jr nc, L_00_3aa4
     ld a, l
-    ldh [$ffab], a
+    ldh [hCurObject], a
     call L_00_3a73
     ld c, l
     pop hl
@@ -10191,7 +10191,7 @@ L_00_3aab::
 .L_00_3b2d:
     pop de
 L_00_3b2e::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     jp L_00_3aa4
 L_00_3b34::
@@ -10205,7 +10205,7 @@ L_00_3b34::
     jr c, L_00_3b2e
     ld c, $1e
 .L_00_3b43:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     call L_00_3a73
     ld h, $cb
@@ -10218,7 +10218,7 @@ L_00_3b34::
     ld [hl], a
     ld h, $c0
     set 3, [hl]
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     jp L_00_3aa4
 .L_00_3b5e:
@@ -10255,7 +10255,7 @@ L_00_3b6b::
     ld a, h
     cp a, $d0
     jr c, .L_00_3b91
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, h
     jr c, .L_00_3b91
     xor a, a
@@ -10344,7 +10344,7 @@ L_00_3bfb::
     jr z, .L_00_3c1c
     ld e, $ff
 .L_00_3c1c:
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     cp a, $40
     jr nz, .L_00_3c24
     sla d
@@ -10385,7 +10385,7 @@ L_00_3bfb::
     jr nz, .L_00_3c72
 .L_00_3c5b:
     call MapAddrToHalfCells
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cb
     ld a, [hl]
@@ -10463,10 +10463,10 @@ L_00_3c75::
     inc l
     jr nz, .L_00_3c8d
     inc h
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, h
     jr nc, .L_00_3c8d
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ldh a, [$ffa8]
     or a, a
     jr z, .L_00_3cfa
@@ -10493,7 +10493,7 @@ L_00_3c75::
     jr z, .L_00_3cfa
     call L_01_4121
     jr nz, .L_00_3cfa
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ld [hl], e
@@ -10507,7 +10507,7 @@ L_00_3c75::
     ret
 L_00_3cfc::
     ld hl, $c1e0
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, L_00_3d15
     ld e, l
@@ -10621,8 +10621,8 @@ L_00_3d4f::
     ld hl, $c2e0
     call L_01_4130
     xor a, a
-    ldh [$ff8f], a
-    ldh [$ff90], a
+    ldh [hScrollStepY], a
+    ldh [hScrollStepX], a
     call SwitchOverworldSection
     call SavePlayerPositions
     ld a, [$c252]
@@ -10679,7 +10679,7 @@ L_00_3d4f::
     ld l, $e0
     ld de, wEntries
     call PlaceOnArrival
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_00_3e2e
     ld l, $e1
@@ -10738,7 +10738,7 @@ L_00_3e34::
     bit 0, c
     jr nz, .L_00_3e46
 .L_00_3e86:
-    ld a, [$c9ba]
+    ld a, [wTalkSpeaker]
     or a, a
     jr z, .L_00_3eb9
     cp a, $58
@@ -10749,7 +10749,7 @@ L_00_3e34::
     ld hl, $d63b
     bit 2, [hl]
     jr nz, .L_00_3eaa
-    ld [$c9ba], a
+    ld [wTalkSpeaker], a
     set 2, [hl]
     ld hl, RstReset
     farcall L_02_4014
@@ -10801,11 +10801,11 @@ L_00_3eed::
 .L_00_3f00:
     xor a, a
     ld [$c252], a
-    ld [$c9ba], a
+    ld [wTalkSpeaker], a
     ld [$c9bb], a
     ld hl, $c5e0
     set 1, [hl]
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_00_3f17
     inc l
@@ -10837,7 +10837,7 @@ L_00_3eed::
     ld [hl], $2b
     inc h
     ld [hl], $41
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_00_3f4b
     inc l
@@ -10869,7 +10869,7 @@ L_00_3eed::
     inc d
     ld a, [hl+]
     ld [de], a
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_00_3f87
     dec d

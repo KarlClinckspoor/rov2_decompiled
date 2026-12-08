@@ -45,9 +45,9 @@ TalkRunScript::  ; interpret the talk text at HL directly (no speaker lookup)
     ld c, $ff
 TalkBegin::  ; clear the player's saved resume pointer ($c9bc/$c9be)
     push hl
-    ld hl, $c9bc
-    ld de, $c9ba
-    ld a, [$ce01]
+    ld hl, wTalkResume
+    ld de, wTalkSpeaker
+    ld a, [wTalkPlayer]
     or a, a
     jr z, .L_05_4044
     inc l
@@ -90,7 +90,7 @@ TalkBegin::  ; clear the player's saved resume pointer ($c9bc/$c9be)
     jr nz, .L_05_4067
 .startOfText:  ; text of the record starts: buffer at $d400
     ld b, $00
-    ld de, $d400
+    ld de, wTalkBuffer
 TalkInterpret::  ; talk interpreter: copy characters to the buffer at $d400
     ld a, [hl+]
     or a, a
@@ -168,11 +168,11 @@ TalkInterpret::  ; talk interpreter: copy characters to the buffer at $d400
     push hl
     call TalkFlagAddress
     and a, [hl]
-    ld [$ce00], a
+    ld [wTalkTest], a
     pop hl
     jr TalkInterpret
 .cmdThen:  ; $fa: continue if $ce00 is nonzero
-    ld a, [$ce00]
+    ld a, [wTalkTest]
     or a, a
     jr nz, TalkInterpret
 .L_05_40ee:
@@ -180,29 +180,29 @@ TalkInterpret::  ; talk interpreter: copy characters to the buffer at $d400
     jr z, .endOfBranch
     jr TalkInterpret
 .cmdElse:  ; $f9: continue if $ce00 is zero
-    ld a, [$ce00]
+    ld a, [wTalkTest]
     or a, a
     jr z, .L_05_4105
     jr .L_05_40ee
 .cmdRandomTest:  ; $f8: $ce00 = random bit ($10)
     call NextRandom
     and a, $10
-    ld [$ce00], a
+    ld [wTalkTest], a
 .L_05_4105:
     jp TalkInterpret
 .cmdHasItem:  ; $f7 n: $ce00 = the inventory ($d600-$d610) or the equipment bytes $d616-$d618 hold item n
     xor a, a
-    ld [$ce00], a
+    ld [wTalkTest], a
     ld a, [hl+]
     ld c, $11
     push hl
-    ld hl, $d600
+    ld hl, wInventory
     call TalkSelectPlayer
 .L_05_4116:
     cp a, [hl]
     jr nz, .L_05_411f
 .L_05_4119:
-    ld [$ce00], a
+    ld [wTalkTest], a
     pop hl
     jr .L_05_4105
 .L_05_411f:
@@ -224,7 +224,7 @@ TalkInterpret::  ; talk interpreter: copy characters to the buffer at $d400
     jr .L_05_4105
 .cmdCoinsAtLeast:  ; $f6: $ce00 = coins ($d632) >= BCD argument
     xor a, a
-    ld [$ce00], a
+    ld [wTalkTest], a
     call TalkReadBcd
     push hl
     ld hl, $d632
@@ -234,7 +234,7 @@ TalkInterpret::  ; talk interpreter: copy characters to the buffer at $d400
     cp a, c
     jr c, .L_05_4105
     ld a, $01
-    ld [$ce00], a
+    ld [wTalkTest], a
     jr .L_05_4105
 .L_05_4156:
     inc a
@@ -280,7 +280,7 @@ TalkInterpret::  ; talk interpreter: copy characters to the buffer at $d400
     push bc
     ld c, a
     push hl
-    ld hl, $d600
+    ld hl, wInventory
     call TalkSelectPlayer
     ld a, c
     cp a, $29
@@ -328,7 +328,7 @@ TalkCmdTakeItem::  ; command take item: find the item C in the inventory and low
     push bc
     ld c, a
     push hl
-    ld hl, $d600
+    ld hl, wInventory
     call TalkSelectPlayer
     ld b, $11
 .L_05_41e1:
@@ -425,7 +425,7 @@ TalkCmdRunTrigger::  ; command $ee xy: run the event records of trigger BCD xy (
     push bc
     push de
     ld b, a
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld [hl], a
     call L_00_0626
     pop de
@@ -543,9 +543,9 @@ TalkPause::  ; page break: save HL as the resume pointer ($c9bc/$c9be)
     or a, a
     jp nz, TalkContinue
     push de
-    ld de, $c9bc
-    ld bc, $c9ba
-    ld a, [$ce01]
+    ld de, wTalkResume
+    ld bc, wTalkSpeaker
+    ld a, [wTalkPlayer]
     or a, a
     jr z, .L_05_4326
     inc c
@@ -564,7 +564,7 @@ TalkPause::  ; page break: save HL as the resume pointer ($c9bc/$c9be)
     jp TalkDrawBuffer
 TalkCmdIfAt::  ; command $f1 xy: the test result $ce00 = 1 when the speaker's object is at that cell (half-cells / 2)
     xor a, a
-    ld [$ce00], a
+    ld [wTalkTest], a
     ld a, [hl+]
     push de
     dec a
@@ -586,7 +586,7 @@ TalkCmdIfAt::  ; command $f1 xy: the test result $ce00 = 1 when the speaker's ob
     cp a, d
     jr nz, .L_05_4358
     ld a, $01
-    ld [$ce00], a
+    ld [wTalkTest], a
 .L_05_4358:
     pop hl
     pop de
@@ -633,7 +633,7 @@ TalkCmdActionExt::  ; command $ed 7-$0d: 7 sets and 8 clears bit 0 of the speake
     ld h, $ce
     ld a, [hl]
     and a, $01
-    ld [$ce00], a
+    ld [wTalkTest], a
     jr .L_05_4382
 .L_05_43a1:
     push bc
@@ -679,18 +679,18 @@ TalkCmdActionExt::  ; command $ed 7-$0d: 7 sets and 8 clears bit 0 of the speake
 .L_05_43dd:
     push hl
     xor a, a
-    ld [$ce00], a
+    ld [wTalkTest], a
     ld hl, $d63a
     call TalkSelectPlayer
     ld a, [hl]
     pop hl
     cp a, $ff
     jr nz, .L_05_43b0
-    ld [$ce00], a
+    ld [wTalkTest], a
     jr .L_05_43b0
 TalkFindSpeakerObject::  ; find the object whose type+1 ($cdxx
-    ld a, [$ce01]
-    ld hl, $c9ba
+    ld a, [wTalkPlayer]
+    ld hl, wTalkSpeaker
     or a, a
     jr z, .L_05_43fd
     inc l
@@ -718,8 +718,8 @@ TalkDrawSpeakerName::  ; draw the speaker name at HL into the box title at DE (w
     ld a, [wCurArea]
     cp a, $af
     jr nz, .L_05_4465
-    ld bc, $c9ba
-    ld a, [$ce01]
+    ld bc, wTalkSpeaker
+    ld a, [wTalkPlayer]
     or a, a
     jr z, .L_05_4427
     inc c
@@ -857,8 +857,8 @@ TalkEscortHook::  ; after a flag in the first flag byte is set: the speaker's ob
     jr nz, .L_05_44fc
     push hl
     push de
-    ld de, $c9ba
-    ld a, [$ce01]
+    ld de, wTalkSpeaker
+    ld a, [wTalkPlayer]
     or a, a
     jr z, .L_05_44e8
     inc e
@@ -921,7 +921,7 @@ TalkReadBcd::  ; read two argument bytes at HL (each digit + 1): C = BCD value
     ret
 TalkSelectPlayer::  ; if $ce01 is nonzero (player 2) set bit 7 of L so HL addresses that player's copy
     push af
-    ld a, [$ce01]
+    ld a, [wTalkPlayer]
     or a, a
     jr z, .L_05_453a
     set 7, l
@@ -932,7 +932,7 @@ TalkStatAddress::  ; HL = $d613 + C (player 2: +$80)
     ld hl, $d613
     ld b, $00
     add hl, bc
-    ld a, [$ce01]
+    ld a, [wTalkPlayer]
     or a, a
     jr z, .L_05_454a
     set 7, l
@@ -946,8 +946,8 @@ TalkEnd::  ; end of the talk: if text is left in the buffer draw it
     ld a, e
     or a, a
     jp nz, TalkDrawBuffer
-    ld hl, $c9ba
-    ld a, [$ce01]
+    ld hl, wTalkSpeaker
+    ld a, [wTalkPlayer]
     or a, a
     jr z, .L_05_456a
     inc l
@@ -970,7 +970,7 @@ TalkDrawChar::  ; A = text code: convert to a tile (code-1
     add a, $dc
 TalkPutTile::  ; write tile A to the BG map at DE and advance E; player 1 waits for the VBlank window (LY $91-$99); player 2 draws nothing
     push af
-    ld a, [$ce01]
+    ld a, [wTalkPlayer]
     or a, a
     jr z, .L_05_4584
     pop af
@@ -990,7 +990,7 @@ TalkDrawBuffer::  ; draw the zero-ended text at $d400 into the box at $9cef
     xor a, a
     ld [de], a
     ld de, $9cef
-    ld hl, $d400
+    ld hl, wTalkBuffer
     push de
     ld b, $01
     inc hl

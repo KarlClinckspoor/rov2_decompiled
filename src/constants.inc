@@ -10,3 +10,51 @@ DEF hHeld           EQU $ff8c   ; buttons held
 DEF hPressed        EQU $ff8d   ; buttons newly pressed
 DEF hCurBank        EQU $ff8e   ; the mapped ROM bank, kept by rst $08
 DEF hAreaFlags      EQU $ff97   ; the area record's flags byte
+
+; Naming lane C1 (bank-0 core; names/notes-c1.md)
+DEF wMetatileKeys   EQU $c128 ; 40 bytes: cell value per VRAM metatile slot, $ff free ($c228 variants)
+DEF wSpriteKeys     EQU $c180 ; 47 bytes: sprite number per OBJ tile slot, $ff free ($c480 ages)
+DEF wMetatileCount  EQU $c200 ; metatile loads queued (list at $c100+n)
+DEF wMetatileVariant EQU $c202 ; variant part of the metatile cache key
+DEF wMapHeight      EQU $c205 ; map height in cells
+DEF wOutsideCell    EQU $c206 ; cell value drawn outside the map (area record byte 1)
+DEF wMapLastPage    EQU $c207 ; last page of wMap in use ($d0-$d3)
+DEF wSpriteLoadCount EQU $c227 ; sprite tile loads queued (list at $c27f+n)
+DEF wTriggerFired   EQU $c700 ; 2 x 16 trigger values recently fired (per player), 16-tick timers at +$10 (FORMATS 3)
+DEF wMissiles       EQU $d7c3 ; 10-byte missile records (see FindFreeMissile)
+DEF hScrollStepY    EQU $ff8f ; pending scroll step in half-cells (dy), consumed by DrawScrollEdges
+DEF hScrollStepX    EQU $ff90 ; pending scroll step (dx)
+DEF hOamDmaPending  EQU $ff92 ; non-zero: VBlank runs the OAM DMA routine at $ff80
+DEF hLinked         EQU $ff93 ; non-zero: two-player link game (bank 2 init stores it)
+DEF hVBlankWork     EQU $ff9a ; bits requested with RequestVBlankUpdate (0 digits, 1 bars, 2 write list, 3/4 item icons)
+DEF hScrollY        EQU $ff9b ; SCY, copied to rSCY by the VBlank handler
+DEF hScrollX        EQU $ff9c ; SCX, copied to rSCX
+DEF hRandom         EQU $ff9f ; 4 bytes, the NextRandom state ($ff9f-$ffa2)
+DEF hFrameCount     EQU $ffa6 ; incremented every VBlank
+DEF hFrameTick      EQU $ffa7 ; incremented every VBlank, cleared by IdleLoop
+DEF hFrameRandom    EQU $ffa9 ; a random byte drawn once per frame (EndFrame)
+DEF hCurObject      EQU $ffab ; slot of the object being stepped / triggering
+DEF hMapWidthHalf   EQU $ffae ; map width in half-cells: $20 (16 cells) or $40 (32); bit 6 set = 32 wide
+DEF hBgQueueRead    EQU $ffb0 ; BG cell queue read pointer (queue at $dd00, 3-byte records)
+DEF hBgQueueWrite   EQU $ffb1 ; BG cell queue write pointer
+
+; Naming lane C2 (sound driver and talk; names/notes-c2.md)
+DEF wTalkSpeaker    EQU $c9ba ; speaker (actor type+1) of player 1, player 2 at $c9bb; bit 7 = box open
+DEF wTalkResume     EQU $c9bc ; saved text pointer of player 1 ($c9bc/$c9bd), player 2 $c9be/$c9bf (0 = none)
+DEF wSoundChannels  EQU $ca00 ; four pages: $ca pulse 1, $cb pulse 2, $cc wave, $cd noise (offsets $90-$b5)
+DEF wSoundBusy      EQU $ca50 ; nonzero while SoundReset runs: SoundUpdate does nothing
+DEF wSfxQueueWrite  EQU $ca51 ; ring buffer write index into wSoundQueue (2 bytes per entry, wraps at $20)
+DEF wSfxQueueRead   EQU $ca52 ; read index
+DEF wSoundFadeOutAcc EQU $ca59 ; accumulator of the fade-out speed
+DEF wSoundFadeOutSpeed EQU $ca5a ; fade-out speed (0 = none)
+DEF wSoundFadeInAcc EQU $ca5b ; accumulator of the fade-in speed
+DEF wSoundFadeInSpeed EQU $ca5c ; fade-in speed
+DEF wSoundWaveIndex EQU $ca5d ; current wave pattern (bit 7 of the script argument = cycling)
+DEF wSoundWaveCycle EQU $ca5e ; bit 7: cycle the wave on each note of the wave channel
+DEF wSoundCurSfx    EQU $ca5f ; id of the effect being started
+DEF wSoundDurations EQU $ca60 ; $ca61-$ca63 the three short durations, $ca64-$ca83 = tempo*1..32
+DEF wSoundQueue     EQU $cb70 ; 16 entries (channel page, effect id)
+DEF wTalkTest       EQU $ce00 ; result of the last talk test; nonzero = true
+DEF wTalkPlayer     EQU $ce01 ; 0 = player 1, nonzero = player 2
+DEF wTalkBuffer     EQU $d400 ; zero-ended text being assembled (phrases expanded) before TalkDrawBuffer
+DEF wInventory      EQU $d600 ; 17 item ids, counts (BCD) at +$20; equipment $d616-$d618; coins $d632; flags $d638-$d63f; player 2 +$80

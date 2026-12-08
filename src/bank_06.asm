@@ -131,7 +131,7 @@ L_06_607f::
     ret z
     jr L_06_607f
 L_06_60a1::
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_06_60ab
     ld a, [$c252]
@@ -198,8 +198,8 @@ L_06_60a1::
     inc l
     jr nz, .L_06_60f9
 .L_06_6109:
-    ld de, $d400
-    ld hl, $c180
+    ld de, wTalkBuffer
+    ld hl, wSpriteKeys
     ld c, $2f
 .L_06_6111:
     ld a, [hl+]
@@ -223,7 +223,7 @@ L_06_60a1::
     dec c
     jr nz, .L_06_6128
     call L_00_0b82
-    ld de, $d400
+    ld de, wTalkBuffer
     ld hl, $c480
     ld c, $2f
 .L_06_6137:
@@ -246,7 +246,7 @@ L_06_60a1::
     dec c
     jr nz, .L_06_6137
 .L_06_6150:
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld de, D_06_5300
     ld c, $04
 .L_06_6158:
@@ -295,10 +295,10 @@ L_06_60a1::
     jr nz, .L_06_6158
     ld hl, $c000
     ld c, $30
-    ld de, $d400
+    ld de, wTalkBuffer
     call L_06_6009
     call RequestOamDma
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr nz, .L_06_61b0
     call WaitForButtonPress
@@ -355,7 +355,7 @@ L_06_6223::
     cp a, b
     ret nz
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     jr L_06_6223
 L_06_623b::
     ldh a, [rSCY]
@@ -373,7 +373,7 @@ L_06_623b::
     cp a, b
     ret z
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     jr L_06_623b
 L_06_6255::
     ld a, $81
@@ -384,7 +384,7 @@ L_06_6255::
     call CopyTilesToVram
     call L_06_69c4
     xor a, a
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld a, $e4
     ldh [rBGP], a
     ld hl, $ff80
@@ -401,7 +401,7 @@ L_06_6255::
 .L_06_6284:
     call L_06_6223
     ld a, [hl+]
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     or a, a
     jr nz, .L_06_62a2
     xor a, a
@@ -568,7 +568,7 @@ L_06_6307::
     ld c, [hl]
     ld [hl], $00
     push bc
-    ld hl, $ff9f
+    ld hl, hRandom
     ld b, [hl]
     inc l
     ld c, [hl]
@@ -578,7 +578,7 @@ L_06_6307::
     inc l
     ld c, [hl]
     push bc
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld c, a
     ld hl, $c5e1
     ld b, [hl]
@@ -590,7 +590,7 @@ L_06_6307::
     call L_06_6759
     pop bc
     ld a, c
-    ldh [$ffab], a
+    ldh [hCurObject], a
     ld hl, $c5e1
     ld [hl], b
     ld hl, $ffa2
@@ -629,14 +629,14 @@ L_06_6307::
     call RequestVBlankUpdate
     ld a, $e4
     ldh [rBGP], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld a, $c4
     ldh [rOBP0], a
     xor a, a
     ldh [rOBP1], a
     call EnableLcd
     call ResetMetatileCache
-    ld hl, $c180
+    ld hl, wSpriteKeys
     ld bc, rWAVE
     call FillBytes
     ld a, [$cf46]
@@ -729,7 +729,7 @@ L_06_6440::
     xor a, a
     ldh [rSCY], a
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     call WaitVideoIdle
     ld a, $e4
     ldh [rBGP], a
@@ -737,9 +737,9 @@ L_06_6440::
     ldh [rOBP0], a
     ldh [rOBP1], a
     ld a, $01
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld a, $24
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
     ld a, $89
     ldh [$ff91], a
     xor a, a
@@ -798,7 +798,7 @@ L_06_6545::
     ret
 L_06_6563::
     ld hl, D_06_5a00
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     or a, a
     jr z, .L_06_6575
     ld hl, $6280
@@ -811,7 +811,7 @@ L_06_6563::
     jr nz, .L_06_657b
     xor a, a
 .L_06_657b:
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld de, $9600
     ldh a, [rSCY]
     or a, a
@@ -849,7 +849,7 @@ L_06_65be::
     inc l
     dec e
     jr nz, .L_06_65c3
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_06_65d0::
     ld d, $ff
@@ -872,7 +872,7 @@ L_06_65d0::
     inc l
     dec e
     jr nz, .L_06_65e4
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_06_65f0::
     ld a, [wCurArea]
@@ -890,7 +890,7 @@ L_06_65f0::
     jr nz, .L_06_6602
     ret
 L_06_6608::
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jp z, ReadJoypad
     ld a, [$cf45]
@@ -1019,9 +1019,9 @@ L_06_66d8::
     call ResetSpritesAndMissiles
     call L_06_69b2
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     call WaitVideoIdle
-    ld hl, $c180
+    ld hl, wSpriteKeys
     ld bc, rWAVE
     call FillBytes
     ld hl, $de00
@@ -1054,9 +1054,9 @@ L_06_66fa::
     ld a, $08
     call GetMetatileSlotVariantEntry
     ldh a, [rSCX]
-    ldh [$ff9c], a
+    ldh [hScrollX], a
     ldh a, [rSCY]
-    ldh [$ff9b], a
+    ldh [hScrollY], a
     farcall RedrawScreenEntry, 1
     ld hl, $c4e0
     ld [hl], $66
@@ -1294,7 +1294,7 @@ L_06_6759::
     ldh [rLCDC], a
     ld a, [hl+]
     ldh [rSCX], a
-    ldh [$ff9c], a
+    ldh [hScrollX], a
     ld [$cf41], a
     ld a, [hl+]
     ld e, a
@@ -1402,7 +1402,7 @@ L_06_6759::
     call GetMetatileSlotVariantEntry
     call L_06_69b2
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     pop hl
 .L_06_696d:
     jp .L_06_6779
@@ -1487,7 +1487,7 @@ L_06_69de::
     ld b, a
     ld h, $dd
     di
-    ldh a, [$ffb1]
+    ldh a, [hBgQueueWrite]
     ld l, a
     ld [hl], e
     inc l
@@ -1500,7 +1500,7 @@ L_06_69de::
     jr z, .L_06_69f2
     dec a
 .L_06_69f2:
-    ldh [$ffb1], a
+    ldh [hBgQueueWrite], a
     ei
     ret
 L_06_69f6::

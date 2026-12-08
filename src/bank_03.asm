@@ -41,7 +41,7 @@ L_03_5c7c::
     set 7, c
 .L_03_5c89:
     ld hl, D_03_6a15
-    ld de, $d400
+    ld de, wTalkBuffer
     ld a, [wCurArea]
     ld b, a
 .L_03_5c93:
@@ -87,7 +87,7 @@ L_03_5cba::
     and a, $81
     ret nz
 .L_03_5cc0:
-    ld a, [$c200]
+    ld a, [wMetatileCount]
     or a, a
     jr nz, .L_03_5cc0
     call ResetMetatileCache
@@ -251,13 +251,13 @@ SetAreaSize::  ; area flags A: hAreaFlags, width, height and the last map page (
     inc b
 .L_03_5deb:
     ld a, d
-    ldh [$ffae], a
+    ldh [hMapWidthHalf], a
     ld a, e
-    ld [$c205], a
+    ld [wMapHeight], a
     ld a, b
-    ld [$c207], a
+    ld [wMapLastPage], a
     ld a, c
-    ld [$c206], a
+    ld [wOutsideCell], a
     ret
 L_03_5dfb::
     ld a, b
@@ -410,7 +410,7 @@ L_03_5e93::
     ld [de], a
     jr .L_03_5eb4
 L_03_5ebf::
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     ret nz
     ld a, [$cf43]
@@ -501,7 +501,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     inc l
     dec c
     jr nz, .L_03_5f45
-    ld hl, $c128
+    ld hl, wMetatileKeys
     ld b, $28
 .L_03_5f57:
     ld a, [hl]
@@ -535,7 +535,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     ld hl, $c400
     ld bc, $ff7a
     call FillBytes
-    ld hl, $c700
+    ld hl, wTriggerFired
     ld bc, rNR10
     call FillBytes
     ld hl, $c720
@@ -638,7 +638,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     inc c
     jr nz, .L_03_5fff
     inc b
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, b
     jr nc, .L_03_5fff
     ld a, d
@@ -780,7 +780,7 @@ LoadArea::  ; enter area A: find the record, decode the map into wMap and the li
     jr nz, .L_03_613c
     farcall L_00_0386, 1
 .L_03_613c:
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_03_6165
     ldh a, [hAreaFlags]
@@ -880,7 +880,7 @@ L_03_617b::
     ldh [rOBP0], a
     ld a, $8b
     ldh [rLCDC], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld bc, $0010
 .L_03_61ff:
     push bc
@@ -943,7 +943,7 @@ L_03_617b::
     rlca
     add a, $50
     ld [$c000], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     jr .L_03_61ff
 .L_03_6260:
     ld a, $03
@@ -1048,7 +1048,7 @@ L_03_629a::
     ld [hl], $48
     inc l
     ld [hl], $04
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld e, $1d
     ld c, $10
 .L_03_631c:
@@ -1102,7 +1102,7 @@ L_03_629a::
     rlca
     add a, $48
     ld [$c009], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld b, $00
 .L_03_636d:
     ld d, $d6
@@ -1143,7 +1143,7 @@ L_03_629a::
     ld a, d
     add a, $08
     ld [hl], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld a, $c4
     ldh [rOBP0], a
     ld a, e
@@ -1182,7 +1182,7 @@ L_03_63d1::
     or a, a
     ret nz
     ld hl, $d640
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_03_63ed
     ld l, $c0
@@ -1240,7 +1240,7 @@ L_03_6432::
     xor a, a
     ld [$c263], a
     ld [$cf40], a
-    ldh [$ffa9], a
+    ldh [hFrameRandom], a
     ld [$c272], a
     ld [$c252], a
     ld a, $e4
@@ -1289,7 +1289,7 @@ L_03_6432::
     ld a, $60
     call CopyBytesA
 .L_03_6489:
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld de, $d680
     ld a, $7e
     call CopyBytesA
@@ -1407,9 +1407,9 @@ L_03_6432::
     farcall L_00_0b6a, 1
     call SavePlayerPositions
     ldh a, [rSCX]
-    ldh [$ff9c], a
+    ldh [hScrollX], a
     ldh a, [rSCY]
-    ldh [$ff9b], a
+    ldh [hScrollY], a
     xor a, a
     ld [$cf35], a
     ld a, [$d612]
@@ -1471,7 +1471,7 @@ L_03_65a5::
     inc a
     and a, $fe
     ld h, a
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     cp a, $40
     jr nz, .L_03_65d1
     rlc h
@@ -1562,7 +1562,7 @@ L_03_660d::
     jr nz, .L_03_6667
     ld a, $8b
     ldh [rLCDC], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld bc, $0010
 .L_03_6674:
     push bc
@@ -1625,7 +1625,7 @@ L_03_660d::
     rlca
     add a, $60
     ld [$c000], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     jr .L_03_6674
 .L_03_66d5:
     ld a, b
@@ -1652,7 +1652,7 @@ L_03_66df::
     res 0, d
     ret
 .L_03_66f7:
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     sub a, $02
     cp a, e
     ret c
@@ -1714,7 +1714,7 @@ L_03_670c::
     inc d
     push de
     ld a, l
-    ldh [$ffab], a
+    ldh [hCurObject], a
     call HalfCellsToMapAddr
     ld a, [hl]
     cp a, $d5
@@ -1777,14 +1777,14 @@ L_03_670c::
     bit 0, d
     jr nz, .L_03_67e6
 .L_03_67be:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c0
     res 4, [hl]
     ld a, b
     call L_00_0bd6
     ld h, $c3
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld a, [hl]
     or a, a
@@ -1811,7 +1811,7 @@ L_03_670c::
     jr .L_03_67be
 L_03_67f4::
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     call L_03_6270
     ld hl, D_03_4400
     ld de, $8b80

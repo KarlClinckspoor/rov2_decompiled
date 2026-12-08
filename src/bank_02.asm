@@ -55,7 +55,7 @@ L_02_4040::
     xor a, a
     ldh [rLCDC], a
 L_02_4049::
-    ld hl, $ff93
+    ld hl, hLinked
     ld b, [hl]
     ld hl, $c213
     ld c, [hl]
@@ -64,7 +64,7 @@ L_02_4049::
     ld b, $1e
     call ClearPages
     pop bc
-    ld hl, $ff93
+    ld hl, hLinked
     ld [hl], b
     ld hl, $c213
     ld a, b
@@ -124,7 +124,7 @@ L_02_4049::
     ld hl, $c2b0
     ld bc, rNR10
     call FillBytes
-    ld hl, $ff9f
+    ld hl, hRandom
     ld [hl], $93
     inc l
     ld [hl], $b7
@@ -148,7 +148,7 @@ L_02_4049::
     call L_02_41db
     call z, L_02_4196
 .L_02_4103:
-    ld hl, $ff9f
+    ld hl, hRandom
     ld [hl], $93
     inc l
     ld [hl], $b7
@@ -158,14 +158,14 @@ L_02_4049::
     ld [hl], $d4
     ld a, $ff
     ld [$c9b0], a
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     ret z
     ld hl, $c950
     ld de, $d660
     ld c, $60
     call L_02_4452
-    ld hl, $d600
+    ld hl, wInventory
     call ChecksumBlock
     ld [hl], a
     ld a, $ff
@@ -179,7 +179,7 @@ D_02_413a::
 D_02_4149::
     INCBIN "assets/bank_02/4149.bin"
 L_02_4196::
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     ret nz
     ld a, [$c214]
@@ -188,7 +188,7 @@ L_02_4196::
 L_02_419f::
     di
     ld a, $ff
-    ldh [$ff93], a
+    ldh [hLinked], a
     xor a, a
     ld [$c214], a
     ld [$c215], a
@@ -218,7 +218,7 @@ L_02_419f::
     ei
     ret
 L_02_41db::
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     ret nz
     di
@@ -279,7 +279,7 @@ L_02_4231::
     inc e
     ret
 L_02_4237::
-    ld hl, $d600
+    ld hl, wInventory
     ld de, $d620
     ld a, $34
     call L_02_4231
@@ -423,7 +423,7 @@ L_02_42fe::
     ld bc, $1f27
     ld a, $20
 .L_02_4376:
-    ld [$d600], a
+    ld [wInventory], a
     or a, a
     jr z, .L_02_4381
     ld a, $01
@@ -491,16 +491,16 @@ L_02_43e1::
     ld [de], a
     ld a, [wCurArea]
     ld [$d612], a
-    ld hl, $d600
-    ld de, $d400
+    ld hl, wInventory
+    ld de, wTalkBuffer
     ld c, $fe
     call L_02_4452
     call L_02_609c
-    ld hl, $d400
-    ld de, $d600
+    ld hl, wTalkBuffer
+    ld de, wInventory
     ld c, $60
     call L_02_4452
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_02_443c
     ld hl, $d638
@@ -529,8 +529,8 @@ L_02_43e1::
     ld c, $60
     call L_02_4452
     call L_02_60d7
-    ld de, $d600
-    ld hl, $d400
+    ld de, wInventory
+    ld hl, wTalkBuffer
     ld c, $fe
 L_02_4452::
     ld a, [hl+]
@@ -566,7 +566,7 @@ L_02_4471::
     ld d, b
     rrc d
     jr nc, L_02_445f
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     ld l, a
     and a, e
     cp a, l
@@ -579,7 +579,7 @@ L_02_4481::
     ld d, b
     rlc d
     jr nc, L_02_445f
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     and a, l
     ret z
     dec l
@@ -596,15 +596,15 @@ L_02_4496::
     ret nz
 L_02_449d::
     ld de, $0201
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     cp a, $20
     jr z, .L_02_44a9
     ld de, $0403
 .L_02_44a9:
     ld a, d
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld a, e
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
     ld a, l
     and a, $07
     ld b, a
@@ -645,11 +645,11 @@ L_02_449d::
     ld [$c26e], a
 .L_02_44e1:
     ld e, l
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     cpl
     inc a
     call L_02_4459
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     call L_02_4459
     call L_02_4471
     call L_02_4481
@@ -712,7 +712,7 @@ L_02_4507::
     ld a, b
     ld [de], a
     inc e
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     inc a
     cp a, h
     jr nz, .L_02_451c
@@ -771,7 +771,7 @@ L_02_4595::
     ld b, a
     ld h, $dd
     di
-    ldh a, [$ffb1]
+    ldh a, [hBgQueueWrite]
     ld l, a
     ld [hl], e
     inc l
@@ -784,7 +784,7 @@ L_02_4595::
     jr z, .L_02_45a9
     dec a
 .L_02_45a9:
-    ldh [$ffb1], a
+    ldh [hBgQueueWrite], a
     ei
     ret
 L_02_45ad::
@@ -871,7 +871,7 @@ L_02_45e8::
     call $ff80
     jp SoundUpdateIfPending
 L_02_4626::
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld d, h
     ld bc, $0028
     call FillBytes
@@ -898,7 +898,7 @@ L_02_4626::
     ld l, a
     dec b
     jr nz, .L_02_4637
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld bc, $0028
 .L_02_4657:
     ld a, [hl+]
@@ -956,7 +956,7 @@ L_02_4671::
     jr nz, .L_02_469e
     ld a, $05
 .L_02_469e:
-    ld [$c202], a
+    ld [wMetatileVariant], a
     call GetMetatileSlotEntry
     pop de
     jp L_02_4595
@@ -1119,7 +1119,7 @@ L_02_46f1::
     and a, $1f
     ld c, a
     ld a, l
-    ld hl, $d600
+    ld hl, wInventory
     cp a, $50
     jr z, .L_02_4794
     ld l, $80
@@ -1176,7 +1176,7 @@ L_02_46f1::
     ld b, a
     ld a, [hl]
     ld [de], a
-    ld [$c202], a
+    ld [wMetatileVariant], a
     call L_02_4661
     inc d
     ld a, b
@@ -1207,7 +1207,7 @@ L_02_46f1::
     or a, $80
     ld [hl], a
     ld a, l
-    ld hl, $d600
+    ld hl, wInventory
     cp a, $50
     jr z, .L_02_4810
     ld l, $80
@@ -1405,7 +1405,7 @@ L_02_4902::
     jr nc, .L_02_4936
 .L_02_4921:
     ld b, $11
-    ld hl, $d600
+    ld hl, wInventory
 .L_02_4926:
     cp a, [hl]
     jr z, .L_02_4936
@@ -1533,7 +1533,7 @@ L_02_493b::
     call SoundUpdateIfPending
     ld a, $e4
     ldh [rBGP], a
-    ld hl, $d600
+    ld hl, wInventory
     ld de, $9c51
     ld bc, $0612
 .L_02_4a07:
@@ -1624,7 +1624,7 @@ L_02_493b::
     ld bc, $0901
     call CopyTilesToVram
     ld a, $ff
-    ld [$c180], a
+    ld [wSpriteKeys], a
     xor a, a
     ld [$c002], a
     add a, $02
@@ -1679,9 +1679,9 @@ L_02_4ada::
     ld a, [$c252]
     and a, $7e
     ld [$c252], a
-    ldh a, [$ff9c]
+    ldh a, [hScrollX]
     ldh [rSCX], a
-    ldh a, [$ff9b]
+    ldh a, [hScrollY]
     ldh [rSCY], a
     farcall RedrawScreenEntry, 1
     call WaitVideoIdle
@@ -1700,19 +1700,19 @@ L_02_4ada::
     ldh [rOBP0], a
     inc a
 .L_02_4b1b:
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     jp EnableLcd
 L_02_4b20::
     ret
 L_02_4b21::
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     ld c, a
     inc a
     cp a, $06
     jr nz, .L_02_4b2a
     xor a, a
 .L_02_4b2a:
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
     ld hl, $9adc
     inc c
     dec c
@@ -1762,14 +1762,14 @@ L_02_4b21::
     ret
 L_02_4b72::
     call L_02_4c0a
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     ld c, a
     inc a
     cp a, $28
     jr nz, .L_02_4b7e
     xor a, a
 .L_02_4b7e:
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld a, c
     cp a, $14
     jr c, .L_02_4b92
@@ -2111,7 +2111,7 @@ L_02_4d4b::
     dec c
     jr nz, .L_02_4d52
     inc a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     pop hl
     ld de, $8000
     ld c, $07
@@ -2240,7 +2240,7 @@ L_02_4d4b::
     ld de, $10d0
     call L_02_4bd4
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld b, $96
 .L_02_4e52:
     push bc
@@ -2326,27 +2326,27 @@ L_02_4e9e::
     ld de, $8000
     ld bc, $0b18
     call CopyTilesToVram
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld b, $01
     call ClearPages
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld de, $8440
     ld bc, $0301
     call CopyTilesToVram
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld de, $85c0
     ld bc, $0301
     call CopyTilesToVram
     ld a, $03
     ld hl, $537d
-    ld de, $d400
+    ld de, wTalkBuffer
     ld bc, $0100
     call FarCopyBytes
     ld hl, $65c0
     ld de, $8700
     ld bc, $0b01
     call CopyTilesToVram
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld de, $9800
     ld b, $04
 .L_02_4f3f:
@@ -2400,8 +2400,8 @@ L_02_4e9e::
     xor a, a
     ldh [rSCX], a
     ldh [rSCY], a
-    ldh [$ff8f], a
-    ldh [$ff90], a
+    ldh [hScrollStepY], a
+    ldh [hScrollStepX], a
     ldh [$ff91], a
     ld a, $07
     ldh [$ff96], a
@@ -2422,7 +2422,7 @@ L_02_4e9e::
     call L_02_4c82
     ld a, $c7
     ldh [rLCDC], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld bc, $0007
 .L_02_4fc1:
     push bc
@@ -2521,7 +2521,7 @@ L_02_4e9e::
     xor a, a
     call AddBcdToCounter
     ld de, $1000
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     ld a, $80
     call nz, AddBcdToCounter
@@ -2562,11 +2562,11 @@ L_02_4e9e::
 .L_02_50c6:
     ld a, l
     inc a
-    ld [$c9ba], a
+    ld [wTalkSpeaker], a
     push af
     ld l, $00
     call L_02_58b3
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_02_50e0
     pop af
@@ -2710,7 +2710,7 @@ L_02_517d::
     jr z, .L_02_5195
     ld b, $0f
 .L_02_5195:
-    ld hl, $d400
+    ld hl, wTalkBuffer
     bit 1, e
     jr z, .L_02_519e
     ld l, $20
@@ -2740,7 +2740,7 @@ L_02_517d::
     jr z, .L_02_51c0
     ld b, $03
 .L_02_51c0:
-    ld hl, $d400
+    ld hl, wTalkBuffer
     bit 2, e
     jr z, .L_02_51c9
     ld l, $20
@@ -2763,7 +2763,7 @@ L_02_517d::
     jr z, .L_02_51df
     ld b, $0f
 .L_02_51df:
-    ld hl, $d400
+    ld hl, wTalkBuffer
     bit 1, e
     jr z, .L_02_51e8
     ld l, $20
@@ -2826,7 +2826,7 @@ L_02_517d::
     jr z, .L_02_522a
     ld b, $03
 .L_02_522a:
-    ld hl, $d400
+    ld hl, wTalkBuffer
     bit 2, e
     jr z, .L_02_5233
     ld l, $20
@@ -2904,7 +2904,7 @@ L_02_5251::
     ld a, l
     cp a, $a0
     jr nz, .L_02_5287
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_02_5291::
     ld hl, $c000
@@ -2972,7 +2972,7 @@ L_02_529c::
     jr nz, .L_02_52eb
     ld a, $01
     ld [$c226], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld de, $9c2f
     ld hl, D_02_729a
     ld c, $08
@@ -3034,7 +3034,7 @@ L_02_534f::
     ld c, $08
 .L_02_5370:
     push bc
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld b, $02
     ld a, $ff
     ld c, $00
@@ -3128,7 +3128,7 @@ L_02_534f::
     call L_02_517d
 .L_02_53fb:
     inc e
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     cp a, e
     jr nz, .L_02_5383
     ld e, $00
@@ -3140,7 +3140,7 @@ L_02_534f::
     push de
     ld d, b
     ld e, $00
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld bc, $0208
     call CopyTilesToVram
     pop de
@@ -3152,7 +3152,7 @@ L_02_534f::
     jr nz, .L_02_5422
     ld b, $88
 .L_02_5422:
-    ld a, [$c205]
+    ld a, [wMapHeight]
     cp a, d
     jp nz, .L_02_5366
     ld hl, $9c8f
@@ -3170,7 +3170,7 @@ L_02_534f::
     rlca
     jr nc, .L_02_5432
     call SoundUpdateIfPending
-    ld a, [$c206]
+    ld a, [wOutsideCell]
     cp a, $d5
     call nc, ResolveEventCell
     ld b, a
@@ -3276,7 +3276,7 @@ L_02_534f::
     dec c
     jr nz, .L_02_54da
     call SoundUpdateIfPending
-    ld hl, $d400
+    ld hl, wTalkBuffer
     xor a, a
     ld c, $80
 .L_02_54e7:
@@ -3336,7 +3336,7 @@ L_02_534f::
     dec d
     jr nz, .L_02_5526
     ld de, $8a00
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld bc, $0204
     call CopyTilesToVram
     call WaitForVBlank
@@ -3386,7 +3386,7 @@ L_02_557b::
     ldh [rSCY], a
     ldh [rOBP0], a
     ld a, $80
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_02_5594::
     ld hl, $54d7
@@ -3399,7 +3399,7 @@ L_02_5594::
 .L_02_55a8:
     push hl
     push de
-    ld de, $d400
+    ld de, wTalkBuffer
     ld b, $02
     ld a, c
     cp a, $01
@@ -3412,7 +3412,7 @@ L_02_5594::
     call FarCopyBytes
     pop bc
     push bc
-    ld hl, $d400
+    ld hl, wTalkBuffer
 .L_02_55c2:
     ld a, [hl]
     ld de, RstBankSwitch
@@ -3430,7 +3430,7 @@ L_02_5594::
     pop bc
     pop de
     push bc
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld a, b
     rlca
     rlca
@@ -3445,13 +3445,13 @@ L_02_5594::
     jr nz, .L_02_55a8
     ld a, $03
     ld hl, $59d7
-    ld de, $d400
+    ld de, wTalkBuffer
     ld bc, $00b4
     call FarCopyBytes
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld de, $9800
     call L_02_5124
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld de, $d509
     ld bc, $0ab4
 .L_02_560a:
@@ -3524,7 +3524,7 @@ L_02_5594::
     ldh [rLCDC], a
     ld a, $1b
     ldh [rOBP0], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     xor a, a
     ldh [rSCX], a
     ldh [rSCY], a
@@ -3612,12 +3612,12 @@ L_02_56b7::
     ld [hl], b
     inc l
     ld [hl], c
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 .L_02_5727:
     ld b, [hl]
     ld hl, $c252
-    ld de, $c9ba
+    ld de, wTalkSpeaker
     ld a, $20
     bit 0, c
     jr z, .L_02_5736
@@ -3671,7 +3671,7 @@ L_02_5748::
     inc l
     jr nz, .L_02_5775
     call WaitVideoIdle
-    ld hl, $c180
+    ld hl, wSpriteKeys
     ld bc, rWAVE
     call FillBytes
     call L_02_4ada
@@ -3695,7 +3695,7 @@ L_02_578b::
     call L_02_58b3
     pop af
     ld [wCurArea], a
-    ld a, [$ce01]
+    ld a, [wTalkPlayer]
     or a, a
     ret nz
 L_02_57b2::
@@ -3707,12 +3707,12 @@ L_02_57b2::
     jr nz, .L_02_57b7
     call WaitVideoIdle
     call L_00_09a4
-    ld hl, $c180
+    ld hl, wSpriteKeys
     ld bc, rWAVE
     jp FillBytes
 L_02_57ca::
     ld hl, $c020
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     ld b, a
     and a, $03
     jr nz, .L_02_57f1
@@ -3771,7 +3771,7 @@ L_02_57ca::
     ld a, l
     cp a, $0a
     jr nz, .L_02_5804
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_02_582d::
     ld a, [$ce06]
@@ -3847,7 +3847,7 @@ L_02_5875::
     jp SoundUpdateIfPending
 L_02_588d::
     ld a, l
-    ld [$ce01], a
+    ld [wTalkPlayer], a
     or a, a
     jr z, .L_02_589c
     ld a, [$c252]
@@ -3884,7 +3884,7 @@ L_02_58b3::
     cp a, $18
     jr nz, .L_02_58c9
     ld c, $80
-    ld a, [$c9ba]
+    ld a, [wTalkSpeaker]
     cp a, $09
     jr c, .L_02_58ed
     ld c, $84
@@ -3937,8 +3937,8 @@ L_02_58b3::
     ldh [rBGP], a
 .L_02_5933:
     farcall TalkRunSpeakerEntry
-    ld hl, $c9ba
-    ld a, [$ce01]
+    ld hl, wTalkSpeaker
+    ld a, [wTalkPlayer]
     or a, a
     jr z, .L_02_5941
     inc l
@@ -3951,7 +3951,7 @@ L_02_5944::
     ld a, b
     or a, a
     jr nz, .L_02_5955
-    ld hl, $c9ba
+    ld hl, wTalkSpeaker
     ld a, c
     or a, a
     jr z, .L_02_5952
@@ -3960,8 +3960,8 @@ L_02_5944::
     res 7, [hl]
     ret
 .L_02_5955:
-    ld hl, $c9bc
-    ld de, $c9ba
+    ld hl, wTalkResume
+    ld de, wTalkSpeaker
     ld a, c
     or a, a
     jr z, .L_02_5962
@@ -3998,7 +3998,7 @@ L_02_5944::
     jr nz, .L_02_5997
     ld a, [de]
     and a, $40
-    ld [$ce00], a
+    ld [wTalkTest], a
     ld a, [de]
     or a, $40
     ld [de], a
@@ -4036,7 +4036,7 @@ L_02_59c0::
 L_02_59c5::
     push hl
     ld a, c
-    ld [$ce01], a
+    ld [wTalkPlayer], a
     or a, a
     jr nz, L_02_59ef
     ld hl, $9cef
@@ -4337,7 +4337,7 @@ L_02_5b04::
     ld [hl], $10
     jp SoundUpdateIfPending
 L_02_5b79::
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     or a, a
     jr z, .L_02_5b87
     dec a
@@ -4515,7 +4515,7 @@ L_02_5c88::
     ldh [rBGP], a
     ldh [rOBP0], a
     call L_02_6076
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld b, $01
     call ClearPages
     call L_02_609c
@@ -4542,7 +4542,7 @@ L_02_5c88::
     inc e
     jr nz, .L_02_5cc5
 .L_02_5cca:
-    ld hl, $d600
+    ld hl, wInventory
     ld b, $01
     call ClearPages
     ld hl, $d6c0
@@ -4737,7 +4737,7 @@ L_02_5c88::
     ld a, $8a
     call L_02_5a0e
     ld bc, rTAC
-    ld hl, $d400
+    ld hl, wTalkBuffer
     xor a, a
 .L_02_5e7e:
     ld [hl], a
@@ -4939,7 +4939,7 @@ L_02_5c88::
     jr .L_02_5f5b
 .L_02_5f63:
     call SoundUpdateIfPending
-    ld de, $d400
+    ld de, wTalkBuffer
     ld hl, $9700
     call L_02_5c6d
     ld hl, $d500
@@ -4979,14 +4979,14 @@ L_02_5c88::
     ld a, $04
     ldh [rSCY], a
     xor a, a
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     call L_02_5b79
     ld a, $e4
     ldh [rBGP], a
     ldh [rOBP1], a
     ld a, $c4
     ldh [rOBP0], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld bc, $0010
 .L_02_5fbf:
     push bc
@@ -5018,7 +5018,7 @@ L_02_5c88::
     ld d, $02
     ld c, $10
     ld hl, $c002
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     rlca
     rlca
     rlca
@@ -5033,7 +5033,7 @@ L_02_5c88::
     inc l
     dec d
     jr nz, .L_02_5ff5
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     jr .L_02_5fbf
 .L_02_6003:
     ld d, a
@@ -5048,13 +5048,13 @@ L_02_5c88::
     and a, $30
     jr z, .L_02_6028
     call L_02_5a1f
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     xor a, $01
 .L_02_601a:
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     call L_02_5b79
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld b, a
     ld c, $02
     jr .L_02_5fbf
@@ -5063,20 +5063,20 @@ L_02_5c88::
     and a, $c0
     jr z, .L_02_6036
     call L_02_5a1f
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     xor a, $02
     jr .L_02_601a
 .L_02_6036:
     jr .L_02_5fbf
 .L_02_6038:
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     cp a, $03
     jr nz, .L_02_6044
     ldh a, [hHeld]
     cp a, $0b
     jr z, .L_02_6052
 .L_02_6044:
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     or a, a
     jr z, .L_02_6052
     cp a, $03
@@ -5096,7 +5096,7 @@ L_02_5c88::
     inc l
     jr nz, .L_02_605f
     inc a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     call L_02_6076
     ld a, $e4
     ldh [rBGP], a
@@ -5210,7 +5210,7 @@ L_02_60d7::
     ld [$0000], a
     ret
 L_02_6102::
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     jr z, .L_02_610c
     ldh a, [hAreaFlags]
@@ -5251,7 +5251,7 @@ L_02_6102::
     call AddBcdToCounter
     pop bc
     pop hl
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     ret z
 .L_02_613e:
@@ -5298,7 +5298,7 @@ L_02_616e::
     dec b
     jr nz, L_02_6167
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     call WaitVideoIdle
     dec c
     jr nz, L_02_6162
@@ -5323,7 +5323,7 @@ L_02_617f::
     dec b
     jr nz, .L_02_6187
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     call WaitVideoIdle
     dec c
     jr nz, .L_02_6182
@@ -5345,7 +5345,7 @@ L_02_619f::
     dec b
     jr nz, .L_02_61a6
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     call WaitVideoIdle
     dec c
     jr nz, .L_02_61a1
@@ -5376,7 +5376,7 @@ L_02_61be::
     dec b
     jr nz, .L_02_61c3
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     jp WaitVideoIdle
 L_02_61e4::
     ld d, a
@@ -5423,13 +5423,13 @@ L_02_6214::
     call CopyTilesToVram
     ld a, $03
     ld hl, $547d
-    ld de, $d400
+    ld de, wTalkBuffer
     ld bc, $005a
     call FarCopyBytes
     call WaitVideoIdle
     ld b, $09
     ld hl, $9800
-    ld de, $d400
+    ld de, wTalkBuffer
 .L_02_6248:
     call WaitForVBlank
     ld c, $0a
@@ -5528,7 +5528,7 @@ L_02_6214::
     ldh [rOBP0], a
     ld a, $c4
     ldh [rOBP1], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     pop bc
     ld c, $ff
 .L_02_630b:
@@ -5578,7 +5578,7 @@ L_02_6214::
     push bc
     call L_02_5291
     inc a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     xor a, a
     ldh [rBGP], a
     ldh [rOBP0], a
@@ -5650,10 +5650,10 @@ L_02_63ca::
     call L_02_65a9
     ld a, $87
     ldh [rLCDC], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     call L_02_609c
     jr z, .L_02_63e3
-    ld hl, $d600
+    ld hl, wInventory
     ld b, $01
     call ClearPages
 .L_02_63e3:
@@ -5879,7 +5879,7 @@ L_02_64f2::
     ld e, a
     ret
 L_02_6539::
-    ld hl, $d400
+    ld hl, wTalkBuffer
 .L_02_653c:
     ld e, [hl]
     inc l
@@ -5974,7 +5974,7 @@ L_02_6539::
     ld a, l
     cp a, $0e
     jr nz, .L_02_653c
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_02_65a9::
     ld hl, $c000
@@ -6025,7 +6025,7 @@ L_02_65b4::
     push hl
     push de
     ld a, $09
-    ld de, $d400
+    ld de, wTalkBuffer
     ld bc, $0040
     call FarCopyBytes
     ld de, $d440
@@ -6039,7 +6039,7 @@ L_02_65b4::
     call L_02_67cd
     pop de
     push de
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld bc, $0304
     call CopyTilesToVram
     pop de
@@ -6093,7 +6093,7 @@ L_02_65b4::
     jr nz, .L_02_666a
     call L_02_65a9
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     call WaitVideoIdle
     ld l, $00
     ld c, l
@@ -6109,7 +6109,7 @@ L_02_65b4::
     ld c, $14
     call L_02_4bd7
     ld hl, D_02_70e3
-    ld de, $d400
+    ld de, wTalkBuffer
     ld a, $0e
     call CopyBytesA
     ld a, $e4
@@ -6222,7 +6222,7 @@ L_02_65b4::
     call L_02_65a9
     ld a, $aa
     ldh [rBGP], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     call L_02_4e8b
     call L_02_4ada
     ld a, $80
@@ -6502,7 +6502,7 @@ L_02_68cf::
     call L_02_696f
     call L_02_6921
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     call L_02_68bd
     call L_02_6921
     dec b
@@ -6524,7 +6524,7 @@ L_02_68f5::
     inc l
     dec c
     jr nz, .L_02_6902
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_02_690e::
     ld c, $0e
@@ -6539,7 +6539,7 @@ L_02_690e::
     dec c
     jr nz, .L_02_6913
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_02_6921::
     ld hl, $c032
@@ -6555,11 +6555,11 @@ L_02_6921::
     inc l
     add a, $02
     ld [hl], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_02_6937::
     ld c, $07
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld de, $c03a
 .L_02_693f:
     ld a, [hl]
@@ -6646,7 +6646,7 @@ L_02_6993::
     ret
 L_02_699e::
     ld c, $04
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld de, $d480
 .L_02_69a6:
     ld a, [hl+]
@@ -6833,7 +6833,7 @@ DrawCavernTitle::  ; draw the name of cavern [hFFAD] from CavernNames (FORMATS 7
 .L_02_6a92:
     push bc
     ld a, $0c
-    ld de, $d400
+    ld de, wTalkBuffer
     ld bc, $0040
     call FarCopyBytes
     pop bc
@@ -6930,10 +6930,10 @@ L_02_6b0b::
     ld de, $8480
     ld bc, $0d02
     call CopyTilesToVram
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld b, $01
     call ClearPages
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld de, $87c0
     ld bc, $0301
     call CopyTilesToVram
@@ -6960,7 +6960,7 @@ L_02_6b0b::
     ld c, $38
     call L_02_4bdd
     ld a, l
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
     ld hl, D_02_6fd8
     ld a, $00
     ldh [$ff91], a
@@ -6970,7 +6970,7 @@ L_02_6b0b::
     ld a, [hl+]
     ld e, a
     ld a, [hl+]
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld a, [hl+]
     push hl
     push af
@@ -6987,14 +6987,14 @@ L_02_6b0b::
     inc l
     ld a, l
     ldh [$ff91], a
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     ld c, a
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     ld l, a
     ld h, $c0
     call L_02_4bdd
     ld a, l
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
     pop hl
 .L_02_6bb0:
     ld a, [hl+]
@@ -7010,7 +7010,7 @@ L_02_6b0b::
     ldh [rSCY], a
     ld a, $e4
     ldh [rBGP], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ld a, $c4
     ldh [rOBP0], a
     farcall SoundResetEntry
@@ -7039,7 +7039,7 @@ L_02_6b0b::
     xor a, a
     ldh [rBGP], a
     inc a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     call L_02_4e8b
     ld hl, $d639
     set 5, [hl]
@@ -7090,7 +7090,7 @@ L_02_6c44::
     jr nz, .L_02_6c46
     ret
 L_02_6c4e::
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld bc, rNR10
     call FillBytes
     ld de, rP1
@@ -7099,7 +7099,7 @@ L_02_6c4e::
     call L_02_6c44
     ld bc, $0010
     call FillBytes
-    ld hl, $d400
+    ld hl, wTalkBuffer
     ld de, $9000
     ld bc, $0301
     call CopyTilesToVram
@@ -7189,7 +7189,7 @@ L_02_6c4e::
 L_02_6cf9::
     ld hl, $d63b
     res 0, [hl]
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     ret z
     set 0, [hl]
@@ -7278,7 +7278,7 @@ L_02_6d7f::
     ld de, $cf58
     call L_02_6d52
     inc e
-    ldh a, [$ff93]
+    ldh a, [hLinked]
     or a, a
     call nz, L_02_6d52
     ld hl, $c7b0
@@ -7350,7 +7350,7 @@ L_02_6d7f::
     jr .L_02_6df0
 .L_02_6dea:
     ld a, l
-    ldh [$ffab], a
+    ldh [hCurObject], a
     call L_00_0be2
 .L_02_6df0:
     pop hl

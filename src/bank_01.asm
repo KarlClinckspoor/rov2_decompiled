@@ -119,7 +119,7 @@ L_01_483d::
     ld a, d
     ldh [$ffa8], a
     ld a, l
-    ldh [$ffab], a
+    ldh [hCurObject], a
     ld bc, $483a
     push bc
     ld a, [de]
@@ -136,11 +136,11 @@ L_01_483d::
     ld [$c222], a
     ld a, [$cf40]
     ld b, a
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     add a, b
     ld [$cf40], a
     call NextRandom
-    ldh [$ffa9], a
+    ldh [hFrameRandom], a
     jp $c220
 .L_01_4892:
     and a, $fe
@@ -158,7 +158,7 @@ L_01_483d::
     add a, $f5
     jr .L_01_485d
 L_01_48a5::
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     ld c, a
     ld a, b
     and a, $f0
@@ -179,7 +179,7 @@ L_01_48a5::
     or a, b
     ret
 L_01_48c0::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld e, a
     ld h, $cf
@@ -198,7 +198,7 @@ L_01_48cf::
     ret
 L_01_48d5::
     ld c, a
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     push hl
     ld a, c
@@ -208,7 +208,7 @@ L_01_48d5::
     jr L_01_48f7
 L_01_48e3::
     ld c, a
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
 L_01_48e7::
     ld h, $cf
@@ -245,11 +245,11 @@ L_01_48f7::
     or a, a
     jr z, .L_01_4908
     ldh a, [$ffaf]
-    ldh [$ffab], a
+    ldh [hCurObject], a
     xor a, a
     ret
 L_01_4917::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld d, $cf
     ld e, $cd
@@ -283,7 +283,7 @@ L_01_492c::
     ret
 L_01_4940::
     ld c, a
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ldh [$ffaf], a
     ld a, c
     push bc
@@ -312,7 +312,7 @@ L_01_4940::
     call L_01_492c
     jp L_01_48d5
 L_01_4975::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ld e, [hl]
@@ -402,11 +402,11 @@ L_01_49e0::
     ld d, [hl]
     push hl
     ld b, $00
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $80
     or a, $70
     ld c, a
-    ld hl, $d7c3
+    ld hl, wMissiles
 .L_01_49f2:
     ld a, [hl]
     or a, a
@@ -423,7 +423,7 @@ L_01_49e0::
     ld a, [hl]
     and a, $1f
     ld b, a
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     and a, $1f
     cp a, b
     pop bc
@@ -500,7 +500,7 @@ L_01_4a61::
     ld d, [hl]
     dec h
     ld e, [hl]
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld a, [hl]
     sub a, e
@@ -527,7 +527,7 @@ L_01_4a7d::
     ld d, [hl]
     dec h
     ld e, [hl]
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld a, [hl]
     sub a, e
@@ -558,7 +558,7 @@ L_01_4a95::
     cp a, $01
     ret
 L_01_4aa3::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld a, [hl]
@@ -566,7 +566,7 @@ L_01_4aa3::
     ret z
     dec a
     ld c, a
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     rrca
     jr nc, .L_01_4ab8
     inc c
@@ -702,22 +702,22 @@ L_01_4b22::
     jr nc, .L_01_4b5d
     ld d, a
     ld a, l
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
 .L_01_4b5d:
     rst $28
     inc l
     jr nz, .L_01_4b35
     ld a, d
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
     ld a, [$c26c]
     cp a, d
     ret nc
     xor a, a
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ret
 L_01_4b6d::
     call L_01_4b22
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c5
     ld a, [hl]
@@ -793,7 +793,7 @@ L_01_4bce::
     ld d, [hl]
     ld b, l
     ld a, $ff
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld hl, $c5e0
 .L_01_4bdd:
     rst $28
@@ -831,22 +831,22 @@ L_01_4bce::
     ld a, c
 .L_01_4c08:
     ld c, a
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     cp a, c
     jr c, .L_01_4c14
     ld a, c
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld a, l
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
 .L_01_4c14:
     ld h, $c5
 .L_01_4c16:
     rst $28
     inc l
     jr nz, .L_01_4bdd
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     ld c, a
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     ld b, a
     ld a, [$c26c]
     cp a, c
@@ -869,7 +869,7 @@ L_01_4c2b::
     ld d, [hl]
     ld b, l
     ld a, $ff
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld hl, $c5e0
 .L_01_4c41:
     rst $28
@@ -907,13 +907,13 @@ L_01_4c2b::
     ld a, c
 .L_01_4c6c:
     ld c, a
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     cp a, c
     jr c, .L_01_4c78
     ld a, c
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld a, l
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
 .L_01_4c78:
     ld h, $c5
 .L_01_4c7a:
@@ -922,9 +922,9 @@ L_01_4c2b::
     ld a, l
     cp a, $e2
     jr nz, .L_01_4c41
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     ld c, a
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     ld b, a
     ld a, [$c26c]
     cp a, c
@@ -941,7 +941,7 @@ L_01_4c92::
     call StartObjectMoveEntry
     pop bc
 L_01_4c99::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c3
     ld a, [hl]
@@ -962,7 +962,7 @@ L_01_4caf::
     call L_01_4d9d
     ld c, a
 L_01_4cb4::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld a, c
     call L_01_4c92
@@ -999,7 +999,7 @@ L_01_4cea::
     ld l, b
     call L_01_4d9d
     call VectorToDirection
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     ld b, a
     ld a, c
     xor a, $04
@@ -1019,9 +1019,9 @@ L_01_4d03::
     call DirectionToVector
     jr L_01_4cb4
 L_01_4d12::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $07
     ld b, a
 .L_01_4d1a:
@@ -1040,10 +1040,10 @@ L_01_4d12::
     ret
 L_01_4d2d::
     call L_01_4b6d
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c9
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     or a, a
     jr nz, .L_01_4d49
     ldh a, [$ff91]
@@ -1068,7 +1068,7 @@ L_01_4d2d::
     or a, a
     jr nz, .L_01_4d43
 .L_01_4d52:
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     or a, a
     ret
 .L_01_4d56:
@@ -1079,7 +1079,7 @@ L_01_4d2d::
     ld a, [hl]
     or a, a
     jr nz, .L_01_4d43
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     ld b, a
     ldh a, [$ff96]
     cp a, b
@@ -1087,7 +1087,7 @@ L_01_4d2d::
     jr c, .L_01_4d52
     jr .L_01_4d45
 .L_01_4d6b:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     rlca
     jr c, .L_01_4d52
     jr .L_01_4d45
@@ -1096,7 +1096,7 @@ L_01_4d72::
     ld e, [hl]
     inc h
     ld d, [hl]
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld bc, $0000
     ld a, [$cf0a]
@@ -1154,7 +1154,7 @@ L_01_4dc6::
     ld e, [hl]
     inc h
     ld d, [hl]
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld bc, $0000
     ld a, [hl]
@@ -1188,9 +1188,9 @@ L_01_4df1::
 L_01_4df5::
     ld a, $ff
 L_01_4df7::
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
     call L_01_4d72
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld bc, $0000
     ld a, [hl]
@@ -1231,7 +1231,7 @@ L_01_4df7::
     inc a
 .L_01_4e2f:
     ld e, a
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     rlca
     ld a, e
     jr nc, .L_01_4e3b
@@ -1272,15 +1272,15 @@ L_01_4e57::
     inc de
     inc de
     ld a, [de]
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     inc de
     ld a, [de]
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
 L_01_4e69::
     call L_01_4d9d
     call VectorToDirection
     ld h, $c9
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     ld b, a
     ld a, c
     or a, a
@@ -1289,7 +1289,7 @@ L_01_4e69::
     jr nz, .L_01_4e80
 .L_01_4e7c:
     inc h
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     ld b, a
 .L_01_4e80:
     ld a, b
@@ -1368,9 +1368,9 @@ L_01_4ead::
     or a, a
     jr z, .L_01_4ef2
     ld c, a
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     rlca
-    ldh [$ffa9], a
+    ldh [hFrameRandom], a
     jr nc, .L_01_4ef2
     ld c, l
 .L_01_4ef2:
@@ -1415,9 +1415,9 @@ L_01_4ef9::
     or a, a
     jr z, .L_01_4f2e
     ld c, a
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     rlca
-    ldh [$ffa9], a
+    ldh [hFrameRandom], a
     jr nc, .L_01_4f2e
     ld c, l
 .L_01_4f2e:
@@ -1462,15 +1462,15 @@ L_01_4f40::
     ld e, [hl]
     push hl
     push bc
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld b, a
     push bc
     ld a, l
-    ldh [$ffab], a
+    ldh [hCurObject], a
     call IsBlockedEntry
     pop bc
     ld a, b
-    ldh [$ffab], a
+    ldh [hCurObject], a
     pop bc
     pop hl
     ret nz
@@ -1482,17 +1482,17 @@ L_01_4f40::
     rlca
     ldh [$ffa3], a
     call L_00_0165
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     call L_01_4e97
     xor a, a
     ret
 L_01_4f82::
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $c0
     ret nz
 L_01_4f87::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld c, $00
 L_01_4f8c::
@@ -1531,17 +1531,17 @@ L_01_4f8c::
 .L_01_4fb9:
     ld [hl+], a
     ld [hl], c
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_01_4fbe::
     call L_01_5f63
     ret z
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $7c
     jr nz, .L_01_4fd7
     call L_01_4ead
     jr z, .L_01_4fd7
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     call L_01_4ac5
     ret nz
@@ -1558,7 +1558,7 @@ L_01_4fbe::
     ld a, c
     jp StartObjectMoveEntry
 .L_01_4fe8:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     call DirectionToVector
     ld a, c
     ld h, $cf
@@ -1589,14 +1589,14 @@ L_01_5015::
     jr nz, .L_01_5027
     call L_01_4ead
     jr z, .L_01_5027
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     call L_01_4ac5
     call z, L_01_4f35
 .L_01_5027:
     call L_01_4c99
     ret nz
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $f8
     cp a, $c8
     jr nz, .L_01_503a
@@ -1623,7 +1623,7 @@ L_01_5015::
     call L_01_4c92
     ret nz
 .L_01_5052:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $10
     jr nz, .L_01_506e
     ld a, $09
@@ -1666,7 +1666,7 @@ L_01_507f::
 .L_01_509a:
     call DirectionToVector
     call L_01_4cb4
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld a, $4f
@@ -1709,7 +1709,7 @@ L_01_507f::
     pop bc
     jr z, .L_01_50f2
 .L_01_50e5:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld a, c
@@ -1812,13 +1812,13 @@ L_01_5183::
     jr nz, .L_01_51ac
     call L_01_4ead
     jr z, .L_01_51ac
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     call L_01_4ac5
     ret nz
     call L_01_4f35
     jr nz, .L_01_51ac
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld a, $0d
@@ -1834,7 +1834,7 @@ L_01_5183::
     ld a, [hl]
     cp a, $7e
     jr nz, .L_01_51c6
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $f8
     cp a, $08
     jr nz, .L_01_51c6
@@ -1848,7 +1848,7 @@ L_01_5183::
     ld [$c26c], a
     call L_01_4bc7
     jr z, .L_01_51e9
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld a, [hl]
@@ -1877,7 +1877,7 @@ L_01_51f2::
     push bc
     call L_01_4ac5
     jr nz, .L_01_5210
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $18
     jr nz, .L_01_5210
     ld a, $08
@@ -1888,7 +1888,7 @@ L_01_51f2::
     call L_01_4e57
 .L_01_5210:
     pop bc
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld c, $02
 .L_01_5216:
@@ -1915,18 +1915,18 @@ L_01_522e::
     jr nz, .L_01_5248
     call L_01_4ead
     jr z, .L_01_5248
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $38
     jr nz, .L_01_5248
     call L_01_4f35
 .L_01_5248:
     ld a, $08
     ld [$c26c], a
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $fc
     cp a, $cc
     jr nz, .L_01_525f
@@ -1938,7 +1938,7 @@ L_01_522e::
 .L_01_525f:
     call L_01_4bc7
     jr z, .L_01_527a
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     rrca
     jr c, .L_01_5271
     rrca
@@ -1959,7 +1959,7 @@ L_01_527d::
     jr nz, .L_01_528f
     call L_01_4ead
     jr z, .L_01_528f
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     call L_01_4ac5
     call z, L_01_4f35
@@ -1983,7 +1983,7 @@ L_01_527d::
     call L_01_4c92
     ret nz
 .L_01_52ab:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $10
     jr nz, .L_01_52c7
     ld a, $0b
@@ -2046,7 +2046,7 @@ L_01_530d::
     ret nz
     call L_01_4ac5
     jr z, .L_01_531f
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $60
     jp nz, L_01_4f82
     jr .L_01_533f
@@ -2057,7 +2057,7 @@ L_01_530d::
     jr z, .L_01_533f
     cp a, $07
     jr nc, .L_01_533b
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     bit 3, a
     jr nz, .L_01_533b
     bit 4, a
@@ -2068,10 +2068,10 @@ L_01_530d::
     call L_01_4caf
     ret nz
 .L_01_533f:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     ld c, a
     and a, $60
     jr z, .L_01_534d
@@ -2119,7 +2119,7 @@ L_01_538c::
     ld [$c26c], a
     call L_01_4bc7
     push af
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld a, [hl]
@@ -2189,7 +2189,7 @@ L_01_538c::
     res 5, l
     ld [hl], a
 .L_01_53f9:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ld e, [hl]
@@ -2202,7 +2202,7 @@ L_01_5404::
     jr nz, .L_01_5416
     call L_01_4ead
     jr z, .L_01_5416
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     call L_01_4ac5
     call z, L_01_4f35
@@ -2263,7 +2263,7 @@ L_01_5459::
     jp L_01_4d12
 .L_01_5472:
     ld c, $00
-    ld hl, $d7c3
+    ld hl, wMissiles
 .L_01_5477:
     ld a, [hl]
     or a, a
@@ -2284,7 +2284,7 @@ L_01_5459::
     ld a, c
     cp a, $0c
     ret c
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld a, $40
     ldh [$ffa3], a
@@ -2308,7 +2308,7 @@ L_01_549c::
 .L_01_54b7:
     call DirectionToVector
     call L_01_4cb4
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld a, $4f
@@ -2351,7 +2351,7 @@ L_01_549c::
     pop bc
     jr z, .L_01_550f
 .L_01_5502:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld a, c
@@ -2420,7 +2420,7 @@ L_01_5569::
 .L_01_5574:
     call L_01_4ead
     ret z
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cd
     ld [hl], $25
@@ -2437,14 +2437,14 @@ L_01_558a::
     ret nz
     call L_01_4ef9
     jr z, .L_01_55a0
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $ce
     set 6, [hl]
     call L_01_4ac5
     call z, L_01_4f35
 .L_01_55a0:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld a, [hl]
@@ -2499,14 +2499,14 @@ L_01_55e6::
     ret nz
     call L_01_4ef9
     jr z, .L_01_55fc
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $ce
     set 6, [hl]
     call L_01_4ac5
     call z, L_01_4f35
 .L_01_55fc:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld a, [hl]
@@ -2574,7 +2574,7 @@ L_01_5642::
     call L_01_4d2d
     jr z, .L_01_5669
     ld b, a
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $10
     ret nz
     ld a, b
@@ -2597,14 +2597,14 @@ L_01_5642::
 L_01_5683::
     call L_01_4c99
     ret nz
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $0f
     jr nz, .L_01_56b3
     ld b, $07
 .L_01_568f:
     push bc
     ld h, $c1
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     dec a
     ld b, a
     call NextRandom
@@ -2612,7 +2612,7 @@ L_01_5683::
     ld [hl], a
     ld e, a
     inc h
-    ld a, [$c205]
+    ld a, [wMapHeight]
     dec a
     ld b, a
     call NextRandom
@@ -2644,7 +2644,7 @@ L_01_5683::
     call L_01_4bc7
     jr z, .L_01_56e5
 .L_01_56d4:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     rlca
     jr c, .L_01_56e5
     rlca
@@ -2678,7 +2678,7 @@ L_01_56e8::
     ld [$c26c], a
     call L_01_4bc7
     jr z, .L_01_5754
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     rlca
     jr c, .L_01_5714
     call L_01_4d03
@@ -2687,7 +2687,7 @@ L_01_56e8::
     call L_01_4cea
     jr .L_01_5753
 .L_01_5719:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c8
     ld a, $ff
@@ -2735,7 +2735,7 @@ L_01_5757::
     call L_01_4caf
     ret nz
 .L_01_576d:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $7e
     ret nz
     jp L_01_4f87
@@ -2747,7 +2747,7 @@ L_01_5775::
     cp a, $80
     jr c, .L_01_57bf
     ld b, a
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     rlca
     jr c, .L_01_579f
     ld a, b
@@ -2772,7 +2772,7 @@ L_01_5775::
     ld h, $cf
     jr .L_01_581c
 .L_01_57ab:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $03
     ret nz
     ld h, $c9
@@ -2801,7 +2801,7 @@ L_01_5775::
     ret z
     cp a, $04
     ret nc
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     jr .L_01_57f2
@@ -2811,7 +2811,7 @@ L_01_5775::
     call L_01_4bbe
     jr z, .L_01_5854
     ld d, a
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld a, d
@@ -2840,7 +2840,7 @@ L_01_5775::
     ld a, b
     jr .L_01_579f
 .L_01_5816:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $3e
     jr nz, .L_01_583f
 .L_01_581c:
@@ -2942,13 +2942,13 @@ L_01_5857::
     push bc
     call L_01_4ead
     jr z, .L_01_58b6
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     call L_01_4f35
 .L_01_58b6:
     pop bc
 .L_01_58b7:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld a, [hl]
@@ -2995,14 +2995,14 @@ L_01_58cb::
     jr z, .L_01_58fe
     ld h, l
 .L_01_58fe:
-    ld a, [$c205]
+    ld a, [wMapHeight]
     dec a
     ld c, a
     ld a, d
     add a, h
     and a, c
     ld d, a
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     dec a
     ld c, a
     ld a, e
@@ -3020,11 +3020,11 @@ L_01_5915::
     ld a, [hl]
     cp a, $ff
     jr nz, .L_01_594d
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $03
     jp nz, L_01_4f82
     call L_01_4ead
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     jr z, .L_01_593a
     call L_01_4ac5
@@ -3107,7 +3107,7 @@ L_01_59b1::
     ret nz
     ld h, $c5
     ld a, [hl]
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld h, $ce
     ld a, [hl]
     and a, $20
@@ -3118,11 +3118,11 @@ L_01_59b1::
     pop hl
     ld h, $cf
     ld l, [hl]
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     cp a, l
     jr z, .L_01_59d3
     ld h, $c5
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     ld [hl], a
     jr .L_01_59bf
 .L_01_59d3:
@@ -3135,7 +3135,7 @@ L_01_59b1::
     ld a, b
     jp L_01_4e57
 L_01_59e4::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
 .L_01_59e7:
     push hl
@@ -3147,7 +3147,7 @@ L_01_59e4::
     pop hl
     ld h, $cf
     ld l, [hl]
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     cp a, l
     ret z
     jr .L_01_59e7
@@ -3162,7 +3162,7 @@ L_01_59fb::
     cp a, $07
     jr nc, .L_01_5a54
     push bc
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     call L_01_4ac5
     pop bc
@@ -3172,7 +3172,7 @@ L_01_59fb::
     call L_01_4e57
     pop bc
 .L_01_5a20:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld l, [hl]
@@ -3202,7 +3202,7 @@ L_01_59fb::
     dec [hl]
     call L_01_48c0
 .L_01_5a4c:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $c0
     jp z, L_01_59e4
     ret
@@ -3273,11 +3273,11 @@ L_01_5a70::
     ld a, [hl]
     and a, $1e
     jr nz, .L_01_5af8
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $c7
-    ldh [$ffa9], a
+    ldh [hFrameRandom], a
 .L_01_5ac5:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     xor a, a
@@ -3285,7 +3285,7 @@ L_01_5a70::
     ld h, $ce
     bit 0, [hl]
     jr z, .L_01_5ad7
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $38
     ret nz
 .L_01_5ad7:
@@ -3310,7 +3310,7 @@ L_01_5a70::
     jr z, .L_01_5ac5
     ret
 .L_01_5af8:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld a, [hl]
@@ -3319,7 +3319,7 @@ L_01_5a70::
 .L_01_5b01:
     dec a
     call DirectionToVector
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld a, c
     call L_01_4c92
@@ -3344,7 +3344,7 @@ L_01_5a70::
     ld c, $02
     or a, a
     jr nz, .L_01_5b37
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     rlca
     jr c, .L_01_5b37
     ld c, $06
@@ -3360,7 +3360,7 @@ L_01_5a70::
     jr nz, .L_01_5b11
     jr .L_01_5b37
 L_01_5b46::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ld e, [hl]
@@ -3454,7 +3454,7 @@ L_01_5b68::
     ld a, $04
     ld [$c26c], a
     call L_01_4bc7
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     jp z, .L_01_5c60
     ld a, b
@@ -3508,7 +3508,7 @@ L_01_5b68::
     dec [hl]
     dec [hl]
 .L_01_5c2a:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ld e, [hl]
@@ -3542,7 +3542,7 @@ L_01_5b68::
     call L_01_4e97
     jr .L_01_5c2a
 .L_01_5c60:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $3c
     jr nz, .L_01_5c75
     ld h, $cb
@@ -3567,7 +3567,7 @@ L_01_5b68::
     push bc
     call L_01_48d5
     ldh a, [$ffaf]
-    ldh [$ffab], a
+    ldh [hCurObject], a
     pop bc
     jr z, .L_01_5cd8
 .L_01_5c92:
@@ -3619,7 +3619,7 @@ L_01_5b68::
     res 5, [hl]
     jr .L_01_5cb3
 .L_01_5cd8:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     rrca
     jr c, .L_01_5d05
     ld a, c
@@ -3629,7 +3629,7 @@ L_01_5b68::
     push bc
     call L_01_48d5
     ldh a, [$ffaf]
-    ldh [$ffab], a
+    ldh [hCurObject], a
     pop bc
     jr nz, .L_01_5c92
     ld a, c
@@ -3639,7 +3639,7 @@ L_01_5b68::
     pop bc
     jr nz, .L_01_5c92
     ldh a, [$ffaf]
-    ldh [$ffab], a
+    ldh [hCurObject], a
     ld a, c
     xor a, $88
     push bc
@@ -3667,7 +3667,7 @@ L_01_5d0c::
 L_01_5d19::
     call L_01_4c99
     ret nz
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $7e
     cp a, $18
     jr nz, .L_01_5d29
@@ -3681,7 +3681,7 @@ L_01_5d19::
     cp a, $04
     jr nc, .L_01_5d4a
     push bc
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     call L_01_4ac5
     pop bc
@@ -3701,7 +3701,7 @@ L_01_5d19::
     call L_01_4940
     ret z
     ldh a, [$ffaf]
-    ldh [$ffab], a
+    ldh [hCurObject], a
     ld l, a
     ld h, $c3
     ld b, [hl]
@@ -3805,7 +3805,7 @@ L_01_5d19::
     pop bc
     dec b
     jr nz, .L_01_5ddf
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld b, l
@@ -3920,7 +3920,7 @@ L_01_5e7f::
     ld a, $03
     ld [$c26c], a
     call L_01_4bc7
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     jr z, .L_01_5e9c
 .L_01_5e97:
@@ -3935,7 +3935,7 @@ L_01_5e7f::
     dec [hl]
     ret
 .L_01_5ea4:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $18
     ret nz
     ld [hl], $10
@@ -3955,7 +3955,7 @@ L_01_5eb0::
     bit 0, [hl]
     jr nz, .L_01_5ef1
     set 0, [hl]
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld [$cf4f], a
     ret
 .L_01_5ed2:
@@ -3965,7 +3965,7 @@ L_01_5eb0::
     jp nz, L_01_4f82
     call L_01_4bc7
     jr z, .L_01_5ef1
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     bit 2, a
     jr z, .L_01_5eee
     and a, $38
@@ -3984,16 +3984,16 @@ L_01_5ef4::
     inc h
     ld d, [hl]
     sfx_near $30
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $38
     jr z, .L_01_5f0f
     ld h, $cf
     ld a, [hl]
     and a, $0f
-    ldh [$ffa9], a
+    ldh [hFrameRandom], a
     jr .L_01_5f11
 .L_01_5f0f:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
 .L_01_5f11:
     ld b, $fd
 .L_01_5f13:
@@ -4016,7 +4016,7 @@ L_01_5ef4::
     jr nz, .L_01_5f3a
     inc b
     jr z, .L_01_5f3a
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     inc a
     bit 0, b
     jr z, .L_01_5f13
@@ -4024,7 +4024,7 @@ L_01_5ef4::
     dec a
     jr .L_01_5f13
 .L_01_5f3a:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c6
     ld a, [hl]
@@ -4051,10 +4051,10 @@ L_01_5ef4::
     inc l
     add a, $02
     ld [hl+], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_01_5f63::
-    ld de, $c9ba
+    ld de, wTalkSpeaker
     ld h, $cd
     ld c, [hl]
     ld a, [de]
@@ -4097,7 +4097,7 @@ L_01_5f70::
     jr z, .L_01_6007
     dec a
     jr nz, .L_01_5fa8
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $18
     jp nz, L_01_4d12
     jr .L_01_6007
@@ -4136,7 +4136,7 @@ L_01_5f70::
     and a, $3f
     dec a
     jr nz, .L_01_5fd9
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, h
     jr nz, .L_01_603b
     jr .L_01_6036
@@ -4190,7 +4190,7 @@ L_01_5f70::
     ld [hl], c
     call L_01_4dc6
     ld c, a
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld a, c
     call L_01_4c92
@@ -4259,7 +4259,7 @@ L_01_5f70::
     ld a, [hl]
     cp a, $a1
     ret nz
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     ld b, a
     and a, $03
     cp a, $03
@@ -4303,7 +4303,7 @@ L_01_60b7::
     ld a, [hl]
     and a, $0f
     jr nz, .L_01_60f9
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     rlca
     jr c, .L_01_60d5
     ld a, $14
@@ -4313,10 +4313,10 @@ L_01_60b7::
     call L_01_4caf
     ret nz
 .L_01_60d5:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     ld c, a
     and a, $0c
     jr nz, .L_01_60ea
@@ -4346,7 +4346,7 @@ L_01_60b7::
     ld a, [hl]
     and a, $0f
     jr z, .L_01_611f
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $3c
     jr nz, .L_01_6113
     ld [hl], a
@@ -4364,7 +4364,7 @@ L_01_60b7::
     sfx_near $2f
     ret
 .L_01_611f:
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     rrca
     jr c, .L_01_6131
     ld a, [hl]
@@ -4447,10 +4447,10 @@ L_01_617c::
     call L_01_4bc7
     ld l, b
     ld a, $2d
-    ldh [$ff8f], a
-    ldh [$ff90], a
+    ldh [hScrollStepY], a
+    ldh [hScrollStepX], a
     call L_01_4e69
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ld [hl], $1f
@@ -4488,7 +4488,7 @@ L_01_61cd::
     cp a, $05
     jr nc, .L_01_6219
 .L_01_61e9:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cb
     set 4, [hl]
@@ -4514,14 +4514,14 @@ L_01_61cd::
     ld a, b
     jp L_01_4e57
 .L_01_6219:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cb
     res 4, [hl]
 .L_01_6220:
     call L_01_4caf
     jr z, .L_01_6232
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
     ldh a, [$ffad]
@@ -4530,10 +4530,10 @@ L_01_61cd::
     ld [hl], c
     ret
 .L_01_6232:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     ld c, a
     and a, $f0
     jr z, .L_01_6240
@@ -4564,7 +4564,7 @@ L_01_6250::
     cp a, $04
     jr nc, .L_01_627f
 .L_01_626c:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld a, $09
     ld [$c26c], a
@@ -4574,7 +4574,7 @@ L_01_6250::
     ret nz
     jr .L_01_6286
 .L_01_627f:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     call L_01_4caf
     ret nz
@@ -4599,7 +4599,7 @@ L_01_62a0::
     ret nz
     call L_01_4ac5
     jr z, .L_01_62b2
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $60
     jp nz, L_01_4f82
     jr .L_01_62d5
@@ -4613,7 +4613,7 @@ L_01_62a0::
     call L_01_4caf
     ret nz
 .L_01_62c4:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld a, $09
     ld [$c26c], a
@@ -4622,10 +4622,10 @@ L_01_62a0::
     ld a, b
     jp L_01_4e57
 .L_01_62d5:
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $cf
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     ld c, a
     and a, $60
     jr z, .L_01_62e3
@@ -4659,7 +4659,7 @@ L_01_62f3::
     call L_01_4d2d
     jr z, .L_01_631a
     ld b, a
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $10
     ret nz
     ld a, b
@@ -4680,7 +4680,7 @@ L_01_62f3::
 .L_01_6331:
     ld a, $14
     ld [$c26c], a
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     call L_01_4bbe
     jr z, .L_01_6342
@@ -4691,7 +4691,7 @@ L_01_62f3::
 L_01_6345::
     call L_01_4c99
     ret nz
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $38
     ret z
     ld h, $cc
@@ -4699,10 +4699,10 @@ L_01_6345::
     cp a, $60
     jr nz, .L_01_639c
     call L_01_4ead
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     jr nz, .L_01_639c
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $07
     jr nz, .L_01_637b
     call L_01_4ac5
@@ -4801,7 +4801,7 @@ L_01_63c5::
     inc l
     add a, $02
     ld [hl+], a
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
     INCBIN "assets/bank_01/63fc.bin"
     dw L_01_4fbe
@@ -4857,7 +4857,7 @@ L_01_63c5::
     dw L_01_63c5
 L_01_6464::
     xor a, a
-    ld [$c202], a
+    ld [wMetatileVariant], a
     ldh a, [hAreaFlags]
     and a, $20
     jr z, .L_01_648d
@@ -4878,7 +4878,7 @@ L_01_6464::
     ld h, $c4
     ld a, [hl]
     pop hl
-    ld [$c202], a
+    ld [wMetatileVariant], a
     ld a, [de]
     ret
 .L_01_648d:
@@ -4934,7 +4934,7 @@ L_01_6464::
     pop bc
     pop de
     jr z, .L_01_64dc
-    ld a, [$c206]
+    ld a, [wOutsideCell]
     ret
 .L_01_64dc:
     cp a, $d5
@@ -4948,7 +4948,7 @@ L_01_6464::
     ld c, $00
     push hl
     ld h, $01
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     cp a, $20
     jr z, .L_01_64f5
     ld h, $03
@@ -5014,7 +5014,7 @@ L_01_6464::
     pop hl
     pop bc
     pop de
-    ld a, [$c206]
+    ld a, [wOutsideCell]
     ret nz
     ld a, [de]
     cp a, $d5
@@ -5037,7 +5037,7 @@ L_01_6549::
     sla b
     sla b
     sla b
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     cp a, $40
     jr nz, .L_01_6564
     sla b
@@ -5059,7 +5059,7 @@ L_01_6549::
     ld h, a
     cp a, $cf
     jr z, .L_01_65b9
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, h
     jr c, .L_01_65b9
 .L_01_657e:
@@ -5080,7 +5080,7 @@ L_01_6549::
     ld h, a
     cp a, $cf
     jr z, .L_01_65b3
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, h
     jr c, .L_01_65b3
     ld a, [hl]
@@ -5150,7 +5150,7 @@ L_01_65e3::
     jp L_01_65cb
 L_01_65ef::
     xor a, a
-    ld [$c202], a
+    ld [wMetatileVariant], a
     ld a, [hl]
     cp a, $ef
     ret c
@@ -5391,7 +5391,7 @@ L_01_65ef::
     ld h, $c4
     ld a, [hl]
     pop hl
-    ld [$c202], a
+    ld [wMetatileVariant], a
     ld a, [bc]
 .L_01_674f:
     push hl
@@ -5431,13 +5431,13 @@ L_01_6766::
     sub a, $0a
 .L_01_6781:
     ld e, a
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     sub a, $0a
     ld d, a
     ld a, [hl]
     cp a, d
     jr c, .L_01_6796
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     sub a, [hl]
     ld d, a
     ld a, $0a
@@ -5465,13 +5465,13 @@ L_01_6766::
 .L_01_67a9:
     ld d, a
     ld l, [hl]
-    ld a, [$c205]
+    ld a, [wMapHeight]
     sub a, $0a
     ld h, a
     ld a, l
     cp a, h
     jr c, .L_01_67c1
-    ld a, [$c205]
+    ld a, [wMapHeight]
     sub a, l
     ld h, a
     ld a, $0a
@@ -5497,7 +5497,7 @@ L_01_6766::
     cp a, d
     jr nz, .L_01_67f0
     dec hl
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, h
     jr nc, .L_01_67df
     pop hl
@@ -5521,7 +5521,7 @@ L_01_6766::
     dec e
     jr nz, .L_01_67cf
     pop hl
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     srl a
     add a, l
     ld l, a
@@ -5541,7 +5541,7 @@ L_01_6804::
     ret nz
     ld e, d
 L_01_680b::
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     or a, a
     jr nz, .L_01_6816
     ld a, e
@@ -5552,7 +5552,7 @@ L_01_680b::
     xor a, a
     ret
 L_01_6818::
-    ldh a, [$ffa6]
+    ldh a, [hFrameCount]
     and a, $10
     jr z, .L_01_6821
     ld a, d
@@ -5644,20 +5644,20 @@ L_01_6897::
     ldh a, [hAreaFlags]
     and a, $10
     jr z, .L_01_68b6
-    ldh a, [$ffa6]
+    ldh a, [hFrameCount]
     and a, $0e
     jr nz, .L_01_68b6
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $fc
     cp a, $38
     jr nz, .L_01_68b6
-    ldh a, [$ffa9]
+    ldh a, [hFrameRandom]
     and a, $03
     add a, $49
     ld l, a
     farcall SoundPlayIfIdleEntry
 .L_01_68b6:
-    ldh a, [$ffa6]
+    ldh a, [hFrameCount]
     and a, $02
     jr z, .L_01_68cb
     ld a, [$c9b9]
@@ -5668,7 +5668,7 @@ L_01_6897::
     jr z, .L_01_68cb
     sfx $32
 .L_01_68cb:
-    ldh a, [$ffa6]
+    ldh a, [hFrameCount]
     and a, $0e
     ret nz
     ld a, [$c252]
@@ -5702,7 +5702,7 @@ L_01_6897::
 .L_01_68f8:
     inc l
     jr nz, .L_01_68e0
-    ld hl, $d7c3
+    ld hl, wMissiles
 .L_01_68fe:
     ld a, [hl]
     cp a, $27
@@ -5759,25 +5759,25 @@ L_01_6948::
     ld a, [$cf33]
     inc a
     ld [$cf33], a
-    ld a, [$c200]
+    ld a, [wMetatileCount]
     or a, a
     jr nz, .L_01_6973
-    ld a, [$c227]
+    ld a, [wSpriteLoadCount]
     or a, a
     jr nz, .L_01_6973
-    ldh a, [$ffb0]
+    ldh a, [hBgQueueRead]
     ld b, a
-    ldh a, [$ffb1]
+    ldh a, [hBgQueueWrite]
     cp a, b
     ld a, $01
     jr nz, .L_01_6973
     xor a, a
 .L_01_6973:
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ldh a, [hAreaFlags]
     rla
     jr nc, .L_01_6994
-    ldh a, [$ffa6]
+    ldh a, [hFrameCount]
     and a, $0e
     jr nz, .L_01_6994
     ld hl, $c14f
@@ -5794,9 +5794,9 @@ L_01_6948::
     ld e, a
     call L_01_680b
 .L_01_6994:
-    ldh a, [$ffa6]
+    ldh a, [hFrameCount]
     ld c, a
-    ld hl, $c128
+    ld hl, wMetatileKeys
 .L_01_699a:
     inc h
     ld a, [hl]
@@ -6115,7 +6115,7 @@ L_01_6ba4::
     ld a, [$d639]
     and a, $fd
     ld [$d639], a
-    ld hl, $d600
+    ld hl, wInventory
     call L_01_6b85
     ld l, $80
     call L_01_6b85
@@ -6471,7 +6471,7 @@ L_01_6ba4::
     inc l
     jr nz, .L_01_6dd2
     inc h
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, h
     jr nc, .L_01_6dd2
     ret
@@ -6556,7 +6556,7 @@ L_01_6df4::
     ret
 L_01_6e5f::
     push bc
-    ld hl, $c128
+    ld hl, wMetatileKeys
     ld c, $28
 .L_01_6e65:
     inc h
@@ -6578,14 +6578,14 @@ L_01_6e5f::
     pop bc
     ret
 L_01_6e7b::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ldh a, [$ff9d]
     ld h, a
     push hl
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     ld l, a
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     ld h, a
     push hl
     ld hl, wMap
@@ -6603,15 +6603,15 @@ L_01_6e7b::
     inc h
     ld [hl], d
     ld a, l
-    ldh [$ffab], a
+    ldh [hCurObject], a
     xor a, a
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     ld a, $02
     bit 2, b
     jr z, .L_01_6eab
     ld a, $ff
 .L_01_6eab:
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
     inc e
     inc e
     ld c, $00
@@ -6643,19 +6643,19 @@ L_01_6e7b::
     inc l
     jr nz, .L_01_6e8c
     inc h
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, h
     jp nc, .L_01_6e8c
     pop hl
     ld a, h
-    ldh [$ff90], a
+    ldh [hScrollStepX], a
     ld a, l
-    ldh [$ff8f], a
+    ldh [hScrollStepY], a
     pop hl
     ld a, h
     ldh [$ff9d], a
     ld a, l
-    ldh [$ffab], a
+    ldh [hCurObject], a
     ret
 L_01_6eec::
     sub a, $22
@@ -6717,7 +6717,7 @@ L_01_6eec::
     inc l
     jr nz, .L_01_6f11
     inc h
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, h
     jr nc, .L_01_6f11
     ld a, b
@@ -6869,7 +6869,7 @@ L_01_6f91::
 .L_01_7018:
     and a, $01
     ld b, a
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     cp a, $e3
     ret nc
     ld a, [$c92b]
@@ -6923,7 +6923,7 @@ L_01_6f91::
 .L_01_7061:
     cp a, $29
     jr nz, .L_01_7070
-    ld hl, $c700
+    ld hl, wTriggerFired
     xor a, a
     ld c, $40
 .L_01_706b:
@@ -6938,7 +6938,7 @@ L_01_6f91::
     jr nc, .L_01_7089
     sub a, $3e
     ld c, a
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     cp a, $e2
     ret nc
     and a, $01
@@ -6960,7 +6960,7 @@ L_01_6f91::
     jr z, .L_01_70a3
     rlca
     jr nc, .L_01_70a3
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     cp a, $e3
     ret nc
 .L_01_70a3:
@@ -7239,7 +7239,7 @@ L_01_722f::
     inc a
     and a, $fe
     ld h, a
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     cp a, $40
     jr nz, .L_01_7250
     rlc h
@@ -7379,7 +7379,7 @@ L_01_72b8::
     inc l
     jr nz, .L_01_72fc
     inc h
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, h
     jr nc, .L_01_72fc
     xor a, a
@@ -7402,7 +7402,7 @@ L_01_72b8::
     inc l
     jr nz, .L_01_7320
     inc h
-    ld a, [$c207]
+    ld a, [wMapLastPage]
     cp a, h
     jr nc, .L_01_7320
 .L_01_7336:
@@ -7666,9 +7666,9 @@ L_01_7442::
     ld d, a
     sla e
     sla d
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     ld c, a
-    ld a, [$c205]
+    ld a, [wMapHeight]
     ld b, a
     ldh a, [hAreaFlags]
     and a, $10
@@ -7684,7 +7684,7 @@ L_01_7442::
     add a, e
     ld e, a
     cp a, c
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     ld c, a
     jr nc, .L_01_7510
     inc d
@@ -7710,12 +7710,12 @@ L_01_7442::
     xor a, a
     ld [$c268], a
     push de
-    ld hl, $ffab
+    ld hl, hCurObject
     ld c, [hl]
     push bc
     ld [hl], $ff
     call L_01_7703
-    ld hl, $ffab
+    ld hl, hCurObject
     pop bc
     ld [hl], c
     pop de
@@ -7788,11 +7788,11 @@ L_01_754c::
     ret nz
     push hl
     push bc
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     rrca
     dec a
     ld e, a
-    ld a, [$c205]
+    ld a, [wMapHeight]
     rrca
     dec a
     ld d, a
@@ -7821,15 +7821,15 @@ L_01_754c::
     jr nc, .L_01_759c
 .L_01_7586:
     push de
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld b, a
     push bc
     ld a, $ff
-    ldh [$ffab], a
+    ldh [hCurObject], a
     call L_01_7720
     pop bc
     ld a, b
-    ldh [$ffab], a
+    ldh [hCurObject], a
     pop de
     jr nz, .L_01_759c
     pop bc
@@ -7838,13 +7838,13 @@ L_01_754c::
 .L_01_759c:
     inc e
     inc e
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     cp a, e
     jr nz, .L_01_756b
     ld e, $00
     inc d
     inc d
-    ld a, [$c205]
+    ld a, [wMapHeight]
     cp a, d
     jr nz, .L_01_756b
     ld d, $00
@@ -7894,7 +7894,7 @@ L_01_75d8::
     and a, $3f
     add a, $20
     ld [hl], a
-    ld [$c202], a
+    ld [wMetatileVariant], a
     ld h, $c7
     ld [hl], $0c
     ld h, $c6
@@ -8072,7 +8072,7 @@ L_01_7657::
 L_01_7703::
     dec e
     dec d
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c4
     ld a, [hl]
@@ -8089,7 +8089,7 @@ L_01_7703::
     cp a, $e2
     ret z
 L_01_7720::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld b, a
     ld hl, $c5e0
 L_01_7726::
@@ -8245,7 +8245,7 @@ L_01_77d8::
     jr c, .L_01_7822
     ld c, a
     push hl
-    ld hl, $c9ba
+    ld hl, wTalkSpeaker
     ld a, b
     cp a, $e0
     jr z, .L_01_780a
@@ -8379,7 +8379,7 @@ L_01_789c::
     call RunGameEvent
     pop bc
 .L_01_78c2:
-    ld hl, $c128
+    ld hl, wMetatileKeys
 .L_01_78c5:
     inc h
     ld a, [hl]
@@ -8625,8 +8625,8 @@ L_01_7945::
     ld [$c20e], a
     call ResetSpritesAndMissiles
     xor a, a
-    ldh [$ff8f], a
-    ldh [$ff90], a
+    ldh [hScrollStepY], a
+    ldh [hScrollStepX], a
     call SwitchOverworldSection
     call RedrawScreenEntry
     pop de
@@ -8816,7 +8816,7 @@ L_01_7b44::
     and a, $10
     swap a
     ld c, a
-    ld de, $ff9b
+    ld de, hScrollY
     call L_01_7b53
     dec h
     inc e
@@ -8980,7 +8980,7 @@ L_01_7b61::
     pop hl
     pop de
     ld a, $01
-    ldh [$ff92], a
+    ldh [hOamDmaPending], a
     ret
 L_01_7c32::
     ldh a, [hAreaFlags]
@@ -9008,7 +9008,7 @@ L_01_7c32::
     inc a
     and a, $fe
     ld h, a
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     cp a, $40
     jr nz, .L_01_7c5c
     rlc h
@@ -9075,7 +9075,7 @@ L_01_7c79::
 .L_01_7cac:
     sla a
     ldh [$ff99], a
-    ld hl, $d7c3
+    ld hl, wMissiles
 .L_01_7cb3:
     ld a, [hl]
     or a, a
@@ -9313,8 +9313,8 @@ L_01_7d76::
     ld [$c20e], a
     call ResetSpritesAndMissiles
     xor a, a
-    ldh [$ff8f], a
-    ldh [$ff90], a
+    ldh [hScrollStepY], a
+    ldh [hScrollStepX], a
     call SwitchOverworldSection
     call RedrawScreenEntry
     call L_00_0386
@@ -9324,10 +9324,10 @@ L_01_7e26::
     ldh a, [hAreaFlags]
     and a, $10
     ret nz
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     or a, a
     jr z, .L_01_7e34
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     or a, a
     ret nz
 .L_01_7e34:
@@ -9345,10 +9345,10 @@ L_01_7e26::
     cp a, $4d
     ret nz
 .L_01_7e50:
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     or a, a
     jr nz, L_01_7e73
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     bit 0, [hl]
@@ -9369,18 +9369,18 @@ L_01_7e26::
     cp a, $4d
     ret z
 L_01_7e73::
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     bit 0, [hl]
     jp nz, .L_01_7eff
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     sra a
     add a, a
     add a, a
     add a, [hl]
     ld e, a
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     sra a
     inc h
     bit 0, [hl]
@@ -9394,11 +9394,11 @@ L_01_7e73::
     add a, [hl]
     inc a
     ld d, a
-    ldh a, [$ffae]
+    ldh a, [hMapWidthHalf]
     dec a
     cp a, e
     jr c, .L_01_7eff
-    ld a, [$c205]
+    ld a, [wMapHeight]
     dec a
     cp a, d
     jr c, .L_01_7eff
@@ -9416,15 +9416,15 @@ L_01_7e73::
     call nc, ResolveEventCell
     cp a, $35
     ret nz
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     sra a
     add a, a
     add a, [hl]
     ld e, a
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     sra a
     inc h
     add a, a
@@ -9450,7 +9450,7 @@ L_01_7e73::
     call L_01_7e73
     pop de
     push af
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ld [hl], e
@@ -9483,15 +9483,15 @@ L_01_7e73::
     dec d
     call L_01_7720
     jr nz, .L_01_7efe
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
-    ldh a, [$ff90]
+    ldh a, [hScrollStepX]
     sra a
     add a, a
     add a, [hl]
     ld e, a
-    ldh a, [$ff8f]
+    ldh a, [hScrollStepY]
     sra a
     inc h
     add a, [hl]
@@ -9505,7 +9505,7 @@ L_01_7e73::
     dec a
     ld b, a
     push hl
-    ldh a, [$ffab]
+    ldh a, [hCurObject]
     ld l, a
     ld h, $c1
     ld a, [$c92d]
