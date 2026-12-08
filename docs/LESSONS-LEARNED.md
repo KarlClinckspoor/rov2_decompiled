@@ -80,3 +80,29 @@ to *Runes of Virtue II*, which very likely uses the same engine.
   were taken (`docs/rov-dx-facts.md`). Keep the MIT credit for the reused tools (`tools/THIRD_PARTY.md`, file
   headers).
 - **Run Python that reads untrusted files with `-I`**, so a stray module beside the input can't be imported.
+
+## Runes of Virtue II: the naming campaign (2026-12-07)
+
+Everything above was copied from rov1 when this repository started. This section is about rov2's own campaign:
+5% → 99.4% of routines named in one session, seven Sonnet lanes run two at a time (`docs/PLAN-NAMING.md`).
+
+- **"Same engine" was mostly wrong at the code level.** Matching every routine against rov1's 440 names with
+  addresses masked (`tools/match_rov1.py`) found only 16 (save RAM, high scores, BCD, random, link boot), and 3 of
+  those turned out to do something else here. The method and the tools carried over; the names did not. Check the
+  overlap before planning to reuse names.
+- **Port the tool fixes before naming.** rov1's tracer fix exposed 45 routines rov2's tracer had hidden too. Fixing
+  tools first meant the lanes named the real routine set.
+- **FORMATS by address is the best lane input.** Where FORMATS already explained a routine (events, triggers,
+  items), the lanes' names matched it; the decoding work done for the maps paid off again here.
+- **The integrator's merge step catches what the lanes can't**: name clashes between lanes (`SoundUpdate`, a
+  `DecrementItemCount` twin, two `.free` locals), forbidden prefixes (`MaybeDropLoot`), and two lanes giving one
+  RAM address different names (`$cf42`, `$d700`, `$c256`) or one lane giving it two meanings (`$d6c0`: left unnamed).
+- **Lanes correct the integrator, too.** C1 found that triggers re-arm after a 16-tick timer (FORMATS said "once");
+  C6 found that type 23 is 2×2 (an earlier emulator reading said 1×2). Both were checked in the code and fixed in
+  FORMATS and the Cartographer.
+- **Local labels can be reached from other banks.** A branch tail turned into a local label may be far-called from
+  another bank: the emitter must know every bank's local-label owners, qualify the reference (`Owner.local`), export
+  the label (`.name::`, RGBDS 1.0 links it) and the encoder must accept the dotted name. The round trip passed before
+  the link failed: run `make compare` after every merge, not only `make check`.
+- **An audit lane is cheap and worth it**: 40 names re-read by a lane that did not write them, 0 wrong, 3
+  imprecise. It also confirmed the one disputed fact (type 23) with probes in four areas.

@@ -204,13 +204,13 @@ ActorTryMoveChain::  ; A = vector: start the head's move (hCurObject) then every
     ld a, c
     call ActorTryMove
     pop hl
-    jr nz, L_01_48e7
+    jr nz, ActorMovePartsChain.nextChainPart
     jr ActorCancelChainMove
 ActorMovePartsChain::  ; A = vector: ActorTryMove for each part linked after the current actor (head already moved) until the ring returns to the head; NZ when all started
     ld c, a
     ldh a, [hCurObject]
     ld l, a
-L_01_48e7::
+.nextChainPart:  ; in ActorMovePartsChain: step to the next part linked through $cfxx (entered from ActorTryMoveChain)
     ld h, $cf
     ld l, [hl]
     ld h, $cd
@@ -221,7 +221,7 @@ L_01_48e7::
     ld a, c
     call ActorTryMove
     pop hl
-    jr nz, L_01_48e7
+    jr nz, .nextChainPart
 ActorCancelChainMove::  ; clear the movement vector ($c3xx) of every actor in the head + parts ring
     ld d, $cf
     ld e, $cd

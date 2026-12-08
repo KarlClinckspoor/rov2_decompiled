@@ -56,17 +56,13 @@ then this. Update it at the end of every phase.
 
 ## Next steps
 
-0. **Naming campaign** (`docs/PLAN-NAMING.md`, started 2026-12-07): rov1's groundwork is ported (tracer fixes,
-   `xref`/`probe`/`merge_names`/`match_rov1`). Lanes run two at a time and only write `names/proposed-<lane>.csv`
-   and `names/notes-<lane>.md`. Wave 1 (C1 bank-0 core, C2 banks 4–5) is merged with 49 RAM names: 240 of 864
-   routines named (27.8%). Waves 2 (C3 bank 1, C4 banks 2/3/6) merged with 37 more RAM names: 640 of 864 (74.1%).
-   Running: C5 (the 183 bank-0 routines left) and C6 (leftovers outside bank 0 plus an audit of 40 earlier names;
-   its renames come in `names/renames-c6.csv`, applied by hand in labels.csv). Not named on purpose: `$c256`
-   (scratch, kept as wFoundFloorCell), `$d6c0` (player 2's visited bits or the high scores?), `wLinkBlockReady`
-   and `wBlockedByLink` (unverified). To integrate a lane that
-   has **finished**: `python3 -I tools/merge_names.py --lanes c1` (report), review ~10% of its rows against the code,
-   `--apply`, then `make disasm && make compare && make check && python3 tools/progress.py`, commit. Then start
-   the next wave (C3 bank 1, C4 banks 2/3/6), then C5/C6.
+0. **Naming campaign: done** (`docs/PLAN-NAMING.md`): 805 of 810 routines named (99.4%), lanes C1–C7 merged, about
+   100 RAM names. How each subsystem works is in `names/notes-c1.md` … `notes-c7.md` (not yet gathered into a
+   `docs/ENGINE.md`, which is the natural next step). Left: the 5 non-routines (PLAN-NAMING "Result"; a `data.csv`
+   range for bank 3's talk text would remove 4), local labels inside big routines, 87 unnamed data blocks, and RAM
+   left unnamed on purpose: `$d6c0` (player 2's visited bits or the high scores?), `wLinkBlockReady`,
+   `wBlockedByLink`, `wLurePos` (unverified). Item routines are named by id (`UseItem3bHeal`…) until the item names
+   are decoded. Lessons: `docs/LESSONS-LEARNED.md`, last section.
 1. **The cutscene script**: format and commands are in FORMATS 11 (from lane C4). What is left: decode each script
    into which area each scene loads and what it shows, and put the 18 unreached areas in the Cartographer under
    their scene. (Old note:) bank 6, from 6:`$6a3d`, plain ASCII with `&` control codes; command `$08` loads an area

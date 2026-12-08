@@ -887,3 +887,13 @@ bank,addr,name,comment
 0,3b34,.touchNoDamage,in CheckMissileHits: missile without damage touches the object (kind 4 / $fa+ flags)
 0,3b6b,StepMapAddrInBounds,HL = map address, D = signed address step, E = column step, B = row mask: add the step; Z when the result stays on the map, NZ ($ff) when out
 0,3be3,GetCellAttribute,HL = cell address: A = attribute nibble ($00 $04 $08 $0c: mask $0c) from the bank 1 table at $4000 + cell/2, used by UseArrowCells
+1,48e7,.nextChainPart,in ActorMovePartsChain: step to the next part linked through $cfxx (entered from ActorTryMoveChain)
+2,4040,.waitLyForLcdOff,in BootGame: wait for LY $91, then turn the LCD off
+2,59c0,.toggleTileBit6,shared tail (jr from TalkHandleInput): flip bit 6 of the byte at DE and return
+2,59d2,.waitThenClearLines,in TalkClearAndResume: wait for VBlank, then clear 5 text lines
+2,59d7,.clearTextLines,in TalkClearAndResume: fill the text lines with tile $ef
+2,5c2b,.fillHighlightRow,in HighlightChampionCard: fill C bytes at HL with A
+2,6162,.liftFrame,in TitleCursorLift: one frame of the 6-sprite move
+2,6167,.liftNextSprite,in TitleCursorLift: move one cursor sprite
+2,616e,.liftSkipX,in TitleCursorLift: next sprite (after the x step)
+4,46eb,.stopSfxByMaskLoop,shared tail (jr from SoundStopSfxByMask): end the effects of the channels whose bits are set in A

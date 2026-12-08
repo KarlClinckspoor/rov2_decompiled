@@ -4,6 +4,13 @@ Started 2026-12-07, after rov1_decompiled finished the same campaign (19 → 440
 `../rov1_decompiled/docs/LESSONS-LEARNED.md`, "The naming campaign"). The card (`docs/progress.svg`) turns a tile
 green when its routine has a real name instead of the tracer's `L_bb_aaaa`.
 
+**Result (2026-12-07): 805 of 810 routines named (99.4%)**, in one session with seven Sonnet lanes (C1–C7), two at a
+time, each merged after review. The total moved twice, for stated reasons: 819 → 864 when the ported tracer fix
+exposed 45 hidden routines, and 864 → 810 when 54 branch tails became local labels (C7: 44, integrator: 10).
+The 5 left are not routines: 2:`$45e0` (8 bytes of dead code with no caller) and 3:`$794b`, `$79b6`, `$79ba`,
+`$79cd` (talk text after bank 3's code, traced as code because a `dw` table points at it; a `data.csv` range would fix
+it). An audit lane (C6) checked 40 earlier names: 37 right, 3 imprecise, 0 wrong. About 100 RAM names were applied.
+
 ## 1. What "done" means (as in rov1)
 
 1. A name in `labels.csv` that says what the routine does (`docs/NAMING.md`) and a one-line comment.

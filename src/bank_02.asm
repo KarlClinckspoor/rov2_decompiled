@@ -48,10 +48,10 @@ BootGame::  ; LCD off (waits for LY $91)
     jr z, BootInitAndTitle
     xor a, a
     ldh [rIE], a
-L_02_4040::
+.waitLyForLcdOff:  ; in BootGame: wait for LY $91
     ldh a, [rLY]
     cp a, $91
-    jr nz, L_02_4040
+    jr nz, .waitLyForLcdOff
     xor a, a
     ldh [rLCDC], a
 BootInitAndTitle::  ; clear WRAM/HRAM/VRAM keeping hLinked and $c213
@@ -370,7 +370,7 @@ InitNewGameState::  ; new game for champion $d619: copy the 26-entry actor table
     add a, a
     add a, c
     ld c, a
-    ld hl, $5c2b
+    ld hl, HighlightChampionCard.fillHighlightRow
     ld de, wActorTable
     ld a, $03
     call FarCopyBytes
@@ -2263,7 +2263,7 @@ LoadHudTiles::  ; copy bank 12 $4000 (1 block) to VRAM $8dc0 and $4040 (6 blocks
     ld de, $8dc0
     ld bc, $0c01
     call CopyTilesToVram
-    ld hl, $4040
+    ld hl, BootGame.waitLyForLcdOff
     ld de, $8e00
     ld bc, $0c06
     jp CopyTilesToVram
@@ -3444,7 +3444,7 @@ SceneGameOver::  ; scene 1: skull and crossbones with twinkling stars
     dec c
     jr nz, .L_02_55a8
     ld a, $03
-    ld hl, $59d7
+    ld hl, TalkClearAndResume.clearTextLines
     ld de, wTalkBuffer
     ld bc, $00b4
     call FarCopyBytes
@@ -4006,7 +4006,7 @@ TalkHandleInput::  ; H = pad
 .L_02_5997:
     ld a, e
     cp a, $ba
-    jr nz, L_02_59c0
+    jr nz, PutTileInVBlank.toggleTileBit6
     ld bc, $ef0b
     ld a, [de]
     xor a, $40
@@ -4028,7 +4028,7 @@ PutTileInVBlank::  ; B = tile written to [DE] once LY is in the VBlank window ($
     ld a, b
     ld [de], a
     ret
-L_02_59c0::
+.toggleTileBit6:  ; shared tail (jr from TalkHandleInput): flip bit 6 of the byte at DE and return
     ld a, [de]
     xor a, $40
     ld [de], a
@@ -4041,10 +4041,10 @@ TalkClearAndResume::  ; HL = resume pointer: player 1 clears the text lines at B
     jr nz, TalkResumeScript
     ld hl, $9cef
     ld c, $02
-L_02_59d2::
+.waitThenClearLines:  ; in TalkClearAndResume: wait for VBlank
     call WaitForVBlank
     ld b, $05
-L_02_59d7::
+.clearTextLines:  ; in TalkClearAndResume: fill the text lines with tile $ef
     ld a, $ef
     ld d, $10
 .L_02_59db:
@@ -4058,10 +4058,10 @@ L_02_59d7::
     inc h
 .L_02_59e6:
     dec b
-    jr nz, L_02_59d7
+    jr nz, .clearTextLines
     call SoundUpdateIfPending
     dec c
-    jr nz, L_02_59d2
+    jr nz, .waitThenClearLines
 TalkResumeScript::  ; pop HL and far-call TalkRunScriptEntry (continue the talk script)
     pop hl
     farcall TalkRunScriptEntry
@@ -4453,10 +4453,10 @@ HighlightChampionCard::  ; hScrollStepY = selected card (0 top-left
     ld [hl], $6e
     inc l
     ld a, $69
-L_02_5c2b::
+.fillHighlightRow:  ; in HighlightChampionCard: fill C bytes at HL with A
     ld [hl+], a
     dec c
-    jr nz, L_02_5c2b
+    jr nz, .fillHighlightRow
     inc a
     ld [hl], a
     ld hl, $980a
@@ -5282,26 +5282,26 @@ PutSprite16Row::  ; B figures: PutSprite16 with E += 16 between them
     ret
 TitleCursorLift::  ; move the 6 pen-cursor sprites ($c080) up and right for 6 frames
     ld c, $06
-L_02_6162::
+.liftFrame:  ; in TitleCursorLift: one frame of the 6-sprite move
     ld b, $06
     ld hl, $c080
-L_02_6167::
+.liftNextSprite:  ; in TitleCursorLift: move one cursor sprite
     dec [hl]
     inc l
     bit 0, c
-    jr nz, L_02_616e
+    jr nz, .liftSkipX
     inc [hl]
-L_02_616e::
+.liftSkipX:  ; in TitleCursorLift: next sprite (after the x step)
     inc l
     inc l
     inc l
     dec b
-    jr nz, L_02_6167
+    jr nz, .liftNextSprite
     ld a, $01
     ldh [hOamDmaPending], a
     call WaitVideoIdle
     dec c
-    jr nz, L_02_6162
+    jr nz, .liftFrame
     ret
 TitleCursorMoveVertical::  ; D bit 1 = direction: move the pen cursor 27 frames up or down
     ld d, a
@@ -5487,7 +5487,7 @@ TitleScreen::  ; the title screen: New Game
     jr z, .L_02_62d6
     dec b
     jr nz, .L_02_62c2
-    ld de, $616e
+    ld de, TitleCursorLift.liftSkipX
     call PutSprite16
     ld de, D_02_715e
     call PutSprite16

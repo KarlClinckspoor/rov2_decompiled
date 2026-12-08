@@ -1220,7 +1220,7 @@ SoundStopSfxByMask::  ; L = mask: bit 7 cuts effect $4d on the noise channel
     ld a, l
     ld l, $b3
     or a, a
-    jr nz, L_04_46eb
+    jr nz, SoundClearSfxChain.stopSfxByMaskLoop
     ld h, $ca
     ld a, [hl]
     cp a, $4e
@@ -1238,7 +1238,7 @@ SoundClearSfxChain::  ; clear the channel's effect flags ($b2) so it does not ch
     ld [hl], $00
     ld l, b
     ret
-L_04_46eb::
+.stopSfxByMaskLoop:  ; shared tail (jr from SoundStopSfxByMask): end the effects of the channels whose bits are set in A
     ld c, a
     ld b, l
     rlc c

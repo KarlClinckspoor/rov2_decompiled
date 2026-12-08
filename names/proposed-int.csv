@@ -1,0 +1,11 @@
+bank,addr,name,comment
+1,48e7,.nextChainPart,"in ActorMovePartsChain: step to the next part linked through $cfxx (entered from ActorTryMoveChain)"
+2,4040,.waitLyForLcdOff,"in BootGame: wait for LY $91, then turn the LCD off"
+2,59c0,.toggleTileBit6,"shared tail (jr from TalkHandleInput): flip bit 6 of the byte at DE and return"
+2,59d2,.waitThenClearLines,"in TalkClearAndResume: wait for VBlank, then clear 5 text lines"
+2,59d7,.clearTextLines,"in TalkClearAndResume: fill the text lines with tile $ef"
+2,5c2b,.fillHighlightRow,"in HighlightChampionCard: fill C bytes at HL with A"
+2,6162,.liftFrame,"in TitleCursorLift: one frame of the 6-sprite move"
+2,6167,.liftNextSprite,"in TitleCursorLift: move one cursor sprite"
+2,616e,.liftSkipX,"in TitleCursorLift: next sprite (after the x step)"
+4,46eb,.stopSfxByMaskLoop,"shared tail (jr from SoundStopSfxByMask): end the effects of the channels whose bits are set in A"
