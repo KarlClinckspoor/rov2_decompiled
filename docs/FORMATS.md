@@ -388,3 +388,60 @@ speaker [`$c9ba`] − 1, then the first record for `wCurArea` or `$01`. 46 speak
 **Town names**, from the talk: area `$0b` Britain, `$0d` Trinsic, `$12` Jhelom, `$13` Yew, `$14` New Magincia, `$15`
 Skara Brae, `$16` Minoc, `$17` Moonglow, `$0f` The Lyceum, `$1b` Empath Abbey, `$1e` Serpent's Hold, `$2e` Buccaneer's
 Den, `$af` Origin (the signs' "Welcome to…", and each town's lord and people). The game keeps no table of them.
+
+## 11. Cutscenes
+
+Read in the code by naming lane C4 (`names/notes-c4.md` §8). The story trigger and scene 0 were checked in the
+emulator; the rest of the commands come from reading the code.
+
+**When they play.** `CheckStoryProgress` (3:`$63d1`) runs first in `LoadArea`. It counts the visited-area bits
+(`wVisitedAreas`, `$d640`, ignoring the overworld and areas `$19`/`$1a`). When the count reaches 9, 18, 27, 36, 45
+or 56 (table 3:`$68ec`), it plays scene 0–5. Bits 6–1 of `$d63c` (`wStoryPending`, starts at `$7f`) mark the scenes
+not played yet. Checked: with 16 visited bits and `$d63c` = `$7f`, entering an area played scene 0 ("Meanwhile, at
+the bottom of The Great Stygian Abyss…").
+
+**Scenes.** `PlayCutscene` (6:`$6307`, L = scene) has these scripts:
+
+| Scene | Script | Where |
+|---|---|---|
+| `$ff` | 6:`$6a2c` | the intro |
+| 0 | 6:`$6ca1` | the Stygian Abyss: the Black Knight's trolls kidnap the mayors |
+| 1 | 6:`$6f07` | Yew |
+| 2 | 6:`$70dd` | a nearby cavern |
+| 3 | 6:`$72d0` | outside Lord British's castle |
+| 4 | 6:`$748a` | Jhelom |
+| 5 | 6:`$760a` | Skara Brae |
+
+`PlayCutscene` saves the player's position, object `$e0` and the random state, plays song `$93`, opens a text panel
+at BG `$9c00` (window at WX 7, WY `$60`), runs the script and restores everything.
+
+**Script format** (`RunCutsceneScript`, 6:`$6759`). A byte of `$20` or more starts a text string, drawn up to its `$00`.
+Inside text, `&` (`$26`) plus a byte moves the cursor to BG `$9c00` + byte, `$` (`$24`) starts the next line, and a
+space skips a cell. Each string is followed by a pause of `$a0` frames, or the length command `$11` set. Select +
+Start skips the whole cutscene. Bytes below `$20` are commands:
+
+| Cmd | Args | Does |
+|---|---|---|
+| `$00` | | end of script |
+| `$01` | n | run n game frames |
+| `$02` | c | draw the portrait from bank-12 metatiles c…c+3 |
+| `$03` | | clear the text area |
+| `$04` | | clear the portrait |
+| `$05` | s | start the actor in object slot s on its moves |
+| `$06` | s | wait until actor s has finished its moves |
+| `$07` | s | remove object s |
+| `$08` | sx x y area | load an area for the scene (`CutsceneLoadArea`): scroll X, player at half-cell (x, y) |
+| `$09` | n | game event n (trigger `$f0` + n, §3) |
+| `$0a` | n | show picture n (`CutsceneShowPicture`) |
+| `$0b` | | blank the screen |
+| `$0c` | | set `wCurArea` and `wPrevArea` to `$fd` |
+| `$0d` | s b | actor s: moves state b & `$fe`, speed/animation bit from b bit 0 |
+| `$0e` | | free the metatile slots that have a variant |
+| `$0f` | | reset the scene graphics |
+| `$10` | | fade the music out |
+| `$11` | n | the next text pause is n frames |
+| `$12` | | load the cutscene font |
+| `$13` | s | actor s takes the sprite of the player's champion (`$40` + 9 · `wChampion`) |
+
+Command `$08` is how the game reaches the areas no warp leads to: the scenes load `$5a`, `$67`, `$6c`, `$8a`–`$8e`
+and `$ab`–`$ae`.
