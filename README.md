@@ -68,6 +68,8 @@ python3 -I tools/coverage.py                  # the coverage run (about 30 minut
   an address; `tools/progress.py`: the progress card.
 - `docs/FORMATS.md`: the data formats, in numbered sections with counts you can check; UltimaCartographer's
   extractor is written from it.
+- `docs/ENGINE.md`: how the code works, subsystem by subsystem (frame, video, objects, actors, events, items and
+  combat, warps, area loading, scenes, save, sound, talk, link), with the routine names of `labels.csv`.
 - `docs/HANDOFF.md`: state, facts, next steps (read first); `PLAN.md`: the phases; `docs/ROV2-START.md`: the brief
   this repo started from; `docs/LESSONS-LEARNED.md`, `docs/LESSONS.md`: lessons from RoV1 and earlier projects.
 

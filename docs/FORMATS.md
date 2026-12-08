@@ -345,8 +345,12 @@ showed "nothing" on their squares were right: they are invisible until something
 | Byte 2 | Action |
 |---|---|
 | `$10`–`$1f` | set (bit 0 = 1) or clear switch (byte 2 >> 1) & 7 of the area, bits of `$c748` |
-| `$22`, `$23` | `L_01_6eec` (once per area, `$c9b4` bits 1/0: replaces cells and plays sound `$27`; **open**) |
-| `$24`, `$2e`, `$20`, `$2a` | `farcall L_02_4029`, `L_02_4008`, `L_00_0566`, store the position in `$cf07`; **open** |
+| `$22`, `$23` | `FireWallHeads` (once per area, `$c9b4` bits 1/0): the head cells `$c2`/`$c4` change look, the block in front of each is pushed, and each head fires missile `$1e` with sound `$27` (ENGINE 8) |
+| `$20` | removes every monster (slots `$e3`+ in use with `$c5xx` bit 7) |
+| `$24` | `QuakeStunActors`: the screen shakes, sound `$36`, the players and other actors are stunned |
+| `$2a` | stores the position in `wMarkedPos` (`$cf07`), which behaviour 40 reads |
+| `$2e` | `ClearRoomAround` at the position: uncovers that room (ENGINE 12) |
+| `$2f` | 43 entries, all at load; no handler found (skipped at load, never made by an event): **open** |
 | `$25`, `$26` | find the next kind-1 entry in the list and set bit 0 of that actor's `$cexx` to byte 2 & 1 |
 | `$29` | clear `$c700`–`$c73f`, so every trigger can fire again |
 | `$2b`, `$2c`, `$2d` | chance: make the next entry one time in four; one time in two; make the next or the one after |

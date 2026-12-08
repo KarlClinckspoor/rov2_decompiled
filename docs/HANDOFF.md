@@ -57,8 +57,9 @@ then this. Update it at the end of every phase.
 ## Next steps
 
 0. **Naming campaign: done** (`docs/PLAN-NAMING.md`): 805 of 810 routines named (99.4%), lanes C1–C7 merged, about
-   100 RAM names. How each subsystem works is in `names/notes-c1.md` … `notes-c7.md` (not yet gathered into a
-   `docs/ENGINE.md`, which is the natural next step). Left: the 5 non-routines (PLAN-NAMING "Result"; a `data.csv`
+   100 RAM names. How each subsystem works is in `docs/ENGINE.md` (gathered from `names/notes-c1.md` …
+   `notes-c7.md`, which keep the detail and evidence). Kind-2 value `$2f` (43 entries, all at load) has no handler
+   found: open. Left: the 5 non-routines (PLAN-NAMING "Result"; a `data.csv`
    range for bank 3's talk text would remove 4), local labels inside big routines, 87 unnamed data blocks, and RAM
    left unnamed on purpose: `$d6c0` (player 2's visited bits or the high scores?), `wLinkBlockReady`,
    `wBlockedByLink`, `wLurePos` (unverified). Item routines are named by id (`UseItem3bHeal`…) until the item names
