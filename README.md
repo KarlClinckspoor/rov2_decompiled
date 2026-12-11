@@ -70,8 +70,11 @@ python3 -I tools/coverage.py                  # the coverage run (about 30 minut
   extractor is written from it.
 - `docs/ENGINE.md`: how the code works, subsystem by subsystem (frame, video, objects, actors, events, items and
   combat, warps, area loading, scenes, save, sound, talk, link), with the routine names of `labels.csv`.
+- `docs/MECHANICS.md`: the game's rules as the code runs them (champions, stats, combat and damage, creatures, items
+  and magic, shops, puzzles, the quest, death, difficulty), with citations into `src/`.
 - `docs/HANDOFF.md`: state, facts, next steps (read first); `PLAN.md`: the phases; `docs/ROV2-START.md`: the brief
-  this repo started from; `docs/LESSONS-LEARNED.md`, `docs/LESSONS.md`: lessons from RoV1 and earlier projects.
+  this repo started from; `docs/LESSONS-LEARNED.md`, `docs/LESSONS.md`: lessons from RoV1 and earlier projects, and
+  (last section of `LESSONS-LEARNED.md`) from this repo's naming campaign.
 
 ## Credits
 
