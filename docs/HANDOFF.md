@@ -1,7 +1,7 @@
 # Handoff
 
 State of the work, for whoever continues it. Read `docs/ROV2-START.md` first (the brief this repo started from),
-then this. Update it at the end of every phase.
+then this. Update it at the end of every phase. How the game plays, as read from the code: [MECHANICS.md](MECHANICS.md).
 
 ## State (2026-12-05)
 
